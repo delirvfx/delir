@@ -1,13 +1,11 @@
-import { useFleurContext, useStore } from '@fleur/react'
+import type { ClipId } from '@delirvfx/core2'
 import { ContextMenu } from '@/components/ContextMenu'
-import * as ProjectOps from '@/domain/Project/operations'
-import RendererStore from '@/domain/Renderer/RendererStore'
+import { delir } from '@/domain/delir'
 import t from './KeyframeEditor.i18n'
 
 /** Submenu to add an effect into the clip */
-export const EffectMenuItems = ({ clipId }: { clipId: string }) => {
-  const { executeOperation } = useFleurContext()
-  const plugins = useStore((getStore) => getStore(RendererStore).getPostEffectPlugins())
+export const EffectMenuItems = ({ clipId }: { clipId: ClipId }) => {
+  const plugins = delir.getPlugins()
 
   return (
     <ContextMenu.SubmenuRoot>
@@ -19,10 +17,7 @@ export const EffectMenuItems = ({ clipId }: { clipId: string }) => {
               <ContextMenu.Item disabled>{t(t.k.contextMenu.pluginUnavailable)}</ContextMenu.Item>
             )}
             {plugins.map(({ id, name }) => (
-              <ContextMenu.Item
-                key={id}
-                onClick={() => executeOperation(ProjectOps.addEffectIntoClip, { clipId, processorId: id })}
-              >
+              <ContextMenu.Item key={id} onClick={() => delir.commands.effects.add(clipId, { processor: id })}>
                 {name}
               </ContextMenu.Item>
             ))}

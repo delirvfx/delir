@@ -1,27 +1,19 @@
-import type * as Delir from '@delirvfx/core'
+import type { Keyframe, KeyframeCurve, KeyframeId } from '@delirvfx/core2'
 import { Button } from '@/components/Button'
+import { delir } from '@/domain/delir'
 import { twm } from '@/utils/tailwind'
-import {
-  type CurvePoints,
-  EASING_PRESET_NAMES,
-  EASING_PRESETS,
-  type EasingPresetName,
-  findEasingPreset,
-  getCurvePoints,
-} from './easing'
+import { EASING_PRESET_NAMES, EASING_PRESETS, findEasingPreset } from './easing'
 import t from './KeyframeEditor.i18n'
-import type { KeyframePatch } from './useKeyframeOperations'
+import { buildCurvePath } from './keyframeCurve'
 
 /** Choose the curve between the selected keyframe and the next one */
 export const EasingPresets = ({
   keyframes,
   activeKeyframeId,
-  onModify,
 }: {
   /** Ordered by frame */
-  keyframes: readonly Delir.Entity.Keyframe[]
-  activeKeyframeId: string | null
-  onModify: (patches: { keyframeId: string; patch: KeyframePatch }[]) => void
+  keyframes: readonly Keyframe[]
+  activeKeyframeId: KeyframeId | null
 }) => {
   if (keyframes.length < 2) return <p className="text-muted-foreground/60">{t(t.k.easing.needsKeyframes)}</p>
 
@@ -29,29 +21,13 @@ export const EasingPresets = ({
   if (activeIndex === -1) return <p className="text-muted-foreground/60">{t(t.k.easing.selectSection)}</p>
 
   // The last keyframe has no next one, so it stands for the section before it
-  const startIndex = Math.min(activeIndex, keyframes.length - 2)
-  const points = getCurvePoints(keyframes[startIndex], keyframes[startIndex + 1])
-  const activePreset = findEasingPreset(points)
-
-  const applyPreset = (name: EasingPresetName) => {
-    const [x1, y1, x2, y2] = EASING_PRESETS[name]
-    onModify([
-      { keyframeId: keyframes[startIndex].id, patch: { easeOutParam: [x1, y1] } },
-      { keyframeId: keyframes[startIndex + 1].id, patch: { easeInParam: [x2, y2] } },
-    ])
-  }
+  const { id, curve } = keyframes[Math.min(activeIndex, keyframes.length - 2)]
+  const activePreset = findEasingPreset(curve)
 
   const applyToAll = () => {
-    const [x1, y1, x2, y2] = points
-    onModify(
-      keyframes.map((keyframe, idx) => ({
-        keyframeId: keyframe.id,
-        patch: {
-          ...(idx < keyframes.length - 1 && { easeOutParam: [x1, y1] }),
-          ...(idx > 0 && { easeInParam: [x2, y2] }),
-        },
-      })),
-    )
+    delir.transact(() => {
+      for (const keyframe of keyframes.slice(0, -1)) delir.commands.keyframes.update(keyframe.id, { curve })
+    })
   }
 
   return (
@@ -66,15 +42,15 @@ export const EasingPresets = ({
               name === activePreset && 'text-keyframe-active ring-1 ring-keyframe-active',
             )}
             aria-pressed={name === activePreset}
-            onClick={() => applyPreset(name)}
+            onClick={() => delir.commands.keyframes.update(id, { curve: EASING_PRESETS[name] })}
           >
-            <CurveIcon points={EASING_PRESETS[name]} />
+            <CurveIcon curve={EASING_PRESETS[name]} />
             <span className="w-full truncate text-center">{t(['easing', name])}</span>
           </button>
         ))}
         {activePreset === null && (
           <div className="flex flex-col items-center gap-0.5 rounded-sm px-1 py-1 text-[10px] text-keyframe-active ring-1 ring-keyframe-active">
-            <CurveIcon points={points} />
+            <CurveIcon curve={curve} />
             <span>{t(t.k.easing.custom)}</span>
           </div>
         )}
@@ -88,18 +64,12 @@ export const EasingPresets = ({
   )
 }
 
-const CurveIcon = ({ points: [x1, y1, x2, y2] }: { points: CurvePoints }) => {
-  const toX = (x: number) => 4 + x * 20
-  // Leaves room above for curves that go past the end value
-  const toY = (y: number) => 18 - y * 12
+/** Leaves room above for curves that go past the end value */
+const ICON_BEGIN = { x: 4, y: 18 }
+const ICON_END = { x: 24, y: 6 }
 
-  return (
-    <svg width={28} height={20} viewBox="0 0 28 20" aria-hidden>
-      <path
-        className="fill-none stroke-current"
-        strokeWidth={1.5}
-        d={`M ${toX(0)} ${toY(0)} C ${toX(x1)} ${toY(y1)} ${toX(x2)} ${toY(y2)} ${toX(1)} ${toY(1)}`}
-      />
-    </svg>
-  )
-}
+const CurveIcon = ({ curve }: { curve: KeyframeCurve }) => (
+  <svg width={28} height={20} viewBox="0 0 28 20" aria-hidden>
+    <path className="fill-none stroke-current" strokeWidth={1.5} d={buildCurvePath(curve, ICON_BEGIN, ICON_END)} />
+  </svg>
+)

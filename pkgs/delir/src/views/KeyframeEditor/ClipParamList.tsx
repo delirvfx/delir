@@ -1,46 +1,42 @@
-import type * as Delir from '@delirvfx/core'
-import { useFleurContext } from '@fleur/react'
+import type { ClipId } from '@delirvfx/core2'
 import { ContextMenu } from '@/components/ContextMenu'
-import type { SpreadType } from '@/utils/Spread'
 import type { OpenedEditor } from './CurvePanel'
 import { EffectList } from './EffectList'
 import { EffectMenuItems } from './EffectMenuItems'
 import { ParamRow } from './ParamRow'
-import { getClipParams, getEffectParams, type ParamEntry } from './params'
+import { listParams, type ParamEntry } from './params'
 
 /** Parameters of the clip and its effects. Rows have to line up with `KeyframeTracks` */
 export const ClipParamList = ({
-  clip,
+  clipId,
   onOpenEditor,
 }: {
-  clip: SpreadType<Delir.Entity.Clip>
+  clipId: ClipId
   onOpenEditor: (editor: OpenedEditor | null) => void
 }) => {
-  const { getStore } = useFleurContext()
-
   const renderParam = (param: ParamEntry) => (
     <ParamRow
       key={`${param.target.entityId}-${param.target.paramName}`}
-      clip={clip}
+      clipId={clipId}
       param={param}
-      onOpenEditor={(type) => onOpenEditor({ type, clipId: clip.id })}
+      onOpenEditor={(type) => onOpenEditor({ type, clipId })}
     />
   )
 
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger className="bg-background-dark">
-        {getClipParams(clip).map(renderParam)}
+        {listParams('clip', clipId).map(renderParam)}
         <EffectList
-          clip={clip}
-          renderParams={(effect) => getEffectParams(getStore, effect).map(renderParam)}
+          clipId={clipId}
+          renderParams={(effectId) => listParams('effect', effectId).map(renderParam)}
           onRemove={() => onOpenEditor(null)}
         />
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner>
           <ContextMenu.Popup>
-            <EffectMenuItems clipId={clip.id} />
+            <EffectMenuItems clipId={clipId} />
           </ContextMenu.Popup>
         </ContextMenu.Positioner>
       </ContextMenu.Portal>

@@ -11,7 +11,6 @@
       "!!.claude/worktrees",
       "!pkgs/web",
       "!pkgs/unworked-plugins",
-      "!pkgs/core/plugin-example",
       "!**/specFixtures",
       "!**/spec/fixture"
     ]

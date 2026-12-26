@@ -1,50 +1,46 @@
-import type * as Delir from '@delirvfx/core'
+import type { LayerId } from '@delirvfx/core2'
 import { useSortable } from '@dnd-kit/react/sortable'
-import { useFleurContext, useStore } from '@fleur/react'
 import { ChevronDown, ChevronRight, GripVertical } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
+import { useSnapshot } from 'valtio'
 import { ContextMenu } from '@/components/ContextMenu'
 import { FakeInput } from '@/components/FakeInput'
-import { getActiveComp, getActiveLayerId } from '@/domain/Editor/selectors'
-import * as ProjectOps from '@/domain/Project/operations'
+import { delir } from '@/domain/delir'
+import { editorState } from '@/domain/Editor/editorState'
+import { changeActiveLayer } from '@/domain/Editor/operations'
+import { useEntity } from '@/hooks/useEntity'
 import { useEventCallback } from '@/utils/hooks'
 import { twm } from '@/utils/tailwind'
 import t from './LayerLabel.i18n'
 
 export const LayerLabel = ({
-  layer,
+  layerId,
   layerIndex,
   opened,
   children,
   onToggle,
-  onSelect,
-  onRemove,
 }: {
-  layer: Delir.Entity.Layer
+  layerId: LayerId
   layerIndex: number
   /** null when the layer has no parameters to show */
   opened: boolean | null
   /** Shown below the label, and moved with it */
   children: ReactNode
   onToggle: () => void
-  onSelect: (layerId: string) => void
-  onRemove: (layerId: string) => void
 }) => {
-  const { executeOperation } = useFleurContext()
-  const { activeComp, activeLayerId } = useStore((getStore) => ({
-    activeComp: getActiveComp(getStore),
-    activeLayerId: getActiveLayerId(getStore),
-  }))
-  const { ref, handleRef } = useSortable({ id: layer.id, index: layerIndex })
+  const layer = useEntity('layers', layerId)
+  const { activeLayerId } = useSnapshot(editorState)
+  const { ref, handleRef } = useSortable({ id: layerId, index: layerIndex })
   const [isRenaming, setIsRenaming] = useState(false)
 
   const handleChangeName = useEventCallback((name: string | undefined) => {
-    executeOperation(ProjectOps.modifyLayer, { layerId: layer.id, patch: { name: name ?? '' } })
+    delir.commands.layers.update(layerId, { name: name ?? '' })
   })
 
+  if (!layer) return null
+
   const addLayer = () => {
-    if (!activeComp) return
-    executeOperation(ProjectOps.addLayer, { targetCompositionId: activeComp.id, index: layerIndex })
+    delir.commands.layers.add({ compositionId: layer.compositionId, at: { before: layerId } })
   }
 
   return (
@@ -53,9 +49,9 @@ export const LayerLabel = ({
         <ContextMenu.Trigger
           className={twm(
             'flex h-[25px] w-full items-center gap-1 border-b border-foreground/10 px-1',
-            layer.id === activeLayerId && 'bg-foreground/10',
+            layerId === activeLayerId && 'bg-foreground/10',
           )}
-          onClick={() => onSelect(layer.id)}
+          onClick={() => changeActiveLayer(layerId)}
         >
           <span ref={handleRef} className="flex-none cursor-grab opacity-40">
             <GripVertical size={12} />
@@ -80,7 +76,9 @@ export const LayerLabel = ({
             {/* Focus must stay on the name input that the rename item opens */}
             <ContextMenu.Popup finalFocus={false}>
               <ContextMenu.Item onClick={() => setIsRenaming(true)}>{t(t.k.contextMenu.renameLayer)}</ContextMenu.Item>
-              <ContextMenu.Item onClick={() => onRemove(layer.id)}>{t(t.k.contextMenu.removeLayer)}</ContextMenu.Item>
+              <ContextMenu.Item onClick={() => delir.commands.layers.remove(layerId)}>
+                {t(t.k.contextMenu.removeLayer)}
+              </ContextMenu.Item>
               <ContextMenu.Separator />
               <ContextMenu.Item onClick={addLayer}>{t(t.k.contextMenu.addLayerHere)}</ContextMenu.Item>
             </ContextMenu.Popup>

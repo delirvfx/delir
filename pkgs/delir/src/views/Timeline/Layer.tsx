@@ -1,52 +1,35 @@
-import type * as Delir from '@delirvfx/core'
-import { useFleurContext, useStore } from '@fleur/react'
-import { type DragEvent, type MouseEvent, useMemo, useState } from 'react'
+import type { LayerId, TimelineView } from '@delirvfx/core2'
+import { type DragEvent, type MouseEvent, memo, useState } from 'react'
+import { useSnapshot } from 'valtio'
 import { ContextMenu } from '@/components/ContextMenu'
-import EditorStore from '@/domain/Editor/EditorStore'
-import * as EditorOps from '@/domain/Editor/operations'
-import { getActiveLayerId, getSelectedClipIds } from '@/domain/Editor/selectors'
-import * as ProjectOps from '@/domain/Project/operations'
-import { getProject } from '@/domain/Project/selectors'
+import { delir } from '@/domain/delir'
+import { editorState } from '@/domain/Editor/editorState'
+import { changeActiveLayer, changeSelectClip, pasteClipsIntoLayer, setDragEntity } from '@/domain/Editor/operations'
+import { addClipWithAsset } from '@/domain/Project/operations'
 import { hasErrorInClip } from '@/domain/Renderer/models'
-import RendererStore from '@/domain/Renderer/RendererStore'
+import { useChildIds } from '@/hooks/useChildIds'
+import { useSelectedClipIds } from '@/hooks/useSelectedClipIds'
 import { useEventCallback } from '@/utils/hooks'
-import type { SpreadType } from '@/utils/Spread'
 import { twm } from '@/utils/tailwind'
 import { GlobalEvent, GlobalEvents } from '../AppView/GlobalEvents'
 import { Clip } from './Clip'
-import type { ClipDrag } from './ClipDragContext'
-import { getClipTitle } from './clipAppearance'
+import type { ClipLift } from './ClipDragMediator'
 import { LayerMenuItems } from './LayerMenuItems'
-import type { TimelineScale } from './timelineScale'
 
-export const Layer = ({
-  layer,
-  layerIndex,
-  scale,
-  clipDrag,
-}: {
-  layer: SpreadType<Delir.Entity.Layer>
-  layerIndex: number
-  scale: TimelineScale
-  clipDrag: ClipDrag | null
-}) => {
+interface LayerProps {
+  layerId: LayerId
+  view: TimelineView
+  lift: ClipLift | null
+  error: Error | null
+}
+
+export const Layer = memo(({ layerId, view, lift, error }: LayerProps) => {
   const [dragovered, setDragovered] = useState(false)
-  const { executeOperation, getStore } = useFleurContext()
+  const clipIds = useChildIds('clips', layerId)
+  const selectedClipIds = useSelectedClipIds()
+  const { activeLayerId } = useSnapshot(editorState)
 
-  const { selectedClipIds, activeLayerId, postEffectPlugins, userCodeException, project } = useStore((getStore) => ({
-    activeLayerId: getActiveLayerId(getStore),
-    selectedClipIds: getSelectedClipIds(getStore),
-    postEffectPlugins: getStore(RendererStore).getPostEffectPlugins(),
-    userCodeException: getStore(RendererStore).getUserCodeException(),
-    project: getProject(getStore),
-  }))
-
-  // The store returns a new array every time, which defeats memoization of Clip
-  const postEffectPluginsMemo = useMemo(() => postEffectPlugins, [postEffectPlugins.length])
-
-  const handleGlobalPaste = useEventCallback(() => {
-    executeOperation(EditorOps.pasteClipIntoLayer, { layerId: layer.id })
-  })
+  const handleGlobalPaste = useEventCallback(() => pasteClipsIntoLayer(layerId))
 
   const handleFocus = useEventCallback(() => {
     GlobalEvents.on(GlobalEvent.pasteViaApplicationMenu, handleGlobalPaste)
@@ -57,23 +40,22 @@ export const Layer = ({
   })
 
   const handleDragOver = useEventCallback(() => {
-    if (getStore(EditorStore).dragEntity?.type === 'asset') setDragovered(true)
+    if (editorState.dragEntity) setDragovered(true)
   })
 
-  const handleDragLeave = useEventCallback(() => {
-    if (getStore(EditorStore).dragEntity?.type === 'asset') setDragovered(false)
-  })
+  const handleDragLeave = useEventCallback(() => setDragovered(false))
 
   const handleDrop = useEventCallback((e: DragEvent<HTMLDivElement>) => {
-    const { dragEntity } = getStore(EditorStore)
-    if (dragEntity?.type !== 'asset') return
+    const { dragEntity } = editorState
+    if (!dragEntity) return
 
-    executeOperation(ProjectOps.addClipWithAsset, {
-      targetLayerId: layer.id,
-      assetId: dragEntity.asset.id,
-      placedFrame: scale.pxToFrames(e.clientX - e.currentTarget.getBoundingClientRect().left),
+    const left = e.clientX - e.currentTarget.getBoundingClientRect().left
+    addClipWithAsset({
+      layerId,
+      assetId: dragEntity.assetId,
+      placedFrame: delir.timeline.pixelsToFrames(view, left),
     })
-    executeOperation(EditorOps.clearDragEntity)
+    setDragEntity(null)
     setDragovered(false)
 
     e.preventDefault()
@@ -85,8 +67,8 @@ export const Layer = ({
     // Events on the context menu of clips also reach here, because React propagates them through portals
     if (!e.currentTarget.contains(target)) return
 
-    if (!target.closest('[data-clip-id]')) executeOperation(EditorOps.changeSelectClip, { clipIds: [] })
-    executeOperation(EditorOps.changeActiveLayer, layer.id)
+    if (!target.closest('[data-clip-id]')) changeSelectClip([])
+    changeActiveLayer(layerId)
   })
 
   return (
@@ -94,8 +76,8 @@ export const Layer = ({
       <ContextMenu.Trigger
         className={twm(
           'border-b border-foreground/10',
-          activeLayerId === layer.id && 'bg-foreground/10',
-          dragovered && (activeLayerId === layer.id ? 'bg-foreground/16' : 'bg-foreground/8'),
+          activeLayerId === layerId && 'bg-foreground/10',
+          dragovered && (activeLayerId === layerId ? 'bg-foreground/16' : 'bg-foreground/8'),
         )}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -104,38 +86,31 @@ export const Layer = ({
         onFocus={handleFocus}
         onBlur={handleBlur}
         tabIndex={-1}
-        data-layer-id={layer.id}
+        data-layer-id={layerId}
         data-timeline-layer
       >
         <div className="relative h-6">
-          {layer.clips.map((clip) => {
-            const drag = clipDrag?.clipIds.includes(clip.id) ? clipDrag : null
-
-            return (
-              <Clip
-                key={clip.id}
-                clip={clip}
-                title={getClipTitle(clip, project)}
-                layerId={layer.id}
-                layerIndex={layerIndex}
-                width={scale.framesToPx(clip.durationFrames + (drag?.durationFrames ?? 0))}
-                top={drag?.y ?? 0}
-                left={scale.framesToPx(clip.placedFrame + (drag?.placedFrames ?? 0))}
-                active={selectedClipIds.includes(clip.id)}
-                postEffectPlugins={postEffectPluginsMemo}
-                hasError={hasErrorInClip(clip, userCodeException)}
-              />
-            )
-          })}
+          {/* `clipIds` is in order of time. Moving an element restarts its appearing animation,
+              so keep the order of elements while clips pass each other. */}
+          {clipIds.toSorted().map((clipId) => (
+            <Clip
+              key={clipId}
+              clipId={clipId}
+              view={view}
+              top={lift?.clipIds.includes(clipId) ? lift.y : 0}
+              active={selectedClipIds.includes(clipId)}
+              hasError={hasErrorInClip(clipId, error)}
+            />
+          ))}
         </div>
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner>
           <ContextMenu.Popup>
-            <LayerMenuItems layerId={layer.id} layerIndex={layerIndex} />
+            <LayerMenuItems layerId={layerId} />
           </ContextMenu.Popup>
         </ContextMenu.Positioner>
       </ContextMenu.Portal>
     </ContextMenu.Root>
   )
-}
+})

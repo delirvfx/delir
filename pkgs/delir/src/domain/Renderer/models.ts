@@ -1,7 +1,9 @@
-import type * as Delir from '@delirvfx/core'
+import { type ClipId, UserCodeException } from '@delirvfx/core2'
+import { delir } from '@/domain/delir'
 
-export const hasErrorInClip = (clip: Delir.Entity.Clip, error: Delir.Exceptions.UserCodeException | null) => {
-  if (!error) return false
-  if (error.location.type === 'clip' && error.location.entityId === clip.id) return true
-  return error.location.type === 'effect' && !!clip.effects.find((effect) => error.location.entityId === effect.id)
+/** Whether the error was thrown by code of the clip or its effects */
+export const hasErrorInClip = (clipId: ClipId, error: Error | null): boolean => {
+  if (!(error instanceof UserCodeException)) return false
+  const { type, entityId } = error.location
+  return type === 'clip' ? entityId === clipId : delir.entities.get('effects', entityId)?.clipId === clipId
 }

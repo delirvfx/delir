@@ -12,14 +12,6 @@
     "url": "https://www.npmjs.com/package/@dnd-kit/react"
   },
   {
-    "name": "@fleur/fleur",
-    "url": "https://github.com/fleur-js/fleur/tree/master/packages/fleur"
-  },
-  {
-    "name": "@fleur/react",
-    "url": "https://www.npmjs.com/package/@fleur/react"
-  },
-  {
     "name": "@mediabunny/aac-encoder",
     "url": "https://mediabunny.dev/guide/extensions/aac-encoder"
   },
@@ -136,8 +128,8 @@
     "url": "https://www.npmjs.com/package/mousetrap"
   },
   {
-    "name": "node-timecodes",
-    "url": "https://www.npmjs.com/package/node-timecodes"
+    "name": "nanoid",
+    "url": "https://www.npmjs.com/package/nanoid"
   },
   {
     "name": "p5",
@@ -200,12 +192,24 @@
     "url": "https://www.npmjs.com/package/uuid"
   },
   {
+    "name": "valtio",
+    "url": "https://github.com/pmndrs/valtio"
+  },
+  {
     "name": "vite",
     "url": "https://vite.dev"
   },
   {
     "name": "vitest",
     "url": "https://vitest.dev"
+  },
+  {
+    "name": "webgpu-utils",
+    "url": "https://github.com/greggman/webgpu-utils#readme"
+  },
+  {
+    "name": "yjs",
+    "url": "https://docs.yjs.dev"
   },
   {
     "name": "zod",

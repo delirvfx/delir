@@ -1,10 +1,11 @@
 import {
-  type EffectPreRenderContext,
-  type EffectRenderContext,
+  type FullscreenPass,
+  GPUEffectBase,
+  type GPUEffectContext,
+  type GPUEffectHost,
   type ParamType,
-  PostEffectBase,
   Type,
-} from '@delirvfx/core'
+} from '@delirvfx/core2/plugin'
 
 interface Params {
   xRepeat: ParamType.Number
@@ -13,27 +14,17 @@ interface Params {
   yOffset: ParamType.Float
 }
 
-const FRAGMENT_SHADER = `
-precision mediump float;
+const SHADER = /* wgsl */ `
+struct Uniforms { repeats: vec2f, offset: vec2f }
+@group(1) @binding(0) var<uniform> uniforms: Uniforms;
 
-uniform sampler2D source;
-uniform vec2 resolution;
-uniform vec2 repeats;
-uniform vec2 offsets;
-varying vec2 vTexCoord;
+@fragment fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
+  let uv = input.texCoord * uniforms.repeats + delirCompositionToUv(uniforms.offset);
+  return textureSample(delirInput, delirNearestSampler, fract(uv));
+}`
 
-void main(void) {
-  vec2 offset = vec2(1.0 / resolution.x * offsets.x, 1.0 / resolution.y * offsets.y);
-  vec2 pos = vec2(vTexCoord.x * repeats.x + offset.x, vTexCoord.y * repeats.y + offset.y);
-  vec4 color = texture2D(source, pos);
-  gl_FragColor = color;
-}
-`
-
-export default class Chromakey extends PostEffectBase {
-  /**
-   * Provide usable parameters
-   */
+/** Fills the picture with copies of itself */
+export default class RepeatTile extends GPUEffectBase<Params> {
   public static provideParameters() {
     // prettier-ignore
     return Type
@@ -43,24 +34,18 @@ export default class Chromakey extends PostEffectBase {
       .float('yOffset', { label: 'Offset Y(px)', defaultValue: () => 0, animatable: true})
   }
 
-  private program: WebGLProgram
+  private pass: FullscreenPass
 
-  public async initialize(context: EffectPreRenderContext<Params>) {
-    this.program = context.gl.getProgram(FRAGMENT_SHADER)
+  public initialize(host: GPUEffectHost) {
+    this.pass = host.compileFullscreenPass({ label: 'Repeat tile', wgsl: SHADER })
   }
 
-  public async render(context: EffectRenderContext<Params>) {
-    const { gl, srcCanvas, destCanvas, parameters: params } = context
-
-    gl.applyProgram(
-      this.program,
-      {
-        resolution: gl.uni2fv([context.width, context.height]),
-        repeats: gl.uni2fv([params.xRepeat, params.yRepeat]),
-        offsets: gl.uni2fv([params.xOffset, params.yOffset]),
-      },
-      srcCanvas,
-      destCanvas,
-    )
+  public render(context: GPUEffectContext<Params>) {
+    const { xRepeat, yRepeat, xOffset, yOffset } = context.parameters
+    this.pass.draw(context, {
+      input: context.source,
+      output: context.target,
+      uniforms: { repeats: [xRepeat, yRepeat], offset: [xOffset, yOffset] },
+    })
   }
 }

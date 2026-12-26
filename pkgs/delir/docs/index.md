@@ -9,7 +9,7 @@ Delirは、プログラムで映像を作れる動画編集アプリです。ク
 | 環境 | 使い方 |
 |---|---|
 | ブラウザー | ChromeかEdgeで[Delirを開く](/)と、インストールせずに使えます |
-| デスクトップ | macOS、Windows、Linuxで動きます。[ソースコード](https://github.com/delirvfx/delir)からビルドします |
+| デスクトップ | macOS、Windows、Linuxで動きます。[リリースのページ](https://github.com/delirvfx/delir/releases/latest)からダウンロードします |
 
 ブラウザー版では、[プラグインの追加](/docs/usage/plugin)ができません。
 

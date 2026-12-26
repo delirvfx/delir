@@ -10,11 +10,17 @@ files:
 asarUnpack:
   - dist-electron/openfx-*
 mac:
-  target: dir
+  target: zip
+  artifactName: ${productName}-${version}-mac-${arch}.${ext}
+  # Signed ad hoc. Without a valid signature, macOS regards a downloaded app as damaged and never opens it
+  identity: '-'
+  # It refuses to load the frameworks of an app that is signed ad hoc
+  hardenedRuntime: false
   category: public.app-category.video
   icon: ../../build-assets/icon.png
 win:
-  target: dir
+  target: zip
+  artifactName: ${productName}-${version}-win-${arch}.${ext}
   icon: ../../build-assets/icon.png
 linux:
   target: [AppImage, deb]

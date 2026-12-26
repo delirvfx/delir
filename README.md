@@ -40,7 +40,7 @@ See [the bundled plugins](./pkgs/post-effect-plugins)
 2. Clone this repository
 
 ```
-git clone git@github.com:hanakla/delir.git
+git clone git@github.com:delirvfx/delir.git
 ```
 
 3. Install dependencies and start development
@@ -105,7 +105,7 @@ pnpm run package
 ### Code Contributors
 
 This project exists thanks to all the people who contribute. [[Contribute](CONTRIBUTING.md)].
-<a href="https://github.com/ra-gg/Delir/graphs/contributors"><img src="https://opencollective.com/delirvfx/contributors.svg?width=890&button=false" /></a>
+<a href="https://github.com/delirvfx/delir/graphs/contributors"><img src="https://opencollective.com/delirvfx/contributors.svg?width=890&button=false" /></a>
 
 ### Financial Contributors
 

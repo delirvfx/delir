@@ -45,8 +45,8 @@ export const AboutModal = ({ onClose }: { onClose: () => void }) => {
 
               <dt>GitHub</dt>
               <dd>
-                <ExternalLink className={LINK_CLASS_NAME} href="https://github.com/ra-gg/Delir">
-                  https://github.com/ra-gg/Delir
+                <ExternalLink className={LINK_CLASS_NAME} href="https://github.com/delirvfx/delir">
+                  https://github.com/delirvfx/delir
                 </ExternalLink>
               </dd>
 

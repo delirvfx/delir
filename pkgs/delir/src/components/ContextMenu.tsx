@@ -38,7 +38,7 @@ function ContextMenuPopup({ className, children, ...props }: PropsWithNativeClas
   return (
     <BUIContextMenu.Popup
       className={twm(
-        'min-w-[180px] rounded-lg bg-background/95 backdrop-liquid border border-border/50 py-1 shadow-lg',
+        'min-w-40 rounded-lg bg-background/95 backdrop-liquid border border-border/50 py-1 shadow-lg',
         'origin-[var(--transform-origin)] transition-opacity',
         'data-[ending-style]:opacity-0',
         className,
@@ -54,7 +54,7 @@ function ContextMenuItem({ className, children, ...props }: PropsWithNativeClass
   return (
     <BUIContextMenu.Item
       className={twm(
-        'flex cursor-default py-2 px-3 text-sm text-foreground outline-none select-none',
+        'flex cursor-default py-1 px-2.5 text-xs text-foreground outline-none select-none',
         'data-[highlighted]:bg-accent/10',
         'data-[disabled]:opacity-50 data-[disabled]:pointer-events-none',
         className,
@@ -85,7 +85,7 @@ function ContextMenuGroupLabel({
 }: PropsWithNativeClassName<BUIContextMenu.GroupLabel.Props>) {
   return (
     <BUIContextMenu.GroupLabel
-      className={twm('px-3 py-1.5 text-xs font-medium text-muted-foreground', className)}
+      className={twm('px-2.5 py-1 text-xs font-medium text-muted-foreground', className)}
       {...props}
     >
       {children}
@@ -101,7 +101,7 @@ function ContextMenuSubmenuTrigger({
   return (
     <BUIContextMenu.SubmenuTrigger
       className={twm(
-        'flex cursor-default items-center justify-between gap-4 py-2 px-3 text-sm text-foreground outline-none select-none',
+        'flex cursor-default items-center justify-between gap-4 py-1 px-2.5 text-xs text-foreground outline-none select-none',
         'data-[highlighted]:bg-accent/10',
         'data-[popup-open]:bg-muted/50',
         'data-[disabled]:opacity-50 data-[disabled]:pointer-events-none',

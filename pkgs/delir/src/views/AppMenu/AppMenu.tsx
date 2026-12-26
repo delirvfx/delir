@@ -353,7 +353,7 @@ export const AppMenu = () => {
                   disabled={!enabled}
                   shortcut={accelerator && formatAccelerator(accelerator)}
                 >
-                  <Icon size={16} />
+                  <Icon size={14} />
                   {label}
                 </Menubar.Item>
               ))}

@@ -49,7 +49,7 @@ function MenuPopup({ className, children, ...props }: PropsWithNativeClassName<B
   return (
     <BUIMenu.Popup
       className={twm(
-        'min-w-[180px] rounded-lg bg-background/80 backdrop-liquid border border-border/50 p-1 shadow-lg outline-none',
+        'min-w-40 rounded-lg bg-background/80 backdrop-liquid border border-border/50 p-1 shadow-lg outline-none',
         'origin-(--transform-origin) transition-opacity',
         'data-ending-style:opacity-0',
         className,
@@ -65,7 +65,7 @@ function MenuItem({ className, children, ...props }: PropsWithNativeClassName<BU
   return (
     <BUIMenu.Item
       className={twm(
-        'flex cursor-default items-center gap-2 rounded px-3 py-1.5 text-sm text-foreground outline-none select-none',
+        'flex cursor-default items-center gap-2 rounded px-2.5 py-1 text-xs text-foreground outline-none select-none',
         'not-hover:data-highlighted:bg-muted hover:bg-muted-hover',
         'data-disabled:pointer-events-none data-disabled:opacity-50',
         className,
@@ -81,7 +81,7 @@ function MenuCheckboxItem({ className, children, ...props }: PropsWithNativeClas
   return (
     <BUIMenu.CheckboxItem
       className={twm(
-        'flex cursor-default items-center gap-2 rounded px-3 py-1.5 text-sm text-foreground outline-none select-none',
+        'flex cursor-default items-center gap-2 rounded px-2.5 py-1 text-xs text-foreground outline-none select-none',
         'not-hover:data-highlighted:bg-muted hover:bg-muted-hover',
         'data-disabled:pointer-events-none data-disabled:opacity-50',
         className,
@@ -97,7 +97,7 @@ function MenuRadioItem({ className, children, ...props }: PropsWithNativeClassNa
   return (
     <BUIMenu.RadioItem
       className={twm(
-        'flex cursor-default items-center gap-2 rounded px-3 py-1.5 text-sm text-foreground outline-none select-none',
+        'flex cursor-default items-center gap-2 rounded px-2.5 py-1 text-xs text-foreground outline-none select-none',
         'not-hover:data-highlighted:bg-muted hover:bg-muted-hover',
         'data-disabled:pointer-events-none data-disabled:opacity-50',
         className,
@@ -115,7 +115,7 @@ function MenuSeparator({ className, ...props }: PropsWithNativeClassName<BUIMenu
 
 function MenuGroupLabel({ className, children, ...props }: PropsWithNativeClassName<BUIMenu.GroupLabel.Props>) {
   return (
-    <BUIMenu.GroupLabel className={twm('px-3 py-1.5 text-xs font-medium text-muted-foreground', className)} {...props}>
+    <BUIMenu.GroupLabel className={twm('px-2.5 py-1 text-xs font-medium text-muted-foreground', className)} {...props}>
       {children}
     </BUIMenu.GroupLabel>
   )
@@ -125,7 +125,7 @@ function MenuSubmenuTrigger({ className, children, ...props }: PropsWithNativeCl
   return (
     <BUIMenu.SubmenuTrigger
       className={twm(
-        'flex cursor-default items-center justify-between gap-4 rounded px-3 py-1.5 text-sm text-foreground outline-none select-none',
+        'flex cursor-default items-center justify-between gap-4 rounded px-2.5 py-1 text-xs text-foreground outline-none select-none',
         'not-hover:data-highlighted:bg-muted hover:bg-muted-hover',
         'not-hover:data-popup-open:bg-muted',
         'data-disabled:pointer-events-none data-disabled:opacity-50',

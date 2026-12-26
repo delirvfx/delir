@@ -1,5 +1,6 @@
 packages:
   - pkgs/core
+  - pkgs/core2
   - pkgs/core-test-helper
   - pkgs/delir
   - pkgs/deream

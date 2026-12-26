@@ -1,4 +1,5 @@
-import type { KeyframeId, TimelineView } from '@delirvfx/core2'
+import type { KeyframeId } from '@delirvfx/core2/document'
+import type { TimelineView } from '@delirvfx/core2/geometry'
 import type { MouseEvent } from 'react'
 import { delir } from '@/domain/delir'
 import { useEventCallback } from '@/utils/hooks'

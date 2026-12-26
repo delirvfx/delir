@@ -1,12 +1,6 @@
-import {
-  type ClipId,
-  calcValueAt,
-  type Keyframe,
-  type KeyframeId,
-  type RGB,
-  type RGBA,
-  type TimelineView,
-} from '@delirvfx/core2'
+import type { ClipId, Keyframe, KeyframeId, RGB, RGBA } from '@delirvfx/core2/document'
+import type { TimelineView } from '@delirvfx/core2/geometry'
+import { calcValueAt } from '@delirvfx/core2/keyframe'
 import { type KeyboardEvent, type MouseEvent, useState } from 'react'
 import { toCssColor } from '@/components/PropertyInput/toCssColor'
 import { delir } from '@/domain/delir'

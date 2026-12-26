@@ -1,4 +1,4 @@
-import type { PublicEntity } from '@delirvfx/core2'
+import type { PublicEntity } from '@delirvfx/core2/document'
 import { Film, Plus } from 'lucide-react'
 import { type ChangeEvent, type DragEvent, useState } from 'react'
 import { ContextMenu } from '@/components/ContextMenu'

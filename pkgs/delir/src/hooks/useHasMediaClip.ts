@@ -1,4 +1,4 @@
-import type { LayerId } from '@delirvfx/core2'
+import type { LayerId } from '@delirvfx/core2/document'
 import { delir } from '@/domain/delir'
 import { useChildIds } from './useChildIds'
 

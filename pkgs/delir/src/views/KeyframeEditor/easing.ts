@@ -1,4 +1,4 @@
-import type { KeyframeCurve } from '@delirvfx/core2'
+import type { KeyframeCurve } from '@delirvfx/core2/document'
 
 export const EASING_PRESETS = {
   linear: { type: 'bezier', points: [0, 0, 1, 1] },

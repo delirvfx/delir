@@ -1,4 +1,6 @@
-import type { ClipEdge, ClipId, CompositionId, LayerId, TimelineDrag, TimelineView } from '@delirvfx/core2'
+import type { ClipId, CompositionId, LayerId } from '@delirvfx/core2/document'
+import type { ClipEdge, TimelineView } from '@delirvfx/core2/geometry'
+import type { TimelineDrag } from '@delirvfx/core2/host'
 import { SelectionArea, type SelectionEvent } from '@viselect/react'
 import { Fragment, type MouseEvent, type ReactNode, useMemo, useState } from 'react'
 import { delir, delirUI } from '@/domain/delir'

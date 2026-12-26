@@ -1,4 +1,5 @@
-import type { ClipId, Delir } from '@delirvfx/core2'
+import type { Delir } from '@delirvfx/core2'
+import type { ClipId } from '@delirvfx/core2/document'
 
 const EMPTY: readonly ClipId[] = Object.freeze([])
 

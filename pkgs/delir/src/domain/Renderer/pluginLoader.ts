@@ -1,4 +1,5 @@
-import { PluginLoadFailException, type PluginPackageJson } from '@delirvfx/core2'
+import { PluginLoadFailException } from '@delirvfx/core2/exceptions'
+import type { PluginPackageJson } from '@delirvfx/core2/plugin'
 import { join } from 'pathe'
 import { delir } from '@/domain/delir'
 import { fileSystem } from '@/infra/fileSystem'

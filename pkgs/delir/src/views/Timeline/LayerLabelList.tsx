@@ -1,4 +1,4 @@
-import type { CompositionId, LayerId } from '@delirvfx/core2'
+import type { CompositionId, LayerId } from '@delirvfx/core2/document'
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react'
 import { isSortable } from '@dnd-kit/react/sortable'
 import type { ReactNode } from 'react'

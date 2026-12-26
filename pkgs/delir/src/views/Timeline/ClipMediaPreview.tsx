@@ -1,4 +1,6 @@
-import type { ClipId, ClipRange, TimelineView } from '@delirvfx/core2'
+import type { ClipId } from '@delirvfx/core2/document'
+import type { TimelineView } from '@delirvfx/core2/geometry'
+import type { ClipRange } from '@delirvfx/core2/host'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { delir } from '@/domain/delir'
 import { useEventCallback } from '@/utils/hooks'

@@ -1,4 +1,4 @@
-import type { HistoryState } from '@delirvfx/core2'
+import type { HistoryState } from '@delirvfx/core2/document'
 import { useSyncExternalStore } from 'react'
 import { delir } from '@/domain/delir'
 

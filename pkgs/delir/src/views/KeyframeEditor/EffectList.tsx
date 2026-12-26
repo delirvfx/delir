@@ -1,4 +1,4 @@
-import type { ClipId, EffectId } from '@delirvfx/core2'
+import type { ClipId, EffectId } from '@delirvfx/core2/document'
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react'
 import { isSortable, useSortable } from '@dnd-kit/react/sortable'
 import { GripVertical, TriangleAlert, WandSparkles } from 'lucide-react'

@@ -1,4 +1,5 @@
-import { CLIP_TYPES, type LayerId } from '@delirvfx/core2'
+import type { LayerId } from '@delirvfx/core2/document'
+import { CLIP_TYPES } from '@delirvfx/core2/params'
 import { ContextMenu } from '@/components/ContextMenu'
 import { delir } from '@/domain/delir'
 import { addClip } from '@/domain/Project/operations'

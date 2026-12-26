@@ -1,14 +1,13 @@
-import {
-  type AssetId,
-  CLIP_TYPES,
-  type CompositionId,
-  findClipTypeForFile,
-  type KeyframePatch,
-  type LayerId,
-  type ParamValue,
-  type Position,
-  type RendererId,
-} from '@delirvfx/core2'
+import type {
+  AssetId,
+  CompositionId,
+  KeyframePatch,
+  LayerId,
+  ParamValue,
+  Position,
+  RendererId,
+} from '@delirvfx/core2/document'
+import { CLIP_TYPES, findClipTypeForFile } from '@delirvfx/core2/params'
 import { extname } from 'pathe'
 import { delir } from '@/domain/delir'
 import { NotificationTimeouts } from '@/domain/Editor/models'

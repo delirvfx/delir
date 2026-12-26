@@ -1,4 +1,4 @@
-import type { Keyframe, KeyframeCurve, KeyframeId } from '@delirvfx/core2'
+import type { Keyframe, KeyframeCurve, KeyframeId } from '@delirvfx/core2/document'
 import { Button } from '@/components/Button'
 import { delir } from '@/domain/delir'
 import { useTranslation } from '@/locales'

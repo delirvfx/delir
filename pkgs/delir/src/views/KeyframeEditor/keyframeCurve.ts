@@ -1,4 +1,5 @@
-import { calcCurveRate, type KeyframeCurve } from '@delirvfx/core2'
+import type { KeyframeCurve } from '@delirvfx/core2/document'
+import { calcCurveRate } from '@delirvfx/core2/keyframe'
 
 export interface Point {
   x: number

@@ -1,4 +1,5 @@
-import type { ClipEdge, ClipId } from '@delirvfx/core2'
+import type { ClipId } from '@delirvfx/core2/document'
+import type { ClipEdge } from '@delirvfx/core2/geometry'
 import { createContext, type MouseEvent, use } from 'react'
 
 interface ClipDragContextValue {

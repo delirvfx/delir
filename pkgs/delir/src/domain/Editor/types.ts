@@ -1,4 +1,4 @@
-import type { AssetId } from '@delirvfx/core2'
+import type { AssetId } from '@delirvfx/core2/document'
 
 export interface ParameterTarget {
   type: 'clip' | 'effect'

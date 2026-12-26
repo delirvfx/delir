@@ -1,4 +1,5 @@
-import { type ClipId, UserCodeException } from '@delirvfx/core2'
+import type { ClipId } from '@delirvfx/core2/document'
+import { UserCodeException } from '@delirvfx/core2/exceptions'
 import { delir } from '@/domain/delir'
 
 /** Whether the error was thrown by code of the clip or its effects */

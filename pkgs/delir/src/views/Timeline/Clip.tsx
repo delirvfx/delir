@@ -1,4 +1,5 @@
-import type { ClipId, TimelineView } from '@delirvfx/core2'
+import type { ClipId } from '@delirvfx/core2/document'
+import type { TimelineView } from '@delirvfx/core2/geometry'
 import { memo } from 'react'
 import { ContextMenu } from '@/components/ContextMenu'
 import { delir } from '@/domain/delir'

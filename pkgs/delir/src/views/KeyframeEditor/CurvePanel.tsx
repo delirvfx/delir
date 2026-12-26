@@ -1,4 +1,6 @@
-import { type ClipId, calcValueAt, type KeyframeId, type Script, type TimelineView } from '@delirvfx/core2'
+import type { ClipId, KeyframeId, Script } from '@delirvfx/core2/document'
+import type { TimelineView } from '@delirvfx/core2/geometry'
+import { calcValueAt } from '@delirvfx/core2/keyframe'
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { IconButton } from '@/components/IconButton'

@@ -1,4 +1,6 @@
-import type { ClipId, Delir, HandleId, ParamChange, Point, SnapLine, Viewport } from '@delirvfx/core2'
+import type { Delir } from '@delirvfx/core2'
+import type { ClipId, ParamChange } from '@delirvfx/core2/document'
+import type { HandleId, Point, SnapLine, Viewport } from '@delirvfx/core2/geometry'
 import type { Selection } from '../Selection'
 import type { PointerInput, Tool, ToolOverlay } from './Tool'
 

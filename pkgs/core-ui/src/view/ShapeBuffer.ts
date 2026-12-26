@@ -1,4 +1,4 @@
-import type { Point } from '@delirvfx/core2'
+import type { Point } from '@delirvfx/core2/geometry'
 
 export type RGBAColor = readonly [r: number, g: number, b: number, a: number]
 

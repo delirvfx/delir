@@ -1,4 +1,4 @@
-import type { Point, SnapLine } from '@delirvfx/core2'
+import type { Point, SnapLine } from '@delirvfx/core2/geometry'
 
 export interface PointerInput {
   /** Position in pixels of the canvas */

@@ -1,4 +1,6 @@
-import { type ClipId, calcValueAt, type Keyframe, type ParamValue, UserCodeException } from '@delirvfx/core2'
+import type { ClipId, Keyframe, ParamValue } from '@delirvfx/core2/document'
+import { UserCodeException } from '@delirvfx/core2/exceptions'
+import { calcValueAt } from '@delirvfx/core2/keyframe'
 import { ChevronLeft, ChevronRight, Diamond, SquareFunction } from 'lucide-react'
 import { Button } from '@/components/Button'
 import { ContextMenu } from '@/components/ContextMenu'

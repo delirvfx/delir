@@ -1,4 +1,4 @@
-import type { ClipId } from '@delirvfx/core2'
+import type { ClipId } from '@delirvfx/core2/document'
 import { Code, Film, Image, type LucideIcon, Music, SlidersHorizontal, Square, Type } from 'lucide-react'
 import { useEntity } from '@/hooks/useEntity'
 import { useTrack } from '@/hooks/useTrack'

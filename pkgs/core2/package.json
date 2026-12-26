@@ -3,7 +3,13 @@
   "version": "0.13.0",
   "description": "JavaScript VFX Engine",
   "exports": {
-    ".": "./src/index.ts",
+    ".": "./src/delir.ts",
+    "./document": "./src/document/api.ts",
+    "./exceptions": "./src/exceptions/index.ts",
+    "./geometry": "./src/geometry/api.ts",
+    "./host": "./src/host/api.ts",
+    "./keyframe": "./src/evaluator/keyframe/calcValueAt.ts",
+    "./params": "./src/params/api.ts",
     "./plugin": "./src/plugin/api.ts",
     "./package.json": "./package.json"
   },

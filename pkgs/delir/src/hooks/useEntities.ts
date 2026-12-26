@@ -1,4 +1,4 @@
-import type { PublicEntity, TableName } from '@delirvfx/core2'
+import type { PublicEntity, TableName } from '@delirvfx/core2/document'
 import { useCallback, useRef, useSyncExternalStore } from 'react'
 import { delir } from '@/domain/delir'
 

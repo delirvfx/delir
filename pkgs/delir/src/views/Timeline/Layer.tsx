@@ -1,4 +1,5 @@
-import type { LayerId, TimelineView } from '@delirvfx/core2'
+import type { LayerId } from '@delirvfx/core2/document'
+import type { TimelineView } from '@delirvfx/core2/geometry'
 import { type DragEvent, type MouseEvent, memo, useState } from 'react'
 import { useSnapshot } from 'valtio'
 import { ContextMenu } from '@/components/ContextMenu'

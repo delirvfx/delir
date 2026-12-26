@@ -1,4 +1,4 @@
-import type { ClipId, CompositionId, LayerId, ProjectData } from '@delirvfx/core2'
+import type { ClipId, CompositionId, LayerId, ProjectData } from '@delirvfx/core2/document'
 import _ from 'lodash'
 import path from 'pathe'
 import { v4 as uuid } from 'uuid'

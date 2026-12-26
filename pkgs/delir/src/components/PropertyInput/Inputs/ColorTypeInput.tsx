@@ -1,4 +1,4 @@
-import type { RGB, RGBA } from '@delirvfx/core2'
+import type { RGB, RGBA } from '@delirvfx/core2/document'
 import { useState } from 'react'
 import { Button } from '@/components/Button'
 import { ColorPicker2 } from '@/components/ColorPicker2'

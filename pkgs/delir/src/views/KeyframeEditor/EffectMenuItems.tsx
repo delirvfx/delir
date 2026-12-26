@@ -1,4 +1,4 @@
-import type { ClipId } from '@delirvfx/core2'
+import type { ClipId } from '@delirvfx/core2/document'
 import { ContextMenu } from '@/components/ContextMenu'
 import { delir } from '@/domain/delir'
 import { useTranslation } from '@/locales'

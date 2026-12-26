@@ -1,4 +1,5 @@
-import type { AnyParameterTypeDescriptor, AssetReference, ParamValue, RGB, RGBA } from '@delirvfx/core2'
+import type { AssetReference, ParamValue, RGB, RGBA } from '@delirvfx/core2/document'
+import type { AnyParameterTypeDescriptor } from '@delirvfx/core2/params'
 import { memo } from 'react'
 import { AssetTypeInput } from './Inputs/AssetTypeInput'
 import { BoolTypeInput } from './Inputs/BoolTypeInput'

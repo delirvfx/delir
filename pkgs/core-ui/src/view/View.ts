@@ -1,13 +1,13 @@
+import type { Delir } from '@delirvfx/core2'
 import {
   centerViewport,
-  type Delir,
   fitViewport,
   panViewport,
   type Point,
   type Size,
   type Viewport,
   zoomViewport,
-} from '@delirvfx/core2'
+} from '@delirvfx/core2/geometry'
 import type { Selection } from '../Selection'
 import { SelectTool } from '../tools/SelectTool'
 import type { Tool } from '../tools/Tool'

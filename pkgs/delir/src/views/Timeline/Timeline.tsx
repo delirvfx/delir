@@ -1,4 +1,4 @@
-import type { KeyframeId, LayerId } from '@delirvfx/core2'
+import type { KeyframeId, LayerId } from '@delirvfx/core2/document'
 import { Magnet, Plus, Spline, ZoomIn } from 'lucide-react'
 import Mousetrap from 'mousetrap'
 import {

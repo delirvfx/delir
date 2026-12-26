@@ -1,4 +1,5 @@
-import { type Delir, RenderingFailedException } from '@delirvfx/core2'
+import type { Delir } from '@delirvfx/core2'
+import { RenderingFailedException } from '@delirvfx/core2/exceptions'
 import { Selection } from './Selection'
 import { View } from './view/View'
 

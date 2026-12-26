@@ -1,4 +1,4 @@
-import { UserCodeException } from '@delirvfx/core2'
+import { UserCodeException } from '@delirvfx/core2/exceptions'
 import { useEffect, useRef } from 'react'
 import { useSnapshot } from 'valtio'
 import { Toast } from '@/components/Toast'

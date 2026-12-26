@@ -1,4 +1,4 @@
-import type { PublicEntity, RGB } from '@delirvfx/core2'
+import type { PublicEntity, RGB } from '@delirvfx/core2/document'
 import { type ComponentProps, type FormEvent, useId } from 'react'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'

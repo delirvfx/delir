@@ -1,4 +1,4 @@
-import type { TimelineView } from '@delirvfx/core2'
+import type { TimelineView } from '@delirvfx/core2/geometry'
 import { type MouseEvent, useMemo, useState } from 'react'
 import { ContextMenu } from '@/components/ContextMenu'
 import { delir } from '@/domain/delir'

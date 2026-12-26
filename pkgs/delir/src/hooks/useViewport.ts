@@ -1,4 +1,4 @@
-import type { Viewport } from '@delirvfx/core2'
+import type { Viewport } from '@delirvfx/core2/geometry'
 import { useSyncExternalStore } from 'react'
 import { delirUI } from '@/domain/delir'
 

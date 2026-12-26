@@ -1,4 +1,4 @@
-import type { AssetReference } from '@delirvfx/core2'
+import type { AssetReference } from '@delirvfx/core2/document'
 import { useEffect, useState } from 'react'
 import { SimpleSelect } from '@/components/SimpleSelect'
 import { useChildIds } from '@/hooks/useChildIds'

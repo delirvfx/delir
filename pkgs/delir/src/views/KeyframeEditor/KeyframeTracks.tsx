@@ -1,4 +1,6 @@
-import { type ClipId, calcValueAt, type Keyframe, type KeyframeId, type TimelineView } from '@delirvfx/core2'
+import type { ClipId, Keyframe, KeyframeId } from '@delirvfx/core2/document'
+import type { TimelineView } from '@delirvfx/core2/geometry'
+import { calcValueAt } from '@delirvfx/core2/keyframe'
 import type { KeyboardEvent, MouseEvent } from 'react'
 import { delir } from '@/domain/delir'
 import { changeActiveParam } from '@/domain/Editor/operations'

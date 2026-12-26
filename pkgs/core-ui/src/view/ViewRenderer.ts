@@ -1,4 +1,4 @@
-import type { Size, Viewport } from '@delirvfx/core2'
+import type { Size, Viewport } from '@delirvfx/core2/geometry'
 import { type ShapeBuffer, VERTEX_BYTES } from './ShapeBuffer'
 
 /** Smooths the edges of shapes */

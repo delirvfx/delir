@@ -1,4 +1,4 @@
-import type { RGB, RGBA } from '@delirvfx/core2'
+import type { RGB, RGBA } from '@delirvfx/core2/document'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
 import { ColorTypeInput } from './Inputs/ColorTypeInput'

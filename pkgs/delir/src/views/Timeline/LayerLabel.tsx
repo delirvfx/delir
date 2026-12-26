@@ -1,4 +1,4 @@
-import type { LayerId } from '@delirvfx/core2'
+import type { LayerId } from '@delirvfx/core2/document'
 import { useSortable } from '@dnd-kit/react/sortable'
 import { ChevronDown, ChevronRight, GripVertical } from 'lucide-react'
 import { type ReactNode, useState } from 'react'

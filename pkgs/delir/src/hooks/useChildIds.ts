@@ -1,4 +1,4 @@
-import type { TableName } from '@delirvfx/core2'
+import type { TableName } from '@delirvfx/core2/document'
 import { useCallback, useSyncExternalStore } from 'react'
 import { delir } from '@/domain/delir'
 

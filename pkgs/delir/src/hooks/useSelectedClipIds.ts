@@ -1,4 +1,4 @@
-import type { ClipId } from '@delirvfx/core2'
+import type { ClipId } from '@delirvfx/core2/document'
 import { useSyncExternalStore } from 'react'
 import { delirUI } from '@/domain/delir'
 

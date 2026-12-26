@@ -1,4 +1,4 @@
-import type { ClipId } from '@delirvfx/core2'
+import type { ClipId } from '@delirvfx/core2/document'
 import { Plus } from 'lucide-react'
 import { Menu } from '@/components/Menu'
 import { delir } from '@/domain/delir'

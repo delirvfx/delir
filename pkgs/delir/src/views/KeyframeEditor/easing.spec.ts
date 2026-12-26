@@ -1,4 +1,4 @@
-import { LINEAR_CURVE } from '@delirvfx/core2'
+import { LINEAR_CURVE } from '@delirvfx/core2/document'
 import { EASING_PRESET_NAMES, EASING_PRESETS, findEasingPreset } from './easing'
 
 describe('easing', () => {

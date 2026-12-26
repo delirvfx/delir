@@ -9,6 +9,7 @@ export { default as Type, TypeDescriptor } from '../params/TypeDescriptor'
 export * as Values from '../values'
 export * from './effects'
 export type { FullscreenPass, FullscreenPassDescriptor, GPUEffectHost, PassInput } from './GPUEffectHost'
+export type { PluginPackageJson } from './PluginRegistry'
 
 /** The type of value given to the parameter */
 export namespace ParamType {

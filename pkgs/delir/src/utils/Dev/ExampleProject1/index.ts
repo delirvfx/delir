@@ -1,4 +1,5 @@
-import type { CompositionId, Delir } from '@delirvfx/core2'
+import type { Delir } from '@delirvfx/core2'
+import type { CompositionId } from '@delirvfx/core2/document'
 
 const videoUrl = new URL('./big_buck_bunny.mp4', import.meta.url)
 const audioUrl = new URL('./Dawn.mp3', import.meta.url)

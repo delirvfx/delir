@@ -1,4 +1,4 @@
-import type { MovieFrames } from '@delirvfx/core2'
+import type { MovieFrames } from '@delirvfx/core2/host'
 import { registerAacEncoder } from '@mediabunny/aac-encoder'
 import {
   AudioSample,

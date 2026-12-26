@@ -1,4 +1,4 @@
-import type { PreviewState } from '@delirvfx/core2'
+import type { PreviewState } from '@delirvfx/core2/host'
 import { useSyncExternalStore } from 'react'
 import { delir } from '@/domain/delir'
 

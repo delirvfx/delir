@@ -1,4 +1,4 @@
-import type { AnyParameterTypeDescriptor } from '@delirvfx/core2'
+import type { AnyParameterTypeDescriptor } from '@delirvfx/core2/params'
 import type { ParameterTarget } from '@/domain/Editor/types'
 import { getParameters } from '@/domain/Project/operations'
 

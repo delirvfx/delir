@@ -1,4 +1,4 @@
-import type { Point } from '@delirvfx/core2'
+import type { Point } from '@delirvfx/core2/geometry'
 import type { PointerInput, Tool } from './Tool'
 
 interface ToolControllerOptions {

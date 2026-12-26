@@ -1,4 +1,4 @@
-import type { PublicEntity } from '@delirvfx/core2'
+import type { PublicEntity } from '@delirvfx/core2/document'
 import { File, FileAudio, FileImage, FileVideo, type LucideIcon, Unlink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { isAssetAccessible } from '@/domain/Project/isAssetAccessible'

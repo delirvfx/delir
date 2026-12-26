@@ -1,4 +1,4 @@
-import type { ClipSnapshot, LayerId } from '@delirvfx/core2'
+import type { ClipSnapshot, LayerId } from '@delirvfx/core2/document'
 import { proxy } from 'valtio'
 import type { DragEntity, NotificationEntry, ParameterTarget } from './types'
 

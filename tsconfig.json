@@ -22,13 +22,5 @@
     }
   },
   "include": ["pkgs/*/src", "pkgs/*/*.ts", "pkgs/*/*/index.ts", "pkgs/delir", "scripts", "*.ts"],
-  "exclude": [
-    "**/node_modules",
-    "**/out",
-    "**/release",
-    "**/dist-electron",
-    "**/.next",
-    "pkgs/web",
-    "pkgs/unworked-plugins"
-  ]
+  "exclude": ["**/node_modules", "**/out", "**/release", "**/dist-electron", "**/.next", "pkgs/unworked-plugins"]
 }

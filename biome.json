@@ -6,14 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!!.claude/worktrees",
-      "!pkgs/web",
-      "!pkgs/unworked-plugins",
-      "!**/specFixtures",
-      "!**/spec/fixture"
-    ]
+    "includes": ["**", "!!.claude/worktrees", "!pkgs/unworked-plugins", "!**/specFixtures", "!**/spec/fixture"]
   },
   "formatter": {
     "enabled": false

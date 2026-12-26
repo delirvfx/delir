@@ -13,6 +13,7 @@ import { Spatial } from './host/Spatial'
 import { Timeline } from './host/Timeline'
 import { WorkerClient } from './host/WorkerClient'
 import { type EncodeOptions, type PackedAssets, replacePaths } from './io/projectFile'
+import type { ExternalEffectPorts } from './plugin/externalEffect'
 import { PluginRegistry, type PluginSource, type PluginSummary } from './plugin/PluginRegistry'
 import type { RenderOptions } from './renderer/04_frame/FrameRenderer'
 import { CLIP_TYPES } from './params/clipTypes'
@@ -24,6 +25,8 @@ export interface DelirOptions {
   resolveAssetUrl?: (path: string) => string
   /** Number of workers that draw frames */
   workerCount?: number
+  /** Called for each worker that draws frames, to apply the effects whose runtime is `external` */
+  connectExternalEffects?: () => ExternalEffectPorts
 }
 
 const MAX_WORKERS = 4
@@ -44,6 +47,7 @@ export class Delir {
   private readonly saveWorker: WorkerClient<ToSaveWorker, FromSaveWorker>
   private readonly resolveAssetUrl: (path: string) => string
   private readonly workerCount: number
+  private readonly connectExternalEffects: DelirOptions['connectExternalEffects']
 
   /** Fails when the environment doesn't support WebGPU */
   public static async create(options: DelirOptions = {}): Promise<Delir> {
@@ -54,9 +58,11 @@ export class Delir {
   private constructor({
     resolveAssetUrl = (path) => path,
     workerCount = Math.max(1, Math.min(MAX_WORKERS, Math.floor(navigator.hardwareConcurrency / 2))),
+    connectExternalEffects,
   }: DelirOptions) {
     this.resolveAssetUrl = resolveAssetUrl
     this.workerCount = workerCount
+    this.connectExternalEffects = connectExternalEffects
     this.commands = createCommands(this.document)
     this.history = new History(this.document)
     this.session = new RenderSession(this.getSessionOptions())
@@ -164,6 +170,7 @@ export class Delir {
       pluginSources: [...this.pluginSources.values()],
       resolveAssetUrl: this.resolveAssetUrl,
       workerCount: this.workerCount,
+      connectExternalEffects: this.connectExternalEffects,
     }
   }
 

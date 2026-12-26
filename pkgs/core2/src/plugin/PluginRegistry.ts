@@ -29,7 +29,7 @@ const packageJsonSchema = z.looseObject({
     .looseObject({
       name: z.string().min(1),
       type: z.literal('post-effect'),
-      runtime: z.enum(['worker', 'webgpu']).optional(),
+      runtime: z.enum(['worker', 'webgpu', 'external']).optional(),
       abi: z.int().optional(),
     })
     .refine(({ runtime, abi }) => runtime !== 'webgpu' || abi === EFFECT_ABI_VERSION, {

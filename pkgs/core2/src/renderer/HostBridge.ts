@@ -1,6 +1,7 @@
 import type { CompositionId, EffectId } from '../document/schema'
+import type { ExternalEffectRequest } from '../plugin/externalEffect'
 
-/** Work that is possible only on the main thread */
+/** Work that is possible only outside of the worker */
 export interface HostBridge {
   /** Draw a p5.js sketch, continuing from the frames before */
   drawSketch(
@@ -12,6 +13,8 @@ export interface HostBridge {
     target: { compositionId: CompositionId; clipId: string; effectId: EffectId; frame: number },
     image: ImageBitmap,
   ): Promise<ImageBitmap>
+  /** The receiver has to close the picture */
+  applyExternalEffect(request: Omit<ExternalEffectRequest, 'requestId'>): Promise<VideoFrame>
   /** Decode an image of a format that workers can't decode */
   decodeImage(url: string): Promise<ImageBitmap>
 }

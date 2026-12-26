@@ -83,8 +83,11 @@ export abstract class GPUEffectBase<Params = any> {
   public render?(context: GPUEffectContext<Params>): void
 }
 
-/** Where an effect runs. Effects without the declaration run on the main thread, in order of frames. */
-export type EffectRuntime = 'main' | 'worker' | 'webgpu'
+/**
+ * Where an effect runs. Effects without the declaration run on the main thread, in order of frames.
+ * An `external` effect only provides parameters, and what embeds the engine applies it.
+ */
+export type EffectRuntime = 'main' | 'worker' | 'webgpu' | 'external'
 
 export interface EffectClass {
   new (): PostEffectBase | GPUEffectBase

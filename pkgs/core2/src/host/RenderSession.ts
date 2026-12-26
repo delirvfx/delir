@@ -5,6 +5,7 @@ import type { DocumentEvaluatorStack } from '../evaluator/DocumentEvaluatorStack
 import type { EntityOverrides } from '../evaluator/overlayDocument'
 import { OVERRIDE_STAGE_ID } from '../evaluator/stages/overrideStage'
 import type { AssetResolver } from '../params/values'
+import type { ExternalEffectPorts } from '../plugin/externalEffect'
 import type { PluginRegistry, PluginSource } from '../plugin/PluginRegistry'
 import type { RenderOptions } from '../renderer/04_frame/FrameRenderer'
 import type { FromAudioWorker, HostRequest, RenderTarget, ReplicaMessage, ToAudioWorker } from '../worker/messages'
@@ -21,6 +22,7 @@ export interface RenderSessionOptions {
   /** Converts a path saved in the project to a loadable URL */
   resolveAssetUrl: (path: string) => string
   workerCount: number
+  connectExternalEffects?: () => ExternalEffectPorts
 }
 
 /**
@@ -44,7 +46,14 @@ export class RenderSession {
   private readonly unsubscribes: (() => void)[]
   private isAudioReferred: boolean | null = null
 
-  constructor({ document, plugins, pluginSources, resolveAssetUrl, workerCount }: RenderSessionOptions) {
+  constructor({
+    document,
+    plugins,
+    pluginSources,
+    resolveAssetUrl,
+    workerCount,
+    connectExternalEffects,
+  }: RenderSessionOptions) {
     this.document = document
     this.plugins = plugins
     this.resolveAssetUrl = resolveAssetUrl
@@ -61,6 +70,9 @@ export class RenderSession {
     this.effects = new EffectHost(this.evaluators, plugins)
 
     this.renderWorkers = Array.from({ length: workerCount }, () => new RenderWorker((request) => this.assist(request)))
+    if (connectExternalEffects) {
+      for (const worker of this.renderWorkers) worker.connectExternalEffects(connectExternalEffects())
+    }
     this.audioWorker = new WorkerClient(
       new Worker(new URL('../worker/audio.worker.ts', import.meta.url), { type: 'module' }),
     )

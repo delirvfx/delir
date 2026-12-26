@@ -1,5 +1,6 @@
 import type { ClipId } from '../document/schema'
 import { RenderingFailedException } from '../exceptions'
+import type { ExternalEffectPorts } from '../plugin/externalEffect'
 import type { Size } from '../geometry/matrix'
 import type { RenderOptions } from '../renderer/04_frame/FrameRenderer'
 import type { FromRenderWorker, HostRequest, RenderTarget, ToRenderWorker } from '../worker/messages'
@@ -27,6 +28,13 @@ export class RenderWorker {
 
   public post(message: ToRenderWorker) {
     this.worker.postMessage(message)
+  }
+
+  public connectExternalEffects(ports: ExternalEffectPorts) {
+    this.worker.postMessage({ type: 'connectExternalEffects', ports } satisfies ToRenderWorker, [
+      ports.requests,
+      ports.responses,
+    ])
   }
 
   public render(

@@ -2,6 +2,7 @@ import './provideDocument'
 import { RenderingFailedException } from '../exceptions'
 import { FrameRenderer } from '../renderer/04_frame/FrameRenderer'
 import type { HostBridge } from '../renderer/HostBridge'
+import { ExternalEffectClient } from './ExternalEffectClient'
 import type { FromRenderWorker, HostRequest, ToRenderWorker } from './messages'
 import { Replica } from './Replica'
 import { deserializeError, serializeError } from './serializeError'
@@ -26,9 +27,15 @@ const requestHost = (request: HostRequest, transfer: Transferable[] = []) => {
   return resolvers.promise
 }
 
+let externalEffects: ExternalEffectClient | null = null
+
 const host: HostBridge = {
   drawSketch: (target, audioBuffer) => requestHost({ type: 'drawSketch', ...target, audioBuffer }),
   applyEffect: (target, image) => requestHost({ type: 'applyEffect', ...target, image }, [image]),
+  applyExternalEffect: async (request) => {
+    if (!externalEffects) throw new RenderingFailedException('External effects are not available')
+    return externalEffects.apply(request)
+  },
   decodeImage: (url) => requestHost({ type: 'decodeImage', url }),
 }
 const creatingRenderer = FrameRenderer.create(replica.plugins, host)
@@ -45,6 +52,9 @@ addEventListener('message', ({ data }: MessageEvent<ToRenderWorker>) => {
     case 'render':
       jobs.push(data)
       void renderJobs()
+      break
+    case 'connectExternalEffects':
+      externalEffects = new ExternalEffectClient(data.ports)
       break
     case 'cancel':
       for (const jobId of data.jobIds) {

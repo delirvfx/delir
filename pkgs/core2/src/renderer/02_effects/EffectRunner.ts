@@ -1,5 +1,6 @@
 import type { EvaluatedClip, EvaluatedEffect } from '../../evaluator/FrameScene'
 import { EffectPluginMissingException } from '../../exceptions'
+import { toParamValue } from '../../params/values'
 import type { GPUEffectBase } from '../../plugin/effects'
 import { GPUEffectHost } from '../../plugin/GPUEffectHost'
 import type { PluginRegistry } from '../../plugin/PluginRegistry'
@@ -10,6 +11,7 @@ import type { HostBridge } from '../HostBridge'
 import { CanvasBridge } from './CanvasBridge'
 import { CanvasEffects } from './CanvasEffects'
 import { createEffectInfo } from './createEffectInfo'
+import { PixelReader } from './PixelReader'
 
 export interface EffectOptions {
   /** Skip effects whose plugin is missing, instead of failing */
@@ -25,6 +27,7 @@ export class EffectRunner {
   private readonly effectHost: GPUEffectHost
   private readonly bridge: CanvasBridge
   private readonly canvasEffects: CanvasEffects
+  private readonly pixels: PixelReader
 
   constructor(
     private readonly gpu: Gpu,
@@ -35,6 +38,7 @@ export class EffectRunner {
     this.effectHost = new GPUEffectHost(gpu.device, gpu.format)
     this.bridge = new CanvasBridge(gpu, compositor)
     this.canvasEffects = new CanvasEffects(plugins)
+    this.pixels = new PixelReader(gpu)
   }
 
   /** Whether the effects can be applied without waiting */
@@ -77,10 +81,9 @@ export class EffectRunner {
         next = this.applyOnGpu(current, clip, effect, recorder, requiredPictures.get(index) ?? new Map())
       } else {
         recorder.submit()
-        next =
-          plugin.runtime === 'worker'
-            ? await this.applyOnCanvas(current, clip, effect)
-            : await this.applyOnHost(current, clip, effect)
+        if (plugin.runtime === 'worker') next = await this.applyOnCanvas(current, clip, effect)
+        else if (plugin.runtime === 'external') next = await this.applyExternally(current, clip, effect)
+        else next = await this.applyOnHost(current, clip, effect)
       }
       if (!next) continue
       if (current !== source) this.gpu.textures.release(current)
@@ -144,6 +147,35 @@ export class EffectRunner {
       this.bridge.toImageBitmap(source),
     )
     const target = this.gpu.textures.acquire(source.width, source.height)
+    this.gpu.upload(image, target)
+    image.close()
+    return target
+  }
+
+  private async applyExternally(
+    source: GPUTexture,
+    clip: EvaluatedClip,
+    { effectId, processor, params }: EvaluatedEffect,
+  ): Promise<GPUTexture> {
+    const { width, height } = source
+    const { framerate, durationFrames } = clip.expressionSource.composition
+    let applying!: Promise<VideoFrame>
+    await this.pixels.read(source, (pixels) => {
+      applying = this.host.applyExternalEffect({
+        processor,
+        effectId,
+        params: Object.fromEntries(Object.entries(params).map(([name, value]) => [name, toParamValue(value)])),
+        time: clip.frameOnClip / framerate,
+        duration: durationFrames / framerate,
+        framerate,
+        width,
+        height,
+        channelOrder: this.gpu.format === 'bgra8unorm' ? 'bgra' : 'rgba',
+        pixels,
+      })
+    })
+    const image = await applying
+    const target = this.gpu.textures.acquire(width, height)
     this.gpu.upload(image, target)
     image.close()
     return target

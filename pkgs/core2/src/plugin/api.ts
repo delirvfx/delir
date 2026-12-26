@@ -8,8 +8,9 @@ export * as Exceptions from '../exceptions'
 export { default as Type, TypeDescriptor } from '../params/TypeDescriptor'
 export * as Values from '../values'
 export * from './effects'
+export type { ExternalEffectPorts, ExternalEffectRequest, ExternalEffectResponse } from './externalEffect'
 export type { FullscreenPass, FullscreenPassDescriptor, GPUEffectHost, PassInput } from './GPUEffectHost'
-export type { PluginPackageJson } from './PluginRegistry'
+export type { PluginPackageJson, PluginSource } from './PluginRegistry'
 
 /** The type of value given to the parameter */
 export namespace ParamType {

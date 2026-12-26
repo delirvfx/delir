@@ -31,10 +31,10 @@ export class Gpu {
     return texture
   }
 
-  public upload(source: ImageBitmap | OffscreenCanvas, texture: GPUTexture) {
+  public upload(source: ImageBitmap | OffscreenCanvas | VideoFrame, texture: GPUTexture) {
     this.device.queue.copyExternalImageToTexture({ source }, { texture, premultipliedAlpha: true }, [
-      source.width,
-      source.height,
+      texture.width,
+      texture.height,
     ])
   }
 

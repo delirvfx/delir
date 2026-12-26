@@ -1,6 +1,7 @@
 import type { CompositionId, EffectId } from '../document/schema'
 import type { Size } from '../geometry/matrix'
 import type { EncodeOptions, ProjectFile } from '../io/projectFile'
+import type { ExternalEffectPorts } from '../plugin/externalEffect'
 import type { PluginSource } from '../plugin/PluginRegistry'
 import type { RenderOptions } from '../renderer/04_frame/FrameRenderer'
 import type { SerializedError } from './serializeError'
@@ -23,6 +24,8 @@ export interface RenderTarget {
 export type ToRenderWorker =
   | ReplicaMessage
   | ({ type: 'render'; jobId: number; options: RenderOptions; audioBuffer: Float32Array[] | null } & RenderTarget)
+  /** Has to be sent before the frames that use external effects */
+  | { type: 'connectExternalEffects'; ports: ExternalEffectPorts }
   /** Skip jobs that aren't started yet */
   | { type: 'cancel'; jobIds: number[] }
   | { type: 'hostResponse'; requestId: number; image?: ImageBitmap; error?: SerializedError }

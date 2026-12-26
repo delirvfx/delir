@@ -46,6 +46,11 @@ export const uiActionTogglePreview = () => {
   }
 }
 
+/** Move from the shown frame. Nothing happens while playing. */
+export const uiActionSeekBy = (frames: number) => {
+  delir.preview.seek(delir.preview.getFrame() + frames)
+}
+
 export const uiActionUndo = () => {
   const { activeElement } = document
 

@@ -8,7 +8,9 @@ export const makeMousetrapIgnoreInputHandler = (fn: (e: KeyboardEvent, combo: st
       target.tagName === 'INPUT' ||
       target.tagName === 'SELECT' ||
       target.tagName === 'TEXTAREA' ||
-      target.isContentEditable
+      target.isContentEditable ||
+      // The code editor receives its input through this instead of an editable element
+      ('editContext' in target && target.editContext)
     ) {
       return
     }

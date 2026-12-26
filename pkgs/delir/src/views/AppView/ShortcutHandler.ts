@@ -6,6 +6,7 @@ import {
   uiActionCut,
   uiActionPaste,
   uiActionRedo,
+  uiActionSeekBy,
   uiActionTogglePreview,
   uiActionUndo,
 } from '@/utils/UIActions'
@@ -20,6 +21,15 @@ export const ShortcutHandler = () => {
         e.preventDefault()
         e.stopPropagation()
         uiActionTogglePreview()
+      }),
+    )
+    trap.bind(
+      ['left', 'right'],
+      makeMousetrapIgnoreInputHandler((e, combo) => {
+        // Menus and sliders move their focus or value with the same keys
+        if (e.defaultPrevented) return
+        e.preventDefault()
+        uiActionSeekBy(combo === 'left' ? -1 : 1)
       }),
     )
     trap.bind('mod+c', (e) => {

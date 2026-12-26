@@ -31,7 +31,7 @@ export const AboutModal = ({ onClose }: { onClose: () => void }) => {
               Licenses
             </Tabs.Tab>
           </Tabs.List>
-          <Tabs.Panel value="about">
+          <Tabs.Panel value="about" data-selectable>
             <h1 className="mb-4 border-b border-foreground pb-2 text-3xl">
               Delir<small className="ml-4 text-base">{appVersion}</small>
             </h1>

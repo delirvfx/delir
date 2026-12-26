@@ -207,6 +207,12 @@ body {
   user-select: none;
 }
 
+/* The initial value `auto` follows the parent, which can't be selected */
+[data-selectable] {
+  user-select: text;
+  cursor: auto;
+}
+
 /* viselect accepts only a single class name for its rectangle */
 .selection-area {
   @apply z-4000 border border-foreground/60 bg-foreground/30;

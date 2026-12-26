@@ -58,7 +58,7 @@ export const DelirApp = ({ loading }: { loading: ReactNode }) => {
 
   if (status instanceof Error) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-sm">
+      <div data-selectable className="flex h-full flex-col items-center justify-center gap-2 p-8 text-sm">
         <p>Delirを起動できませんでした / Delir failed to start</p>
         <pre className="whitespace-pre-wrap text-muted-foreground">{status.message}</pre>
       </div>

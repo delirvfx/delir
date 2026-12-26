@@ -26,14 +26,12 @@ const ToastList = () => {
 
   return toasts.map((toast) => (
     <Toast.Root key={toast.id} toast={toast} className="rounded-xl">
-      <Toast.Content>
-        <Toast.Title data-selectable />
-        <Toast.Description data-selectable className="whitespace-pre-wrap" />
+      {/* Dragging over the texts selects them, instead of swiping the toast away */}
+      <Toast.Content data-selectable data-base-ui-swipe-ignore>
+        <Toast.Title />
+        <Toast.Description className="whitespace-pre-wrap" />
         {toast.data?.detail && (
-          <pre
-            data-selectable
-            className="mt-1 max-h-48 overflow-auto rounded bg-background-dark p-2 text-xs leading-snug text-foreground"
-          >
+          <pre className="mt-1 max-h-48 overflow-auto rounded bg-background-dark p-2 text-xs leading-snug text-foreground">
             {toast.data.detail}
           </pre>
         )}

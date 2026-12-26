@@ -4,7 +4,7 @@ import {
   type ParamType,
   PostEffectBase,
   Type,
-} from '@delirvfx/core2/plugin'
+} from '@delirvfx/core'
 
 interface Params {
   hueShift: ParamType.Float

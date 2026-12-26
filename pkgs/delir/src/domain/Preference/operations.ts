@@ -1,59 +1,91 @@
+import { operation, type OperationContext } from '@fleur/fleur'
 import _ from 'lodash'
 import { join } from 'pathe'
-import { delir } from '@/domain/delir'
+
 import { NotificationTimeouts } from '@/domain/Editor/models'
-import { notify } from '@/domain/Editor/operations'
-import { watchDevelopmentPlugins } from '@/domain/Renderer/operations'
-import { createDefaultPreference, preferenceState } from './preferenceState'
+import * as EditorOps from '../Editor/operations'
+import { RendererActions } from '../Renderer/actions'
+import * as RendererOps from '../Renderer/operations'
+import { PreferenceActions } from './actions'
+import { defaultPreferance, type Preference } from './PreferenceStore'
+import { getAllPreferences } from './selectors'
 import { validateSchema } from './validation'
 
 const preferencePath = join(native.app.paths.userData, 'preferences.json')
 
-export const restoreApplicationPreference = async () => {
+export const restoreApplicationPreference = operation(async (context) => {
   if (!(await native.fs.exists(preferencePath))) {
-    savePreferences()
+    await context.executeOperation(savePreferences)
     return
   }
 
+  const json = await native.fs.readTextFile(preferencePath)
+
+  let preference: Preference
   try {
-    const preference = _.defaultsDeep(
-      JSON.parse(await native.fs.readTextFile(preferencePath)),
-      createDefaultPreference(),
-    )
-    const error = validateSchema(preference)
-    if (error) throw error
-    Object.assign(preferenceState, preference)
-  } catch (e) {
-    notify({
+    preference = _.defaultsDeep(JSON.parse(json), defaultPreferance)
+  } catch {
+    context.executeOperation(EditorOps.notify, {
       title: 'App preference loading failed',
-      message: `preferences.json invalid. Use initial preference instead.\n${e.message}`,
+      message: 'preferences.json invalid. Use initial preference instead.',
       level: 'error',
       timeout: NotificationTimeouts.error,
     })
+
+    return
   }
 
-  delir.preview.setVolume(preferenceState.editor.audioVolume / 100)
-  delir.preview.setIgnoreMissingEffect(preferenceState.renderer.ignoreMissingEffect)
-}
+  const error = validateSchema(preference)
 
-const savePreferences = _.debounce(() => {
-  native.fs.writeFile(preferencePath, JSON.stringify(preferenceState, null, 2)).catch(console.error)
-}, 1000)
+  if (error) {
+    context.executeOperation(EditorOps.notify, {
+      title: 'App preference loading failed',
+      message: `preferences.json invalid. Use initial preference instead.\n${error.message}`,
+      level: 'error',
+      timeout: NotificationTimeouts.error,
+    })
 
-export const setDevPluginDirectories = async (dirs: string[]) => {
-  preferenceState.develop.pluginDirs = [...new Set(dirs)]
-  savePreferences()
-  await watchDevelopmentPlugins()
-}
+    return
+  }
 
-export const setAudioVolume = (volume: number) => {
-  preferenceState.editor.audioVolume = volume
-  delir.preview.setVolume(volume / 100)
-  savePreferences()
-}
+  context.dispatch(RendererActions.setAudioVolume, { volume: preference.editor.audioVolume })
+  context.dispatch(PreferenceActions.restorePreference, { preference })
+})
 
-export const setRendererIgnoreMissingEffectPreference = (ignore: boolean) => {
-  preferenceState.renderer.ignoreMissingEffect = ignore
-  delir.preview.setIgnoreMissingEffect(ignore)
-  savePreferences()
-}
+export const savePreferences = (() => {
+  let timeout: ReturnType<typeof setTimeout> | undefined
+
+  const executeSave = async (context: OperationContext) => {
+    const preference = getAllPreferences(context.getStore)
+    await native.fs.writeFile(preferencePath, JSON.stringify(preference, null, 2)).catch(console.error)
+  }
+
+  return operation(async (context) => {
+    clearTimeout(timeout)
+    timeout = setTimeout(executeSave, 1000, context)
+  })
+})()
+
+export const setDevPluginDirectories = operation(async ({ executeOperation, dispatch }, dirs: string[]) => {
+  await executeOperation(RendererOps.watchDevelopmentPlugins.dispose)
+  dispatch(PreferenceActions.changeDevelopPluginDirs, { dirs: [...new Set(dirs)] })
+  await executeOperation(RendererOps.watchDevelopmentPlugins)
+})
+
+export const setAudioVolume = operation(async (context, volume: number) => {
+  context.dispatch(PreferenceActions.changePreference, {
+    patch: {
+      editor: { audioVolume: volume },
+    },
+  })
+
+  context.dispatch(RendererActions.setAudioVolume, { volume })
+  await context.executeOperation(savePreferences)
+})
+
+export const setRendererIgnoreMissingEffectPreference = operation(async (context, { ignore }: { ignore: boolean }) => {
+  context.dispatch(PreferenceActions.changePreference, {
+    patch: { renderer: { ignoreMissingEffect: ignore } },
+  })
+  await context.executeOperation(savePreferences)
+})

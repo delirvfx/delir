@@ -1,16 +1,15 @@
+import { useFleurContext } from '@fleur/react'
 import Mousetrap from 'mousetrap'
 import { useEffect } from 'react'
+import EditorStore from '@/domain/Editor/EditorStore'
+import * as RendererOps from '@/domain/Renderer/operations'
+import RendererStore from '@/domain/Renderer/RendererStore'
 import { makeMousetrapIgnoreInputHandler } from '@/utils/makeMousetrapHandler'
-import {
-  uiActionCopy,
-  uiActionCut,
-  uiActionPaste,
-  uiActionRedo,
-  uiActionTogglePreview,
-  uiActionUndo,
-} from '@/utils/UIActions'
+import { uiActionCopy, uiActionCut, uiActionPaste, uiActionRedo, uiActionUndo } from '@/utils/UIActions'
 
 export const ShortcutHandler = () => {
+  const { executeOperation, getStore } = useFleurContext()
+
   useEffect(() => {
     const trap = new Mousetrap(window as unknown as Element)
 
@@ -19,7 +18,15 @@ export const ShortcutHandler = () => {
       makeMousetrapIgnoreInputHandler((e) => {
         e.preventDefault()
         e.stopPropagation()
-        uiActionTogglePreview()
+
+        const activeComp = getStore(EditorStore).getActiveComposition()
+        if (!activeComp) return
+
+        if (getStore(RendererStore).previewPlaying) {
+          executeOperation(RendererOps.stopPreview)
+        } else {
+          executeOperation(RendererOps.startPreview, { compositionId: activeComp.id })
+        }
       }),
     )
     trap.bind('mod+c', (e) => {
@@ -38,14 +45,14 @@ export const ShortcutHandler = () => {
       'mod+z',
       makeMousetrapIgnoreInputHandler((e) => {
         e.preventDefault()
-        uiActionUndo()
+        uiActionUndo(executeOperation)
       }),
     )
     trap.bind(
       'mod+shift+z',
       makeMousetrapIgnoreInputHandler((e) => {
         e.preventDefault()
-        uiActionRedo()
+        uiActionRedo(executeOperation)
       }),
     )
 

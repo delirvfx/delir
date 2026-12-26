@@ -160,10 +160,6 @@
     "url": "https://react.dev/"
   },
   {
-    "name": "react-rnd",
-    "url": "https://github.com/bokuweb/react-rnd"
-  },
-  {
     "name": "semver",
     "url": "https://www.npmjs.com/package/semver"
   },

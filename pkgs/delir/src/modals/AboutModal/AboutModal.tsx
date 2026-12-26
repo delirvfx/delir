@@ -1,5 +1,5 @@
 import { Tabs } from '@base-ui/react/tabs'
-import { version as coreVersion } from '@delirvfx/core2/package.json'
+import { version as coreVersion } from '@delirvfx/core'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
 import { ExternalLink } from '@/components/ExternalLink'
@@ -60,7 +60,7 @@ export const AboutModal = ({ onClose }: { onClose: () => void }) => {
               <dd>
                 Electron: {electron} / Chromium: {chrome} / Node.js: {node}
                 <br />
-                @delirvfx/core2: {coreVersion}
+                @delirvfx/core: {coreVersion}
               </dd>
             </dl>
           </Tabs.Panel>

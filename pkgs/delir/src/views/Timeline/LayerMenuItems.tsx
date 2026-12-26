@@ -1,14 +1,18 @@
-import { CLIP_TYPES, type LayerId } from '@delirvfx/core2'
+import * as Delir from '@delirvfx/core'
+import { useFleurContext } from '@fleur/react'
 import { ContextMenu } from '@/components/ContextMenu'
-import { delir } from '@/domain/delir'
-import { addClip } from '@/domain/Project/operations'
+import EditorStore from '@/domain/Editor/EditorStore'
+import * as ProjectOps from '@/domain/Project/operations'
 import t from './Layer.i18n'
 
 /** Context menu items for a layer, also shown on its clips */
-export const LayerMenuItems = ({ layerId }: { layerId: LayerId }) => {
+export const LayerMenuItems = ({ layerId, layerIndex }: { layerId: string; layerIndex: number }) => {
+  const { executeOperation, getStore } = useFleurContext()
+
   const addLayer = () => {
-    const { compositionId } = delir.entities.get('layers', layerId)!
-    delir.commands.layers.add({ compositionId, at: { before: layerId } })
+    const { activeComp } = getStore(EditorStore)
+    if (!activeComp) return
+    executeOperation(ProjectOps.addLayer, { targetCompositionId: activeComp.id, index: layerIndex })
   }
 
   return (
@@ -18,9 +22,12 @@ export const LayerMenuItems = ({ layerId }: { layerId: LayerId }) => {
         <ContextMenu.Portal>
           <ContextMenu.Positioner>
             <ContextMenu.Popup>
-              {Object.values(CLIP_TYPES).map(({ id }) => (
-                <ContextMenu.Item key={id} onClick={() => addClip({ layerId, renderer: id })}>
-                  {t(['renderers', id])}
+              {Object.values(Delir.Engine.Renderers.RENDERERS).map(({ rendererId }) => (
+                <ContextMenu.Item
+                  key={rendererId}
+                  onClick={() => executeOperation(ProjectOps.addClip, { layerId, clipRendererId: rendererId })}
+                >
+                  {t(['renderers', rendererId])}
                 </ContextMenu.Item>
               ))}
             </ContextMenu.Popup>

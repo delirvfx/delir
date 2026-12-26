@@ -1,196 +1,376 @@
-import type { ClipId, CompositionId, LayerId, ProjectData } from '@delirvfx/core2'
+import * as Delir from '@delirvfx/core'
+import { operation } from '@fleur/fleur'
+import { decode, encode } from '@msgpack/msgpack'
 import _ from 'lodash'
+import cloneDeep from 'lodash/cloneDeep'
 import path from 'pathe'
 import { v4 as uuid } from 'uuid'
-import { ref } from 'valtio'
-import { delir, delirUI } from '@/domain/delir'
-import { renderingState } from '@/domain/Renderer/renderingState'
-import { editorState } from './editorState'
+
+import { HistoryGroup } from '@/domain/History/HistoryGroup'
+import type { Command } from '@/domain/History/HistoryStore'
+import { ProjectActions } from '@/domain/Project/actions'
+import { AddClipCommand } from '@/domain/Project/Commands/AddClipCommand'
+import * as HistoryOps from '../History/operations'
+import { migrateProject } from '../Project/models'
+import * as ProjectOps from '../Project/operations'
+import { getProject } from '../Project/selectors'
+import RendererStore from '../Renderer/RendererStore'
+import { EditorActions } from './actions'
+import EditorStore from './EditorStore'
 import { NotificationTimeouts } from './models'
 import t from './operations.i18n'
-import type { DragEntity, NotificationEntry, ParameterTarget } from './types'
+import { getActiveComp, getClipboardEntry, getCurrentPreviewFrame, getSelectedClipIds } from './selectors'
+import type { ClipboardEntryClip, ParameterTarget } from './types'
 
-export const openPluginDirectory = () => {
+export type DragEntity = { type: 'asset'; asset: Delir.Entity.Asset }
+
+type ProjectPackAssetMap = Record<string, { fileName: string; tmpName: string }>
+
+//
+// App services
+//
+
+export const openPluginDirectory = operation((context) => {
   void native.shell.openPath(path.join(native.app.paths.appData, 'delir/plugins'))
-}
+})
 
-export const setDragEntity = (entity: DragEntity | null) => {
-  editorState.dragEntity = entity
-}
+export const setActiveProject = operation(
+  async (context, payload: { project: Delir.Entity.Project; path?: string | null }) => {
+    const { project: activeProject } = context.getStore(EditorStore).getState()
+    const projectChanged = payload.project !== activeProject
 
-export const notify = ({ id = _.uniqueId('notify'), ...entry }: Omit<NotificationEntry, 'id'> & { id?: string }) => {
-  editorState.notifications.push({ id, ...entry })
-}
+    if (!activeProject || projectChanged) {
+      context.dispatch(EditorActions.clearActiveProject, {})
+    }
 
-export const removeNotification = (id: string) => {
-  _.remove(editorState.notifications, (entry) => entry.id === id)
-}
+    context.dispatch(EditorActions.setActiveProject, {
+      project: payload.project,
+      path: payload.path,
+    })
 
-export const changePreferenceOpenState = (open: boolean) => {
-  editorState.preferenceOpened = open
-}
+    if (projectChanged) {
+      await context.executeOperation(HistoryOps.clearHistory)
+    }
+  },
+)
+
+export const setDragEntity = operation((context, arg: { entity: DragEntity }) => {
+  context.dispatch(EditorActions.setDragEntity, arg.entity)
+})
+
+export const clearDragEntity = operation((context) => {
+  context.dispatch(EditorActions.clearDragEntity, {})
+})
+
+export const notify = operation(
+  (
+    context,
+    arg: {
+      id?: string
+      message?: string
+      title?: string
+      level: 'info' | 'error'
+      timeout?: number
+      detail?: string
+    },
+  ) => {
+    const id = arg.id || _.uniqueId('notify')
+
+    context.dispatch(EditorActions.addMessage, {
+      id,
+      title: arg.title,
+      message: arg.message,
+      detail: arg.detail,
+      level: arg.level || 'info',
+      timeout: arg.timeout,
+    })
+  },
+)
+
+export const removeNotification = operation((context, arg: { id: string }) => {
+  context.dispatch(EditorActions.removeMessage, { id: arg.id })
+})
 
 //
 // Change active element
 //
-export const changeActiveComposition = (compositionId: CompositionId) => {
-  if (delir.preview.getState().compositionId === compositionId) return
-  delir.preview.setComposition(compositionId)
-  changeSelectClip([])
-}
+export const changeActiveComposition = operation((context, { compositionId }: { compositionId: string }) => {
+  context.dispatch(EditorActions.changeActiveComposition, {
+    compositionId,
+  })
+})
 
-export const changeActiveLayer = (layerId: LayerId) => {
-  editorState.activeLayerId = layerId
-}
+export const changeActiveLayer = operation(({ dispatch }, layerId: string) => {
+  dispatch(EditorActions.changeActiveLayer, { layerId })
+})
 
-export const changeSelectClip = (clipIds: readonly ClipId[]) => {
-  delirUI.selection.set(clipIds)
-  editorState.activeParam = null
-}
+export const addOrRemoveSelectClip = operation((context, args: { clipIds: string[] }) => {
+  context.dispatch(EditorActions.addOrRemoveSelectClip, {
+    clipIds: args.clipIds,
+  })
+})
 
-/** Select the clip that has the parameter, and show the parameter */
-export const changeActiveParam = (target: ParameterTarget | null) => {
-  if (target) {
-    const { type, entityId } = target
-    const clipId = type === 'clip' ? entityId : delir.entities.get('effects', entityId)?.clipId
-    if (!clipId) return
-    delirUI.selection.set([clipId])
-  }
-  editorState.activeParam = target
-}
+export const changeSelectClip = operation((context, { clipIds }: { clipIds: string[] }) => {
+  context.dispatch(EditorActions.changeSelectClip, { clipIds })
+})
 
-/** The active parameter, unless its owner was removed or another clip was selected */
-export const getActiveParam = (): ParameterTarget | null => {
-  const { activeParam } = editorState
-  if (!activeParam) return null
-  const { type, entityId } = activeParam
-  const clipId = type === 'clip' ? entityId : delir.entities.get('effects', entityId)?.clipId
-  return clipId && delirUI.selection.getClipIds().includes(clipId) ? activeParam : null
-}
+export const changeActiveParam = operation((context, { target }: { target: ParameterTarget | null }) => {
+  context.dispatch(EditorActions.changeActiveParam, { target })
+})
 
-//
-// Undo
-//
-export const undo = () => delir.history.undo()
-export const redo = () => delir.history.redo()
+export const seekPreviewFrame = operation((context, { frame = undefined }: { frame?: number }) => {
+  const currentPreviewFrame = getCurrentPreviewFrame(context.getStore)
+  const activeComp = getActiveComp(context.getStore)
+  const { previewPlaying } = context.getStore(RendererStore)
+
+  if (!activeComp || previewPlaying) return
+
+  frame = _.isNumber(frame) ? frame : currentPreviewFrame
+  const overloadGuardedFrame = _.clamp(frame, 0, activeComp.durationFrames)
+  context.dispatch(EditorActions.seekPreviewFrame, {
+    frame: overloadGuardedFrame,
+  })
+})
 
 //
 // Import & Export
 //
-const resetEditor = (projectPath: string | null) => {
-  Object.assign(editorState, { projectPath, activeLayerId: null, activeParam: null, clipboard: null })
-  delirUI.selection.set([])
-}
+export const newProject = operation(async (context) => {
+  await context.executeOperation(setActiveProject, {
+    project: new Delir.Entity.Project({}),
+  })
+})
 
-export const newProject = (data?: ProjectData) => {
-  delir.load(data)
-  resetEditor(null)
-}
+export const openProject = operation(async (context, { path }: { path: string }) => {
+  const { project: projectJson } = decode(await native.fs.readFile(path)) as { project: unknown }
+  const project = Delir.Exporter.deserializeProject(projectJson)
+  const migrated = migrateProject(Delir.ProjectMigrator.migrate(project))
 
-export const openProject = async (projectPath: string) => {
-  await delir.open(await native.fs.readFile(projectPath))
-  resetEditor(projectPath)
-}
+  await context.executeOperation(setActiveProject, {
+    project: migrated,
+    path,
+  })
+})
 
-export const saveProject = async (projectPath: string) => {
-  await native.fs.writeFile(projectPath, await delir.encode())
-  editorState.projectPath = projectPath
-  notify({ message: t(t.k.saved), level: 'info', timeout: 1000 })
-}
+export const saveProject = operation(
+  async (
+    context,
+    { path, silent = false, keepPath = false }: { path: string; silent?: boolean; keepPath?: boolean },
+  ) => {
+    const project = context.getStore(EditorStore).getState().project
+    if (!project) return
 
-export const autoSaveProject = async () => {
-  if (renderingState.isInRendering) return
+    await native.fs.writeFile(path, encode({ project: Delir.Exporter.serializeProject(project) }))
 
-  const { projectPath } = editorState
-  if (!projectPath) {
-    notify({ message: t(t.k.letsSave), level: 'info', timeout: NotificationTimeouts.verbose })
+    let newPath: string | null = path
+    if (keepPath) {
+      newPath = context.getStore(EditorStore).getState().projectPath
+    }
+
+    context.executeOperation(setActiveProject, { project, path: newPath }) // update path
+
+    !silent &&
+      (await context.executeOperation(notify, {
+        message: t(t.k.saved),
+        title: '',
+        level: 'info',
+        timeout: 1000,
+      }))
+  },
+)
+
+export const autoSaveProject = operation(async (context) => {
+  const { project, projectPath } = context.getStore(EditorStore).getState()
+  const isInRendering = context.getStore(RendererStore).isInRendering()
+
+  if (isInRendering) return
+
+  if (!project || !projectPath) {
+    context.executeOperation(notify, {
+      message: t(t.k.letsSave),
+      title: '',
+      level: 'info',
+      timeout: NotificationTimeouts.verbose,
+    })
+
     return
   }
 
-  const { name, ext, dir } = path.parse(projectPath)
-  const fileName = `${name}.auto-saved${ext}`
-  await native.fs.writeFile(path.join(dir, fileName), await delir.encode())
-  notify({ message: t(t.k.autoSaved, { fileName }), level: 'info', timeout: NotificationTimeouts.verbose })
-}
+  const frag = path.parse(projectPath)
+  const autoSaveFileName = `${frag.name}.auto-saved${frag.ext}`
+  const autoSavePath = path.join(frag.dir, autoSaveFileName)
 
-export const exportProjectPack = async (destPath: string) => {
-  notify({ level: 'info', timeout: NotificationTimeouts.verbose, message: t(t.k.packageExporting) })
+  await context.executeOperation(saveProject, {
+    path: autoSavePath,
+    silent: true,
+    keepPath: true,
+  })
 
-  const packedAssets: Record<string, { fileName: string; tmpName: string }> = {}
-  const assetPaths: Record<string, string> = {}
-  const sources: { from: string; tmpName: string }[] = []
-  const fileNames = new Set<string>()
-  for (const id of delir.entities.getChildIds('assets')) {
-    const from = /^file:\/\/(.*)$/.exec(delir.entities.get('assets', id)!.path)?.[1]
-    if (!from) continue
+  context.executeOperation(notify, {
+    message: t(t.k.autoSaved, { fileName: autoSaveFileName }),
+    title: '',
+    level: 'info',
+    timeout: NotificationTimeouts.verbose,
+  })
+})
 
-    const { name, ext } = path.parse(from)
-    let fileName = `${name}${ext}`
-    for (let index = 1; fileNames.has(fileName); index++) fileName = `${name} (${index})${ext}`
-    fileNames.add(fileName)
+export const exportProjectPack = operation(async ({ getStore, executeOperation }, { dist }: { dist: string }) => {
+  const project = cloneDeep(getProject(getStore)) as Delir.Entity.Project | null
+  if (!project) return
 
-    const tmpName = `${uuid()}${ext}`
-    packedAssets[id] = { fileName, tmpName }
-    assetPaths[id] = `file:///__DELIR_TEMPORARY_/${tmpName}`
-    sources.push({ from, tmpName })
-  }
-  // Encode before copying files, so that edits during the copy aren't included
-  const project = await delir.encode({ assetPaths, packedAssets })
+  await executeOperation(notify, {
+    level: 'info',
+    timeout: NotificationTimeouts.verbose,
+    message: t(t.k.packageExporting),
+  })
 
   const tmpDir = path.join(native.app.paths.temp, `delirpp-export-${uuid()}`)
+  const fileNames = new Set()
+  const assetMap: ProjectPackAssetMap = {}
   await native.fs.mkdir(tmpDir)
-  await Promise.all(sources.map(({ from, tmpName }) => native.fs.copyFile(from, path.join(tmpDir, tmpName))))
-  await native.fs.writeFile(path.join(tmpDir, 'project.msgpack'), project)
-  await native.archive.zipDirectory(tmpDir, destPath)
-  await native.fs.remove(tmpDir)
-  notify({ level: 'info', timeout: NotificationTimeouts.verbose, message: t(t.k.packageExportCompleted) })
-}
-
-export const importProjectPack = async ({ src, dist: distDir }: { src: string; dist: string }) => {
-  const tmpDir = path.join(native.app.paths.temp, `delirpp-import-${uuid()}`)
-  await native.fs.mkdir(tmpDir)
-  await native.archive.unzip(src, tmpDir)
-
-  const bytes = await native.fs.readFile(path.join(tmpDir, 'project.msgpack'))
-  const packedAssets = Object.entries((await delir.readPackedAssets(bytes)) ?? {})
   await Promise.all(
-    packedAssets.map(([, { fileName, tmpName }]) =>
-      native.fs.moveFile(path.join(tmpDir, tmpName), path.join(distDir, fileName)),
-    ),
-  )
-  await delir.open(bytes, {
-    assetPaths: Object.fromEntries(
-      packedAssets.map(([id, { fileName }]) => [id, `file://${path.join(distDir, fileName)}`]),
-    ),
-  })
-  await native.fs.remove(tmpDir)
+    (project.assets as Delir.Entity.Asset[]).map(async (asset) => {
+      const assetPath = /^file:\/\/(.*)$/.exec(asset.path)?.[1]
+      if (!assetPath) return
 
-  const projectPath = path.join(distDir, `${path.parse(src).name}.delir`)
-  await native.fs.writeFile(projectPath, await delir.encode())
-  resetEditor(projectPath)
-}
+      const sourceFileName = path.basename(assetPath)
+      let distFileName: string = sourceFileName
+      {
+        let idx = 0
+        while (true) {
+          if (!fileNames.has(distFileName)) break
+          idx++
+          const { name, ext } = path.parse(sourceFileName)
+          distFileName = `${name} (${idx})${ext}`
+        }
+      }
+      fileNames.add(distFileName)
+
+      const ext = path.extname(assetPath)
+      const tmpName = `${uuid()}${ext}`
+      assetMap[asset.id] = { fileName: distFileName, tmpName }
+      asset.patch({ path: `file:///__DELIR_TEMPORARY_/${tmpName}` })
+      await native.fs.copyFile(assetPath, path.join(tmpDir, tmpName))
+    }),
+  )
+
+  await native.fs.writeFile(
+    path.join(tmpDir, 'project.msgpack'),
+    encode({ project: Delir.Exporter.serializeProject(project), assets: assetMap }),
+  )
+
+  await native.archive.zipDirectory(tmpDir, dist)
+  await executeOperation(notify, {
+    level: 'info',
+    timeout: NotificationTimeouts.verbose,
+    message: t(t.k.packageExportCompleted),
+  })
+})
+
+export const importProjectPack = operation(
+  async ({ executeOperation }, { src, dist: distDir }: { src: string; dist: string }) => {
+    const tmpDir = path.join(native.app.paths.temp, `delirpp-import-${uuid()}`)
+    await native.fs.mkdir(tmpDir)
+    await native.archive.unzip(src, tmpDir)
+
+    const packProjectPath = path.join(tmpDir, 'project.msgpack')
+    const { project: rawProject, assets } = decode(await native.fs.readFile(packProjectPath)) as {
+      project: unknown
+      assets: ProjectPackAssetMap
+    }
+    const project = Delir.Exporter.deserializeProject(rawProject)
+
+    // Restore asset paths
+    await Promise.all(
+      Object.entries(assets).map(async ([id, { fileName, tmpName }]) => {
+        const asset = project.findAsset(id)!
+        await native.fs.moveFile(path.join(tmpDir, tmpName), path.join(distDir, fileName))
+        asset.patch({ path: `file://${path.join(distDir, fileName)}` })
+      }),
+    )
+
+    const projectPath = path.join(distDir, `${path.parse(src).name}.delir`)
+    await native.fs.writeFile(projectPath, encode({ project: Delir.Exporter.serializeProject(project) }))
+    await native.fs.remove(tmpDir)
+
+    await executeOperation(setActiveProject, { project, path: projectPath })
+  },
+)
+
+export const changePreferenceOpenState = operation((context, { open }: { open: boolean }) => {
+  context.dispatch(EditorActions.changePreferenceOpenState, {
+    open,
+  })
+})
 
 //
 // Internal clipboard
 //
-export const copyClips = () => {
-  const clipIds = delirUI.selection.getClipIds()
-  if (clipIds.length > 0) editorState.clipboard = ref(delir.commands.clips.copy(clipIds))
-}
+export const copyClips = operation(({ getStore, dispatch }) => {
+  const clipIds = getSelectedClipIds(getStore)
+  const comp = getActiveComp(getStore)!
+  const firstLayerIndexOfSelection = comp.layers.findIndex((layer) => !!layer.findClip(clipIds[0]))
 
-export const cutClips = () => {
-  copyClips()
-  removeSelectedClips()
-}
+  const entities: ClipboardEntryClip['entities'] = []
+  let offset = 0
+  for (let idx = firstLayerIndexOfSelection; idx < comp.layers.length; idx++) {
+    const layer = comp.layers[idx]
 
-export const removeSelectedClips = () => {
-  delir.transact(() => {
-    for (const id of delirUI.selection.getClipIds()) delir.commands.clips.remove(id)
+    // find clips in current layer
+    const containedClips = clipIds
+      .map((clipId) => layer.findClip(clipId))
+      .filter((clip): clip is Delir.Entity.Clip => !!clip)
+
+    entities[offset] = { offset, clips: containedClips }
+    offset++
+  }
+
+  dispatch(EditorActions.setClipboardEntry, {
+    entry: { type: 'clip', entities },
   })
-}
+})
 
-export const pasteClipsIntoLayer = (layerId: LayerId) => {
-  const { clipboard } = editorState
-  if (!clipboard) return
-  delir.commands.clips.paste(clipboard, { layerId, frame: delir.preview.getState().seekFrame })
-}
+export const cutClips = operation(({ executeOperation, getStore }) => {
+  executeOperation(copyClips)
+  executeOperation(ProjectOps.removeClips, { clipIds: getSelectedClipIds(getStore) })
+})
+
+export const pasteClipIntoLayer = operation(async (context, { layerId }: { layerId: string }) => {
+  const entry = getClipboardEntry(context.getStore)
+  if (entry?.type !== 'clip') return
+
+  const { entities } = entry
+  const project = getProject(context.getStore)!
+  const placedFrame = getCurrentPreviewFrame(context.getStore)
+  const composition = project.findLayerOwnerComposition(layerId)!
+  const firstLayerIdxOfEntity = composition.layers.findIndex((layer) => layer.id === layerId)
+  const headClipPlacedFrame = entities
+    .flatMap(({ clips }) => clips)
+    .reduce((headPlacedFrame: number, next) => Math.min(headPlacedFrame, next.placedFrame), Infinity)
+
+  const commands: Command[] = []
+  for (const { offset, clips } of entities) {
+    const layer = composition.layers[Math.min(firstLayerIdxOfEntity + offset, composition.layers.length - 1)]
+
+    for (const sourceClip of clips) {
+      const clip = sourceClip.clone()
+
+      clip.patch({
+        placedFrame: sourceClip.placedFrame - headClipPlacedFrame + placedFrame,
+      })
+
+      context.dispatch(ProjectActions.addClip, {
+        targetLayerId: layer.id,
+        newClip: clip,
+      })
+
+      commands.push(new AddClipCommand(composition.id, layer.id, clip))
+    }
+  }
+
+  await context.executeOperation(HistoryOps.pushHistory, {
+    command: new HistoryGroup(commands),
+  })
+
+  await context.executeOperation(seekPreviewFrame, {})
+})

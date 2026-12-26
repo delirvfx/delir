@@ -1,94 +1,137 @@
-import {
-  type AnyParameterTypeDescriptor,
-  type ClipId,
-  calcValueAt,
-  type ParamValue,
-  UserCodeException,
-} from '@delirvfx/core2'
-import { Clock, SquareFunction } from 'lucide-react'
+import * as Delir from '@delirvfx/core'
+import { useFleurContext, useStore } from '@fleur/react'
+import { ChevronLeft, ChevronRight, Diamond, SquareFunction } from 'lucide-react'
 import { Button } from '@/components/Button'
 import { ContextMenu } from '@/components/ContextMenu'
 import { PropertyInput } from '@/components/PropertyInput/PropertyInput'
-import { delir } from '@/domain/delir'
-import { changeActiveParam } from '@/domain/Editor/operations'
-import type { ParameterTarget } from '@/domain/Editor/types'
-import { setKeyframe } from '@/domain/Project/operations'
-import { useActiveParam } from '@/hooks/useActiveParam'
-import { useEntity } from '@/hooks/useEntity'
-import { usePreviewFrame } from '@/hooks/usePreviewFrame'
-import { usePreviewState } from '@/hooks/usePreviewState'
-import { useTrack } from '@/hooks/useTrack'
-import { useEventCallback } from '@/utils/hooks'
+import EditorStore from '@/domain/Editor/EditorStore'
+import * as EditorOps from '@/domain/Editor/operations'
+import { getCurrentPreviewFrame } from '@/domain/Editor/selectors'
+import { getProject } from '@/domain/Project/selectors'
+import RendererStore from '@/domain/Renderer/RendererStore'
+import type { SpreadType } from '@/utils/Spread'
 import { twm } from '@/utils/tailwind'
+import type { OpenedEditor } from './CurvePanel'
 import { EffectMenuItems } from './EffectMenuItems'
 import t from './KeyframeEditor.i18n'
-
-export type CodeEditorType = 'expression' | 'scriptParam'
+import { isSameParam, type ParamEntry, sortKeyframes } from './params'
+import { useKeyframeOperations } from './useKeyframeOperations'
 
 /** Row to edit a parameter of a clip or an effect */
 export const ParamRow = ({
-  clipId,
-  ownerType,
-  ownerId,
-  descriptor,
+  clip,
+  param: { target, owner, descriptor },
   onOpenEditor,
 }: {
-  clipId: ClipId
-  ownerType: ParameterTarget['type']
-  ownerId: string
-  descriptor: AnyParameterTypeDescriptor
-  onOpenEditor: (type: CodeEditorType) => void
+  clip: SpreadType<Delir.Entity.Clip>
+  param: ParamEntry
+  onOpenEditor: (type: OpenedEditor['type']) => void
 }) => {
+  const { executeOperation } = useFleurContext()
+  const { activeParam, currentPreviewFrame, project, userCodeException } = useStore((getStore) => ({
+    activeParam: getStore(EditorStore).getActiveParam(),
+    currentPreviewFrame: getCurrentPreviewFrame(getStore),
+    project: getProject(getStore),
+    userCodeException: getStore(RendererStore).getUserCodeException(),
+  }))
+
+  const { saveKeyframe, removeKeyframe } = useKeyframeOperations(clip.id)
   const { paramName, animatable } = descriptor
-  const activeParam = useActiveParam()
-  const { error } = usePreviewState()
-  const owner = useEntity<'clips' | 'effects'>(ownerType === 'clip' ? 'clips' : 'effects', ownerId)
-  const track = useTrack(ownerId, paramName)
+  const keyframes = sortKeyframes(owner.keyframes[paramName])
+  const errorLocation = userCodeException?.location
 
-  const isTargeted = (target: ParameterTarget | null) =>
-    target?.type === ownerType && target.entityId === ownerId && target.paramName === paramName
+  const currentFrameOnClip = currentPreviewFrame - clip.placedFrame
+  const previousKeyframe = keyframes.findLast(({ frameOnClip }) => frameOnClip < currentFrameOnClip)
+  const currentKeyframe = keyframes.find(({ frameOnClip }) => frameOnClip === currentFrameOnClip)
+  const nextKeyframe = keyframes.find(({ frameOnClip }) => frameOnClip > currentFrameOnClip)
 
-  const selectParam = () => changeActiveParam({ type: ownerType, entityId: ownerId, paramName })
+  const value = Delir.KeyframeCalcurator.calcKeyframeAt(currentPreviewFrame, clip.placedFrame, descriptor, keyframes)
 
-  const openExpressionEditor = () => {
+  const selectParam = () => executeOperation(EditorOps.changeActiveParam, { target })
+
+  const openEditor = (type: OpenedEditor['type']) => {
     selectParam()
-    onOpenEditor('expression')
+    onOpenEditor(type)
+  }
+
+  const seekToKeyframe = (keyframe: Delir.Entity.Keyframe) =>
+    executeOperation(EditorOps.seekPreviewFrame, { frame: clip.placedFrame + keyframe.frameOnClip })
+
+  const toggleKeyframe = () => {
+    if (currentKeyframe) removeKeyframe(target, currentKeyframe.id)
+    else saveKeyframe(target, currentFrameOnClip, { value })
   }
 
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger
         className={twm(
-          'flex h-6 items-center gap-1 px-1 transition-colors duration-100',
-          isTargeted(activeParam) && 'bg-foreground/20',
-          error instanceof UserCodeException && isTargeted(error.location) && 'bg-danger/50',
+          'flex h-6 items-center gap-1 border-b border-foreground/5 px-1 transition-colors duration-100',
+          isSameParam(activeParam, target) && 'bg-foreground/20',
+          isSameParam(errorLocation ?? null, target) && 'bg-danger/50',
         )}
         onClick={selectParam}
       >
         <span
-          className={twm('size-4 flex-none opacity-30', owner?.expressions[paramName]?.code && 'opacity-100')}
-          onClick={openExpressionEditor}
+          className={twm('size-4 flex-none opacity-30', owner.expressions[paramName]?.code && 'opacity-100')}
+          onClick={() => openEditor('expression')}
         >
           {animatable && <SquareFunction size={14} />}
         </span>
-        <span className={twm('size-4 flex-none opacity-30', track.length > 0 && 'opacity-100')}>
-          {animatable && <Clock size={14} />}
+        <span className="flex w-9 flex-none items-center">
+          {animatable && (
+            <>
+              <button
+                type="button"
+                className="disabled:opacity-20"
+                aria-label={t(t.k.previousKeyframe)}
+                disabled={!previousKeyframe}
+                onClick={() => seekToKeyframe(previousKeyframe!)}
+              >
+                <ChevronLeft size={12} />
+              </button>
+              <button
+                type="button"
+                className={twm('opacity-30', keyframes.length > 0 && 'opacity-100')}
+                aria-label={t(t.k.toggleKeyframe)}
+                aria-pressed={!!currentKeyframe}
+                disabled={currentFrameOnClip < 0}
+                onClick={toggleKeyframe}
+              >
+                <Diamond size={11} className={currentKeyframe && 'fill-keyframe-active text-keyframe-active'} />
+              </button>
+              <button
+                type="button"
+                className="disabled:opacity-20"
+                aria-label={t(t.k.nextKeyframe)}
+                disabled={!nextKeyframe}
+                onClick={() => seekToKeyframe(nextKeyframe!)}
+              >
+                <ChevronRight size={12} />
+              </button>
+            </>
+          )}
         </span>
         <span className="min-w-0 flex-1 truncate">{descriptor.label}</span>
         <div className="flex w-20 flex-none items-center">
           {descriptor.type === 'CODE' ? (
-            <Button $variant="secondary" $size="sm" className="h-5" onClick={() => onOpenEditor('scriptParam')}>
+            <Button $variant="secondary" $size="sm" className="h-5" onClick={() => openEditor('scriptParam')}>
               {t(t.k.editScriptParam)}
             </Button>
           ) : (
-            <CurrentValueInput clipId={clipId} ownerType={ownerType} ownerId={ownerId} descriptor={descriptor} />
+            <PropertyInput
+              assets={project?.assets ?? null}
+              descriptor={descriptor}
+              value={value}
+              onChange={(_, value) => saveKeyframe(target, currentFrameOnClip, { value })}
+            />
           )}
         </div>
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner>
           <ContextMenu.Popup>
-            <ContextMenu.Item disabled={ownerType === 'clip' && !animatable} onClick={openExpressionEditor}>
+            <ContextMenu.Item disabled={target.type === 'clip' && !animatable} onClick={() => openEditor('expression')}>
               {t(t.k.contextMenu.expression)}
             </ContextMenu.Item>
             <ContextMenu.Separator />
@@ -96,42 +139,10 @@ export const ParamRow = ({
               {t(t.k.contextMenu.copyParamName)}
             </ContextMenu.Item>
             <ContextMenu.Separator />
-            <EffectMenuItems clipId={clipId} />
+            <EffectMenuItems clipId={clip.id} />
           </ContextMenu.Popup>
         </ContextMenu.Positioner>
       </ContextMenu.Portal>
     </ContextMenu.Root>
-  )
-}
-
-/** Input for the value at the shown frame. Separated from the row because it is rendered on every frame. */
-const CurrentValueInput = ({
-  clipId,
-  ownerType,
-  ownerId,
-  descriptor,
-}: {
-  clipId: ClipId
-  ownerType: ParameterTarget['type']
-  ownerId: string
-  descriptor: AnyParameterTypeDescriptor
-}) => {
-  const { paramName } = descriptor
-  const placedFrame = useEntity('clips', clipId)?.placedFrame ?? 0
-  const track = useTrack(ownerId, paramName)
-  const frame = usePreviewFrame()
-
-  const handleChange = useEventCallback((value: ParamValue) => {
-    // Read the frame again, because it can move between rendering and the event
-    const frameOnClip = delir.preview.getFrame() - placedFrame
-    setKeyframe({ type: ownerType, ownerId, paramName, frameOnClip }, { value })
-  })
-
-  return (
-    <PropertyInput
-      descriptor={descriptor}
-      value={calcValueAt(descriptor, track, frame - placedFrame)}
-      onChange={handleChange}
-    />
   )
 }

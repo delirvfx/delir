@@ -1,9 +1,10 @@
+import { useFleurContext, useStore } from '@fleur/react'
 import { useState } from 'react'
-import { useSnapshot } from 'valtio'
 import { Button } from '@/components/Button'
 import { Checkbox } from '@/components/Checkbox'
-import { setRendererIgnoreMissingEffectPreference } from '@/domain/Preference/operations'
-import { preferenceState } from '@/domain/Preference/preferenceState'
+import * as PreferenceOps from '@/domain/Preference/operations'
+import { getAllPreferences } from '@/domain/Preference/selectors'
+import { useEventCallback } from '@/utils/hooks'
 import { twm } from '@/utils/tailwind'
 import { DevelopmentPluginPane } from './Panes/Development/Plugin'
 import t from './Preference.i18n'
@@ -64,16 +65,20 @@ const SidebarItem = ({ active, children, onClick }: { active: boolean; children:
 )
 
 const RendererGeneralPane = () => {
-  const { ignoreMissingEffect } = useSnapshot(preferenceState).renderer
+  const { executeOperation } = useFleurContext()
+  const { ignoreMissingEffect } = useStore((getStore) => ({
+    ignoreMissingEffect: getAllPreferences(getStore).renderer.ignoreMissingEffect,
+  }))
+
+  const handleChange = useEventCallback((ignore: boolean) => {
+    executeOperation(PreferenceOps.setRendererIgnoreMissingEffectPreference, { ignore })
+  })
 
   return (
     <>
       <h2 className="mb-6 text-2xl font-bold">{t(t.k.rendererGeneral.title)}</h2>
       <label className="flex items-center gap-2">
-        <Checkbox
-          checked={ignoreMissingEffect}
-          onCheckedChange={(checked) => setRendererIgnoreMissingEffectPreference(checked)}
-        />
+        <Checkbox checked={ignoreMissingEffect} onCheckedChange={handleChange} />
         {t(t.k.rendererGeneral.ignoreMissingEffect)}
       </label>
       <small className="mt-2 block text-sm text-muted-foreground/70">

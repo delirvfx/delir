@@ -1,5 +1,6 @@
-import { delir } from '@/domain/delir'
-import * as EditorOps from '../domain/Editor/operations'
+import type { useFleurContext } from '@fleur/react'
+
+import * as HistoryOps from '../domain/History/operations'
 import { GlobalEvent, GlobalEvents } from '../views/AppView/GlobalEvents'
 
 const isSelectionInputElement = (el: Element) => {
@@ -36,32 +37,24 @@ export const uiActionPaste = () => {
   }
 }
 
-export const uiActionTogglePreview = () => {
-  const { preview } = delir
+type ExecuteOperation = ReturnType<typeof useFleurContext>['executeOperation']
 
-  if (preview.getState().isPlaying) {
-    preview.pause()
-  } else {
-    preview.play()
-  }
-}
-
-export const uiActionUndo = () => {
+export const uiActionUndo = (executeOperation: ExecuteOperation) => {
   const { activeElement } = document
 
   if (isSelectionInputElement(activeElement!)) {
     document.execCommand('undo')
   } else {
-    EditorOps.undo()
+    executeOperation(HistoryOps.doUndo)
   }
 }
 
-export const uiActionRedo = () => {
+export const uiActionRedo = (executeOperation: ExecuteOperation) => {
   const { activeElement } = document
 
   if (isSelectionInputElement(activeElement!)) {
     document.execCommand('redo')
   } else {
-    EditorOps.redo()
+    executeOperation(HistoryOps.doRedo)
   }
 }

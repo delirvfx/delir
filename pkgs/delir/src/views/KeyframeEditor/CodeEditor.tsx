@@ -6,6 +6,11 @@ import { useEventCallback } from '@/utils/hooks'
 import { activateLibrarySet, type LibrarySetName } from '@/utils/Monaco/Monaco'
 import t from './KeyframeEditor.i18n'
 
+export interface EditorResult {
+  code: string | null
+  target: ParameterTarget
+}
+
 /** Editor covering the keyframe graph, used for expressions and for parameters whose value is code */
 export const CodeEditor = ({
   title,
@@ -20,13 +25,13 @@ export const CodeEditor = ({
   language: string
   librarySet: LibrarySetName
   target: ParameterTarget
-  onClose: (code: string) => void
+  onClose: (result: EditorResult) => void
 }) => {
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
 
   const handleClose = useEventCallback(() => {
-    onClose(editorRef.current!.getValue())
+    onClose({ code: editorRef.current!.getValue(), target })
   })
 
   // Recreate only when the target changes, otherwise re-rendering of the parent discards the code being typed

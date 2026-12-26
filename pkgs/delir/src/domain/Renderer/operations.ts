@@ -1,97 +1,151 @@
+import { operation } from '@fleur/fleur'
 import { type EncodingOption, exportMovie } from '@ragg/deream'
 import { join } from 'pathe'
-import { delir } from '@/domain/delir'
+
 import { NotificationTimeouts } from '@/domain/Editor/models'
-import { notify } from '@/domain/Editor/operations'
-import { preferenceState } from '@/domain/Preference/preferenceState'
+import { getActiveComp } from '@/domain/Editor/selectors'
+import { getAllPreferences, getDevPluginDirs } from '@/domain/Preference/selectors'
+import { getProject } from '@/domain/Project/selectors'
+import { resolveAssetUrl } from '@/utils/assetUrl'
+import { keepAliveOperation } from '@/utils/keepAliveOperation'
+import EditorStore from '../Editor/EditorStore'
+import * as EditorOps from '../Editor/operations'
+import { RendererActions } from './actions'
 import { loadPlugins as loadPluginPackages, loadPluginsIn, type PluginLoadFailure } from './FSPluginLoader'
 import { openMovieFile } from './openMovieFile'
 import t from './operations.i18n'
-import { renderingState } from './renderingState'
+import RendererStore from './RendererStore'
 
 const formatFailures = (failures: PluginLoadFailure[]) =>
   failures.map((failure) => [failure.package, ...failure.reason.map((reason) => `  - ${reason}`)].join('\n')).join('\n')
 
-export const loadPlugins = async () => {
+export const loadPlugins = operation(async (context) => {
   const { builtinPlugins, appData } = native.app.paths
-  const results = [await loadPluginsIn(builtinPlugins), await loadPluginsIn(join(appData, 'delir/plugins'))]
+  const results = await Promise.all([loadPluginsIn(builtinPlugins), loadPluginsIn(join(appData, 'delir/plugins'))])
   const failed = results.flatMap((result) => result.failed)
-  if (failed.length === 0) return
-
-  notify({
-    title: `Failed to load ${failed.length} plugins`,
-    message: failed.map((failure) => failure.package).join(', '),
-    level: 'error',
-    detail: formatFailures(failed),
-  })
-}
-
-let unsubscribePluginChanges = () => {}
-
-/** Load the plugins being developed, and reload them on every change. Replaces the previous watch targets. */
-export const watchDevelopmentPlugins = async () => {
-  unsubscribePluginChanges()
-  unsubscribePluginChanges = native.watcher.onDirectoriesChanged(reloadPlugins)
-
-  const pluginDirs = [...preferenceState.develop.pluginDirs]
-  await native.watcher.watchDirectories(pluginDirs)
-  await reloadPlugins(pluginDirs)
-}
-
-const reloadPlugins = async (changedDirs: string[]) => {
-  if (changedDirs.length === 0) return
-
-  delir.preview.pause()
-  const { loaded, failed } = await loadPluginPackages(changedDirs)
 
   if (failed.length > 0) {
-    notify({
+    await context.executeOperation(EditorOps.notify, {
+      title: `Failed to load ${failed.length} plugins`,
+      message: failed.map((failure) => failure.package).join(', '),
       level: 'error',
-      title: 'Dev: Failed to reload plugins',
       detail: formatFailures(failed),
-      timeout: NotificationTimeouts.error,
     })
   }
-  if (loaded.length > 0) {
-    notify({
-      level: 'info',
-      title: 'Dev: Plugins has been reloaded',
-      detail: loaded.map((id) => `- ${id}`).join('\n'),
-      timeout: NotificationTimeouts.verbose,
-    })
-  }
-}
 
-/** Export the active composition as a movie */
-export const renderDestinate = async (destPath: string, encoding: EncodingOption) => {
-  const { compositionId } = delir.preview.getState()
-  if (!compositionId) return
+  context.dispatch(RendererActions.registerPlugins, { plugins: results.flatMap((result) => result.loaded) })
+})
 
-  delir.preview.pause()
-  renderingState.isInRendering = true
-  const frames = delir.createMovieFrames(compositionId, {
-    ignoreMissingEffect: preferenceState.renderer.ignoreMissingEffect,
-    isTransparent: encoding.useAlpha,
-  })
-  try {
-    await exportMovie({
-      frames,
-      encoding,
-      destination: await openMovieFile(destPath),
-      onProgress: (progress) => {
-        renderingState.progress = progress
-      },
-    })
-  } catch (e) {
-    notify({
-      level: 'error',
-      title: t(t.k.renderingFailed.title),
-      detail: e.message,
-      timeout: NotificationTimeouts.userConfirmationNecessary,
-    })
-    renderingState.progress = null
-  } finally {
-    frames.destroy()
-    renderingState.isInRendering = false
+export const watchDevelopmentPlugins = keepAliveOperation(async ({ getStore, dispatch, executeOperation }) => {
+  const devPluginDirs = getDevPluginDirs(getStore)
+
+  const reloadPlugins = async (changedDirs: string[]) => {
+    if (changedDirs.length === 0) return
+
+    const { loaded, failed } = await loadPluginPackages(changedDirs)
+    const ids = loaded.map((entry) => entry.id)
+
+    await executeOperation(stopPreview)
+    dispatch(RendererActions.unregisterPlugins, { ids })
+    dispatch(RendererActions.registerPlugins, { plugins: loaded })
+    dispatch(RendererActions.clearCache, {})
+
+    if (failed.length > 0) {
+      await executeOperation(EditorOps.notify, {
+        level: 'error',
+        title: 'Dev: Failed to reload plugins',
+        detail: formatFailures(failed),
+        timeout: NotificationTimeouts.error,
+      })
+    }
+
+    if (loaded.length > 0) {
+      await executeOperation(EditorOps.notify, {
+        level: 'info',
+        title: 'Dev: Plugins has been reloaded',
+        detail: ids.map((id) => `- ${id}`).join('\n'),
+        timeout: NotificationTimeouts.verbose,
+      })
+    }
   }
-}
+
+  const unsubscribe = native.watcher.onDirectoriesChanged(reloadPlugins)
+  await native.watcher.watchDirectories(devPluginDirs)
+  void reloadPlugins(devPluginDirs)
+
+  return () => {
+    unsubscribe()
+    void native.watcher.watchDirectories([])
+  }
+})
+
+export const setPreviewCanvas = operation((context, arg: { canvas: HTMLCanvasElement }) => {
+  context.dispatch(RendererActions.setPreviewCanvas, arg)
+})
+
+export const startPreview = operation(
+  (context, { compositionId, beginFrame }: { compositionId: string; beginFrame?: number }) => {
+    beginFrame = beginFrame != null ? beginFrame : context.getStore(EditorStore).currentPointFrame
+    const preference = getAllPreferences(context.getStore)
+
+    context.dispatch(RendererActions.startPreview, {
+      compositionId,
+      beginFrame,
+      ignoreMissingEffect: preference.renderer.ignoreMissingEffect,
+    })
+  },
+)
+
+export const stopPreview = operation((context) => {
+  context.dispatch(RendererActions.stopPreview, {})
+})
+
+export const renderDestinate = operation(
+  async (
+    context,
+    {
+      compositionId,
+      destPath,
+      encodingOption,
+    }: {
+      compositionId: string
+      destPath: string
+      encodingOption: EncodingOption
+    },
+  ) => {
+    const project = getProject(context.getStore)
+    const composition = getActiveComp(context.getStore)
+    const preference = getAllPreferences(context.getStore)
+    const { pluginRegistry } = context.getStore(RendererStore)
+
+    if (!project || !composition) return
+
+    context.dispatch(RendererActions.setInRenderingStatus, { isInRendering: true })
+
+    try {
+      await exportMovie({
+        project,
+        rootCompId: composition.id,
+        encoding: encodingOption,
+        destination: await openMovieFile(destPath),
+        pluginRegistry,
+        ignoreMissingEffect: preference.renderer.ignoreMissingEffect,
+        assetUrlResolver: resolveAssetUrl,
+        onProgress: (progress) => {
+          context.dispatch(RendererActions.setRenderingProgress, { progress })
+        },
+      })
+    } catch (e) {
+      await context.executeOperation(EditorOps.notify, {
+        level: 'error',
+        title: t(t.k.renderingFailed.title),
+        detail: e.message,
+        timeout: NotificationTimeouts.userConfirmationNecessary,
+      })
+
+      context.dispatch(RendererActions.setRenderingProgress, { progress: null })
+    } finally {
+      context.dispatch(RendererActions.setInRenderingStatus, { isInRendering: false })
+    }
+  },
+)

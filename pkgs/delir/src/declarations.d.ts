@@ -1,4 +1,4 @@
-import type { Delir } from '@delirvfx/core2'
+import type { AppContext } from '@fleur/fleur'
 import type { NativeApi } from '../electron/NativeApi'
 
 declare global {
@@ -9,6 +9,6 @@ declare global {
 
   interface Window {
     /** Exposed for debugging from DevTools */
-    delir: Delir
+    delir: AppContext
   }
 }

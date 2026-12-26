@@ -1,113 +1,156 @@
-import type { ClipId, ClipPlacement, CompositionId, TimelineView } from '@delirvfx/core2'
+import type * as Delir from '@delirvfx/core'
+import { useFleurContext } from '@fleur/react'
 import { SelectionArea, type SelectionEvent } from '@viselect/react'
-import { type ContextType, useMemo, useState } from 'react'
-import { delir, delirUI } from '@/domain/delir'
-import { changeActiveLayer, changeSelectClip } from '@/domain/Editor/operations'
-import { useChildIds } from '@/hooks/useChildIds'
-import { usePreviewState } from '@/hooks/usePreviewState'
+import { Fragment, type MouseEvent, type ReactNode, useMemo, useState } from 'react'
+import * as EditorOps from '@/domain/Editor/operations'
+import { getSelectedClipIds } from '@/domain/Editor/selectors'
+import * as ProjectOps from '@/domain/Project/operations'
 import { useEventCallback } from '@/utils/hooks'
-import { ClipDragContext } from './ClipDragContext'
+import { trackMouseDrag } from '@/utils/mouseDrag'
+import type { SpreadType } from '@/utils/Spread'
+import { type ClipDrag, ClipDragContext, type ClipEdge } from './ClipDragContext'
 import { Layer } from './Layer'
+import type { TimelineScale } from './timelineScale'
+import type { Snapping } from './useSnapping'
 
-type ClipDragHandlers = ContextType<typeof ClipDragContext>
+type Clip = SpreadType<Delir.Entity.Clip>
 
 // A click is handled by Layer and Clip, only dragging is a range selection
 const SELECTION_FEATURES = { singleTap: { allow: false } }
 
-/** Get the clips edited together with the base clip */
-const getEditedClipIds = (baseClipId: ClipId): readonly ClipId[] => {
-  const selectedClipIds = delirUI.selection.getClipIds()
-  return selectedClipIds.includes(baseClipId) ? selectedClipIds : [baseClipId]
-}
-
-const finishPreviewing = (placements: readonly ClipPlacement[]) => {
-  // Overrides keep the layer that a clip was on when they were set.
-  // Set them again after moving clips, so that the lists of both layers are notified.
-  delir.preview.setOverrides({ placements })
-  delir.preview.clearOverrides()
-}
-
 export const ClipDragMediator = ({
-  compositionId,
-  view,
-  scrollWidth,
+  comp,
+  scale,
+  snapping,
+  renderBelowLayer,
 }: {
-  compositionId: CompositionId
-  view: TimelineView
-  scrollWidth: number
+  comp: SpreadType<Delir.Entity.Composition>
+  scale: TimelineScale
+  snapping: Snapping
+  renderBelowLayer: (layer: Delir.Entity.Layer) => ReactNode
 }) => {
-  const layerIds = useChildIds('layers', compositionId)
-  const { error } = usePreviewState()
-  const [dragTop, setDragTop] = useState(0)
+  const { executeOperation, getStore } = useFleurContext()
+  const [clipDrag, setClipDrag] = useState<ClipDrag | null>(null)
 
-  const emitClipDrag: ClipDragHandlers['emitClipDrag'] = useEventCallback(({ baseClipId, left, top }) => {
-    delir.preview.setOverrides({
-      placements: delir.timeline.moveClips(view, getEditedClipIds(baseClipId), { baseClipId, left }),
-    })
-    setDragTop(top)
-  })
+  const findClips = (clipIds: readonly string[]) =>
+    comp.layers.flatMap((layer) => layer.clips).filter((clip) => clipIds.includes(clip.id))
 
-  const emitClipDragEnd: ClipDragHandlers['emitClipDragEnd'] = useEventCallback(
-    ({ baseClipId, left, layerId, isCopying }) => {
-      const clipIds = getEditedClipIds(baseClipId)
-      const placements = delir.timeline.moveClips(view, clipIds, { baseClipId, left })
+  /** The whole selection moves together, unless the grabbed clip is out of it */
+  const getMovingClipIds = (clip: Clip) => {
+    const selectedClipIds = getSelectedClipIds(getStore)
+    return selectedClipIds.includes(clip.id) ? selectedClipIds : [clip.id]
+  }
 
-      delir.transact(() => {
-        const { clips } = delir.commands
-        clips.setPlacements(placements)
-        if (!layerId) return
-        if (isCopying) clips.copyToLayer(clipIds, { baseClipId, layerId })
-        else clips.moveToLayer(clipIds, { baseClipId, layerId })
-      })
-      finishPreviewing(placements)
-      setDragTop(0)
-      if (layerId) changeActiveLayer(layerId)
-    },
-  )
+  const commitDrag = ({ clipIds, placedFrames, durationFrames }: ClipDrag) => {
+    setClipDrag(null)
+    snapping.clearSnap()
+    if (placedFrames === 0 && durationFrames === 0) return
 
-  const emitClipResize: ClipDragHandlers['emitClipResize'] = useEventCallback(({ baseClipId, left, width }) => {
-    delir.preview.setOverrides({
-      placements: delir.timeline.resizeClips(view, getEditedClipIds(baseClipId), { baseClipId, left, width }),
-    })
-  })
-
-  const emitClipResizeEnd: ClipDragHandlers['emitClipResizeEnd'] = useEventCallback(({ baseClipId, left, width }) => {
-    delir.commands.clips.setPlacements(
-      delir.timeline.resizeClips(view, getEditedClipIds(baseClipId), { baseClipId, left, width }),
+    executeOperation(
+      ProjectOps.modifyClips,
+      findClips(clipIds).map((clip) => ({
+        clipId: clip.id,
+        patch: {
+          placedFrame: clip.placedFrame + placedFrames,
+          durationFrames: clip.durationFrames + durationFrames,
+        },
+      })),
     )
-    delir.preview.clearOverrides()
+  }
+
+  const dropIntoLayer = (baseClipId: string, clipIds: string[], e: globalThis.MouseEvent) => {
+    const destLayerId = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .find((el): el is HTMLElement => el.matches('[data-timeline-layer]'))?.dataset.layerId
+    if (!destLayerId) return
+
+    if (e.altKey) {
+      executeOperation(ProjectOps.copyClipsIntoLayer, { baseClipId, clipIds, destLayerId })
+    } else {
+      executeOperation(ProjectOps.moveClipToLayer, { baseClipId, clipIds, moveDestLayerId: destLayerId })
+    }
+    executeOperation(EditorOps.changeActiveLayer, destLayerId)
+  }
+
+  const selectClickedClip = (clip: Clip, { shiftKey }: globalThis.MouseEvent) => {
+    executeOperation(shiftKey ? EditorOps.addOrRemoveSelectClip : EditorOps.changeSelectClip, { clipIds: [clip.id] })
+  }
+
+  const beginClipDrag = useEventCallback((clip: Clip, e: MouseEvent) => {
+    if (e.button !== 0) return
+
+    const clipIds = getMovingClipIds(clip)
+    const edges = findClips(clipIds).flatMap(({ placedFrame, durationFrames }) => [
+      placedFrame,
+      placedFrame + durationFrames,
+    ])
+
+    trackMouseDrag(e, {
+      onMove: ({ x, y }, event) => {
+        const movement = snapping.snap({ edges, movement: scale.pxToFrames(x), movingClipIds: clipIds, event })
+        setClipDrag({ clipIds, placedFrames: movement, durationFrames: 0, y })
+      },
+      onEnd: ({ x, y }, event) => {
+        const movement = snapping.snap({ edges, movement: scale.pxToFrames(x), movingClipIds: clipIds, event })
+        // Selected after dragging, because the selection opens rows that shift the layers under the pointer
+        executeOperation(EditorOps.changeSelectClip, { clipIds })
+        dropIntoLayer(clip.id, clipIds, event)
+        commitDrag({ clipIds, placedFrames: movement, durationFrames: 0, y })
+      },
+      onClick: (event) => selectClickedClip(clip, event),
+    })
   })
 
-  const cancelClipDrag = useEventCallback(() => {
-    delir.preview.clearOverrides()
-    setDragTop(0)
+  const beginClipResize = useEventCallback((clip: Clip, edge: ClipEdge, e: MouseEvent) => {
+    if (e.button !== 0) return
+
+    const clipIds = getMovingClipIds(clip)
+    const maxShrink = Math.min(...findClips(clipIds).map(({ durationFrames }) => durationFrames)) - 1
+    const edges = [edge === 'head' ? clip.placedFrame : clip.placedFrame + clip.durationFrames]
+
+    const calcDrag = (x: number, event: globalThis.MouseEvent): ClipDrag => {
+      const movement = snapping.snap({ edges, movement: scale.pxToFrames(x), movingClipIds: clipIds, event })
+      if (edge === 'tail') {
+        return { clipIds, placedFrames: 0, durationFrames: Math.max(movement, -maxShrink), y: 0 }
+      }
+
+      const placedFrames = Math.min(movement, maxShrink)
+      return { clipIds, placedFrames, durationFrames: -placedFrames, y: 0 }
+    }
+
+    trackMouseDrag(e, {
+      onMove: ({ x }, event) => setClipDrag(calcDrag(x, event)),
+      onEnd: ({ x }, event) => {
+        executeOperation(EditorOps.changeSelectClip, { clipIds })
+        commitDrag(calcDrag(x, event))
+      },
+      onClick: (event) => selectClickedClip(clip, event),
+    })
   })
 
   const handleSelectionBeforeStart = useEventCallback(
-    ({ event }: SelectionEvent) => !(event!.target as HTMLElement).closest('[data-clip-id]'),
+    ({ event }: SelectionEvent) => !(event!.target as HTMLElement).closest('[data-clip-id], [data-keyframe-tracks]'),
   )
 
   const handleSelectionStart = useEventCallback(({ selection }: SelectionEvent) => {
-    // `delirUI` owns the selection, so don't carry over the previous range
+    // The editor store owns the selection, so don't carry over the previous range
     selection.clearSelection(true, true)
   })
 
   const handleSelectionStop = useEventCallback(({ event, store }: SelectionEvent) => {
     const clipIds = store.selected.map((el) => (el as HTMLElement).dataset.clipId!)
 
-    if (event?.shiftKey || event?.metaKey) delirUI.selection.toggle(clipIds)
-    else changeSelectClip(clipIds)
+    executeOperation(event?.shiftKey || event?.metaKey ? EditorOps.addOrRemoveSelectClip : EditorOps.changeSelectClip, {
+      clipIds,
+    })
   })
 
-  const clipDragHandlers = useMemo(
-    () => ({ emitClipDrag, emitClipDragEnd, emitClipResize, emitClipResizeEnd, cancelClipDrag }),
-    [emitClipDrag, emitClipDragEnd, emitClipResize, emitClipResizeEnd, cancelClipDrag],
-  )
+  const clipDragHandlers = useMemo(() => ({ beginClipDrag, beginClipResize }), [beginClipDrag, beginClipResize])
 
   return (
     <ClipDragContext value={clipDragHandlers}>
       <SelectionArea
-        className="flex-1 pb-4"
+        className="min-h-full pb-4"
         selectionAreaClass="selection-area"
         selectables="[data-clip-id]"
         features={SELECTION_FEATURES}
@@ -115,15 +158,11 @@ export const ClipDragMediator = ({
         onStart={handleSelectionStart}
         onStop={handleSelectionStop}
       >
-        {layerIds.map((layerId) => (
-          <Layer
-            key={layerId}
-            layerId={layerId}
-            view={view}
-            selectedClipTop={dragTop}
-            scrollWidth={scrollWidth}
-            error={error}
-          />
+        {comp.layers.map((layer, idx) => (
+          <Fragment key={layer.id}>
+            <Layer layer={{ ...layer }} layerIndex={idx} scale={scale} clipDrag={clipDrag} />
+            {renderBelowLayer(layer)}
+          </Fragment>
         ))}
       </SelectionArea>
     </ClipDragContext>

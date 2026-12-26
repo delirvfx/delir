@@ -1,3 +1,4 @@
+import { useFleurContext, useStore } from '@fleur/react'
 import {
   Bug,
   Clapperboard,
@@ -25,24 +26,17 @@ import {
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Menubar } from '@/components/Menubar'
 import { useModalMounter } from '@/components/ModalOwner'
-import { delir } from '@/domain/delir'
-import { editorState } from '@/domain/Editor/editorState'
+import EditorStore from '@/domain/Editor/EditorStore'
 import * as EditorOps from '@/domain/Editor/operations'
+import { getActiveComp } from '@/domain/Editor/selectors'
 import * as RendererOps from '@/domain/Renderer/operations'
-import { usePreviewState } from '@/hooks/usePreviewState'
+import RendererStore from '@/domain/Renderer/RendererStore'
 import { AboutModal } from '@/modals/AboutModal/AboutModal'
 import { ImportPackModal, type ImportPackResponse } from '@/modals/ImportPackModal/ImportPackModal'
 import { type RenderingOption, RenderingSettingModal } from '@/modals/RenderingSettingModal/RenderingSettingModal'
 import { useEventCallback } from '@/utils/hooks'
 import { Platform } from '@/utils/platform'
-import {
-  uiActionCopy,
-  uiActionCut,
-  uiActionPaste,
-  uiActionRedo,
-  uiActionTogglePreview,
-  uiActionUndo,
-} from '@/utils/UIActions'
+import { uiActionCopy, uiActionCut, uiActionPaste, uiActionRedo, uiActionUndo } from '@/utils/UIActions'
 import type { AppMenuItem } from '../../../electron/NativeApi'
 import t from './AppMenu.i18n'
 
@@ -69,10 +63,13 @@ interface Menu {
  * The same menus are registered as the native application menu, which provides the keyboard shortcuts.
  */
 export const AppMenu = () => {
+  const { executeOperation, getStore } = useFleurContext()
   const { mountModal } = useModalMounter()
   const [devToolsFocused, setDevToolsFocused] = useState(false)
-  const { compositionId, isPlaying } = usePreviewState()
-  const hasActiveComposition = compositionId !== null
+  const { activeComp, previewPlaying } = useStore((getStore) => ({
+    activeComp: getStore(EditorStore).getState().activeComp,
+    previewPlaying: getStore(RendererStore).previewPlaying,
+  }))
 
   useEffect(() => {
     const handleFocus = () => setDevToolsFocused(false)
@@ -89,6 +86,8 @@ export const AppMenu = () => {
     confirm,
     ...buttons
   }: typeof t.k.modals.openProject | typeof t.k.modals.newProject) => {
+    if (!getStore(EditorStore).getState().project) return true
+
     const pressedButton = await native.dialog.showMessageBox({
       type: 'question',
       message: t(confirm),
@@ -104,12 +103,12 @@ export const AppMenu = () => {
   })
 
   const handleOpenPreference = useEventCallback(() => {
-    EditorOps.changePreferenceOpenState(true)
+    executeOperation(EditorOps.changePreferenceOpenState, { open: true })
   })
 
   const handleNewProject = useEventCallback(async () => {
     if (!(await confirmDiscardProject(t.k.modals.newProject))) return
-    EditorOps.newProject()
+    executeOperation(EditorOps.newProject)
   })
 
   const handleOpenProject = useEventCallback(async () => {
@@ -120,7 +119,7 @@ export const AppMenu = () => {
       filters: [PROJECT_FILE_FILTER],
       properties: ['openFile'],
     })
-    if (path) await EditorOps.openProject(path)
+    if (path) executeOperation(EditorOps.openProject, { path })
   })
 
   const handleSaveAs = useEventCallback(async () => {
@@ -129,13 +128,13 @@ export const AppMenu = () => {
       buttonLabel: t(t.k.modals.saveAs.save),
       filters: [PROJECT_FILE_FILTER],
     })
-    if (path) await EditorOps.saveProject(path)
+    if (path) executeOperation(EditorOps.saveProject, { path })
   })
 
   const handleSave = useEventCallback(async () => {
-    const { projectPath } = editorState
+    const { projectPath } = getStore(EditorStore).getState()
     if (!projectPath) return handleSaveAs()
-    await EditorOps.saveProject(projectPath)
+    executeOperation(EditorOps.saveProject, { path: projectPath })
   })
 
   const handleImportProjectPack = useEventCallback(async () => {
@@ -143,7 +142,7 @@ export const AppMenu = () => {
 
     const result = await mountModal<ImportPackResponse>((resolve) => <ImportPackModal onClose={resolve} />)
     if (result.cancelled) return
-    await EditorOps.importProjectPack({ src: result.src, dist: result.dist })
+    executeOperation(EditorOps.importProjectPack, { src: result.src, dist: result.dist })
   })
 
   const handleExportProjectPack = useEventCallback(async () => {
@@ -152,18 +151,41 @@ export const AppMenu = () => {
       buttonLabel: t(t.k.modals.exportProject.save),
       filters: [{ name: 'Delir project package', extensions: ['delirpp'] }],
     })
-    if (dist) await EditorOps.exportProjectPack(dist)
+    if (dist) executeOperation(EditorOps.exportProjectPack, { dist })
   })
 
   const handleRendering = useEventCallback(async () => {
-    // The native menu can call this just after the composition is closed
-    if (!delir.preview.getState().compositionId) return
+    const comp = getActiveComp(getStore)
+    if (!comp) return
 
     const result = await mountModal<RenderingOption | false>((resolve) => <RenderingSettingModal onClose={resolve} />)
     if (!result) return
 
-    await RendererOps.renderDestinate(result.destination, result.encodingOption)
+    executeOperation(RendererOps.renderDestinate, {
+      compositionId: comp.id,
+      destPath: result.destination,
+      encodingOption: result.encodingOption,
+    })
   })
+
+  const handleTogglePreview = useEventCallback(() => {
+    if (previewPlaying) {
+      executeOperation(RendererOps.stopPreview)
+      return
+    }
+
+    executeOperation(RendererOps.startPreview, {
+      compositionId: activeComp!.id,
+      beginFrame: getStore(EditorStore).getState().currentPreviewFrame,
+    })
+  })
+
+  const handleOpenPluginDirectory = useEventCallback(() => {
+    executeOperation(EditorOps.openPluginDirectory)
+  })
+
+  const handleUndo = useEventCallback(() => uiActionUndo(executeOperation))
+  const handleRedo = useEventCallback(() => uiActionRedo(executeOperation))
 
   const menus = useMemo((): Menu[] => {
     // DevTools has no access to the handlers of the app, only roles work on it
@@ -181,7 +203,7 @@ export const AppMenu = () => {
               accelerator: 'CmdOrCtrl+,',
               click: handleOpenPreference,
             },
-            { label: t(t.k.appMenu.openPluginDir), icon: FolderCog, click: EditorOps.openPluginDirectory },
+            { label: t(t.k.appMenu.openPluginDir), icon: FolderCog, click: handleOpenPluginDirectory },
           ],
           [
             {
@@ -214,7 +236,7 @@ export const AppMenu = () => {
               label: t(t.k.file.rendering),
               icon: Clapperboard,
               accelerator: 'CmdOrCtrl+Shift+R',
-              enabled: hasActiveComposition,
+              enabled: !!activeComp,
               click: handleRendering,
             },
           ],
@@ -229,14 +251,14 @@ export const AppMenu = () => {
               icon: Undo,
               accelerator: 'CmdOrCtrl+Z',
               role: roleOnDevTools('undo'),
-              click: uiActionUndo,
+              click: handleUndo,
             },
             {
               label: t(t.k.edit.redo),
               icon: Redo,
               accelerator: Platform.isMacOS ? 'CmdOrCtrl+Shift+Z' : 'CmdOrCtrl+Y',
               role: roleOnDevTools('redo'),
-              click: uiActionRedo,
+              click: handleRedo,
             },
           ],
           [
@@ -276,10 +298,10 @@ export const AppMenu = () => {
         groups: [
           [
             {
-              label: isPlaying ? t(t.k.preview.pause) : t(t.k.preview.play),
-              icon: isPlaying ? Pause : Play,
-              enabled: hasActiveComposition,
-              click: uiActionTogglePreview,
+              label: previewPlaying ? t(t.k.preview.pause) : t(t.k.preview.play),
+              icon: previewPlaying ? Pause : Play,
+              enabled: !!activeComp,
+              click: handleTogglePreview,
             },
           ],
         ],
@@ -306,7 +328,7 @@ export const AppMenu = () => {
         ],
       },
     ]
-  }, [isPlaying, hasActiveComposition, devToolsFocused])
+  }, [previewPlaying, activeComp, devToolsFocused])
 
   useEffect(() => {
     native.menu.setApplicationMenu(

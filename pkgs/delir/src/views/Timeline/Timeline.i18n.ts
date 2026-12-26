@@ -6,6 +6,8 @@ export default I18n({
       layerName: 'レイヤー',
     },
     layers: 'レイヤー',
+    snapping: '吸着',
+    curve: 'カーブ',
     errors: {
       compositionNotSelected: '落ち着いて。まだどのコンポジションを編集するか決めてない。',
     },
@@ -15,6 +17,8 @@ export default I18n({
       layerName: 'Unnamed Layer',
     },
     layers: 'Layers',
+    snapping: 'Snapping',
+    curve: 'Curve',
     errors: {
       compositionNotSelected: 'Must be select any composition before add assets to timeline',
     },

@@ -1,4 +1,4 @@
-import { expressionContextTypeDefinition } from '@delirvfx/core2'
+import * as Delir from '@delirvfx/core'
 import * as monaco from 'monaco-editor'
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker'
 import TypeScriptWorker from 'monaco-editor/language/typescript/ts.worker.js?worker'
@@ -15,7 +15,7 @@ const { javascriptDefaults } = monaco.typescript
 
 const EXTRA_LIBS = [
   { filePath: 'console.d.ts', content: consoleTypeDefinition },
-  { filePath: 'ExpressionAPI.d.ts', content: expressionContextTypeDefinition },
+  { filePath: 'ExpressionAPI.d.ts', content: Delir.Engine.expressionContextTypeDefinition },
 ]
 
 const LIBRARY_SETS: Record<LibrarySetName, { lib: string[] | undefined }> = {

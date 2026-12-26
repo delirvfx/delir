@@ -48,7 +48,7 @@ For adding post effects, please send a pull request according to the following f
 - Create a branch and make a pull request to Delir
 - Delir team members will review the code and merge if there is no problem
 
-The merged code is maintained to the extent that `package.engines['@delirvfx/core2']` follows.  
+The merged code is maintained to the extent that `package.engines['@ delirvfx/core']` follows.  
 New features and plugins that have become technically difficult to follow will be excluded from maintenance, so please send a modification pull request to the plugin if necessary.
 
 ## Coding conventions

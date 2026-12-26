@@ -43,6 +43,7 @@
   --color-shadow: var(--shadow);
   --color-canvas: var(--canvas);
   --color-timeline-end: var(--timeline-end);
+  --color-playhead: var(--playhead);
   --color-keyframe-active: var(--keyframe-active);
   --color-keyframe-handle: var(--keyframe-handle);
   --color-media-foreground: var(--media-foreground);
@@ -121,6 +122,7 @@
     --canvas: #000;
 
     --timeline-end: #fff89c;
+    --playhead: #ff4d4d;
     --keyframe-active: #1ac5ff;
     --keyframe-handle: #7100bf;
 

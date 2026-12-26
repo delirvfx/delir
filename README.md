@@ -28,7 +28,7 @@ The code before the move to the current technology stack is kept in [hanakla/del
 ## For developer
 
 ### How to develop Post processing plugin
-See [the bundled plugins](./pkgs/post-effect-plugins)
+See [plugin-example](https://github.com/ra-gg/Delir/tree/master/packages/core/plugin-example)
 
 ### Run Delir for development
 1. Install [Node.js](https://nodejs.org/) 26 and [pnpm](https://pnpm.io/) 12.

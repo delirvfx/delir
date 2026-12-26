@@ -1,36 +1,60 @@
+import { useFleurContext, useStore } from '@fleur/react'
 import { Clapperboard, Pause, Play } from 'lucide-react'
 import { parse } from 'pathe'
 import { type MouseEvent, useEffect } from 'react'
-import { useSnapshot } from 'valtio'
 import { IconButton } from '@/components/IconButton'
 import { useModalMounter } from '@/components/ModalOwner'
 import { Tooltip } from '@/components/Tooltip'
-import { editorState } from '@/domain/Editor/editorState'
-import { renderDestinate } from '@/domain/Renderer/operations'
-import { usePreviewState } from '@/hooks/usePreviewState'
+import EditorStore from '@/domain/Editor/EditorStore'
+import * as RendererOps from '@/domain/Renderer/operations'
+import RendererStore from '@/domain/Renderer/RendererStore'
 import { type RenderingOption, RenderingSettingModal } from '@/modals/RenderingSettingModal/RenderingSettingModal'
 import { useEventCallback } from '@/utils/hooks'
-import { uiActionTogglePreview } from '@/utils/UIActions'
 import { AppMenu } from '../AppMenu/AppMenu'
 import t from './NavigationView.i18n'
 
 export const NavigationView = () => {
+  const { executeOperation } = useFleurContext()
   const { mountModal } = useModalMounter()
 
-  const { compositionId, isPlaying } = usePreviewState()
-  const { projectPath } = useSnapshot(editorState)
+  const { previewPlaying, activeComp, project, projectPath } = useStore((getStore) => {
+    const { activeComp, project, projectPath } = getStore(EditorStore).getState()
 
-  const projectName = projectPath ? parse(projectPath).name : 'New Project'
+    return {
+      activeComp,
+      project,
+      projectPath,
+      previewPlaying: getStore(RendererStore).previewPlaying,
+    }
+  })
+
+  const projectName = project && (projectPath ? parse(projectPath).name : 'New Project')
 
   useEffect(() => {
-    document.title = `${projectName} - Delir`
+    document.title = projectName ? `${projectName} - Delir` : 'Delir'
   }, [projectName])
 
+  const handleClickPreview = useEventCallback(() => {
+    if (previewPlaying) {
+      executeOperation(RendererOps.stopPreview)
+      return
+    }
+
+    if (!activeComp) return
+    executeOperation(RendererOps.startPreview, { compositionId: activeComp.id })
+  })
+
   const handleClickRendering = useEventCallback(async () => {
-    if (!compositionId) return
+    if (!activeComp) return
 
     const result = await mountModal<RenderingOption | false>((resolve) => <RenderingSettingModal onClose={resolve} />)
-    if (result) await renderDestinate(result.destination, result.encodingOption)
+    if (!result) return
+
+    executeOperation(RendererOps.renderDestinate, {
+      compositionId: activeComp.id,
+      destPath: result.destination,
+      encodingOption: result.encodingOption,
+    })
   })
 
   const handleDoubleClick = useEventCallback((e: MouseEvent<HTMLElement>) => {
@@ -47,8 +71,8 @@ export const NavigationView = () => {
       <div className="ml-auto flex min-w-0 items-center gap-1 app-no-drag">
         <span className="max-w-48 truncate px-2 text-xs text-muted-foreground">{projectName}</span>
         <Tooltip side="bottom" content={t(t.k.preview)}>
-          <IconButton $variant="ghost" $size="sm" aria-label={t(t.k.preview)} onClick={uiActionTogglePreview}>
-            {isPlaying ? <Pause size={16} /> : <Play size={16} />}
+          <IconButton $variant="ghost" $size="sm" aria-label={t(t.k.preview)} onClick={handleClickPreview}>
+            {previewPlaying ? <Pause size={16} /> : <Play size={16} />}
           </IconButton>
         </Tooltip>
         <Tooltip side="bottom" content={t(t.k.rendering)}>

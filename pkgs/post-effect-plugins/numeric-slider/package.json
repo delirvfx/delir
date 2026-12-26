@@ -5,12 +5,10 @@
   "license": "MIT",
   "main": "index.js",
   "engines": {
-    "@delirvfx/core2": "0.13.x"
+    "@delirvfx/core": "0.12.x"
   },
   "delir": {
     "name": "Numeric slider",
-    "type": "post-effect",
-    "runtime": "webgpu",
-    "abi": 1
+    "type": "post-effect"
   }
 }

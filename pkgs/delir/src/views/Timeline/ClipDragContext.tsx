@@ -1,28 +1,25 @@
-import type { ClipId } from '@delirvfx/core2'
-import { createContext, use } from 'react'
+import type * as Delir from '@delirvfx/core'
+import { createContext, type MouseEvent, use } from 'react'
+import type { SpreadType } from '@/utils/Spread'
 
-interface ClipDrag {
-  baseClipId: ClipId
-  /** Dragged position of the base clip in pixels */
-  left: number
-}
+type Clip = SpreadType<Delir.Entity.Clip>
 
-interface ClipResize extends ClipDrag {
-  width: number
+export type ClipEdge = 'head' | 'tail'
+
+/** Uncommitted change of clips being dragged */
+export interface ClipDrag {
+  clipIds: readonly string[]
+  /** Frames to add to the position */
+  placedFrames: number
+  /** Frames to add to the duration */
+  durationFrames: number
+  /** Vertical movement in pixels */
+  y: number
 }
 
 interface ClipDragContextValue {
-  emitClipDrag: (drag: ClipDrag & { top: number }) => void
-  emitClipDragEnd: (
-    drag: ClipDrag & {
-      /** Layer to put the base clip on. Null to keep the layers. */
-      layerId: string | null
-      isCopying: boolean
-    },
-  ) => void
-  emitClipResize: (resize: ClipResize) => void
-  emitClipResizeEnd: (resize: ClipResize) => void
-  cancelClipDrag: () => void
+  beginClipDrag: (clip: Clip, e: MouseEvent) => void
+  beginClipResize: (clip: Clip, edge: ClipEdge, e: MouseEvent) => void
 }
 
 export const ClipDragContext = createContext<ClipDragContextValue>(null!)

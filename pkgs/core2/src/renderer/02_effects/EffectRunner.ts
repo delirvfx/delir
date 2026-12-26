@@ -1,6 +1,7 @@
 import type { EvaluatedClip, EvaluatedEffect } from '../../evaluator/FrameScene'
 import { EffectPluginMissingException } from '../../exceptions'
 import type { GPUEffectBase } from '../../plugin/effects'
+import { GPUEffectHost } from '../../plugin/GPUEffectHost'
 import type { PluginRegistry } from '../../plugin/PluginRegistry'
 import type { Compositor } from '../00_gpu/Compositor'
 import type { FrameRecorder } from '../00_gpu/FrameRecorder'
@@ -21,6 +22,7 @@ export type RequiredPictures = ReadonlyMap<number, ReadonlyMap<number, GPUTextur
 /** Applies the effects of clips */
 export class EffectRunner {
   private readonly instances = new Map<string, GPUEffectBase>()
+  private readonly effectHost: GPUEffectHost
   private readonly bridge: CanvasBridge
   private readonly canvasEffects: CanvasEffects
 
@@ -30,6 +32,7 @@ export class EffectRunner {
     private readonly plugins: PluginRegistry,
     private readonly host: HostBridge,
   ) {
+    this.effectHost = new GPUEffectHost(gpu.device, gpu.format)
     this.bridge = new CanvasBridge(gpu, compositor)
     this.canvasEffects = new CanvasEffects(plugins)
   }
@@ -102,7 +105,7 @@ export class EffectRunner {
     const effect = this.getInstance(evaluated.effectId, evaluated.processor)
     if (!effect.render) return null
 
-    const { device, textures, uniforms } = this.gpu
+    const { device, textures, buffers } = this.gpu
     const target = textures.acquire(source.width, source.height)
     effect.render({
       ...createEffectInfo(clip, evaluated),
@@ -111,7 +114,8 @@ export class EffectRunner {
       source,
       target,
       frames: new Map(pictures).set(clip.frameOnClip, source),
-      createUniform: (data) => uniforms.write(data),
+      createUniform: (data) => buffers.writeUniform(data),
+      createStorage: (data) => buffers.writeStorage(data),
       createTexture: (width, height) => {
         const texture = textures.acquire(width, height)
         recorder.closeOnFinish({ close: () => textures.release(texture) })
@@ -150,7 +154,7 @@ export class EffectRunner {
     if (existing) return existing
 
     const effect = new (this.plugins.get(processor)!.class)() as GPUEffectBase
-    effect.initialize?.({ device: this.gpu.device, format: this.gpu.format })
+    effect.initialize?.(this.effectHost)
     this.instances.set(effectId, effect)
     return effect
   }

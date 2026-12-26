@@ -1,5 +1,6 @@
 import bezierEasing from 'bezier-easing'
-import type { Keyframe, ParamValue, RGB, RGBA } from '../../document/schema'
+import type { Keyframe, KeyframeCurve, ParamValue, RGB, RGBA } from '../../document/schema'
+import { neverCheck } from '../../helper/neverCheck'
 import type { AnyParameterTypeDescriptor } from '../../params/TypeDescriptor'
 import { getDefaultValue } from '../../params/values'
 
@@ -20,8 +21,7 @@ export const calcValueAt = (
   if (!interpolate) return active.value
 
   const progress = (frameOnClip - active.frameOnClip) / (next.frameOnClip - active.frameOnClip)
-  const ease = bezierEasing(...active.easeOutParam, ...next.easeInParam)
-  return interpolate(active.value, next.value, ease(progress))
+  return interpolate(active.value, next.value, calcRate(active.curve, progress))
 }
 
 /** Index of the last keyframe at or before the frame, or -1 before the first one */
@@ -36,14 +36,44 @@ const findActiveIndex = (track: readonly Keyframe[], frame: number) => {
   return low - 1
 }
 
+/** How much the value changed at the progress of time. It can go out of 0 to 1. */
+const calcRate = (curve: KeyframeCurve, progress: number): number => {
+  switch (curve.type) {
+    case 'bezier':
+      return bezierEasing(...curve.points)(progress)
+    case 'hold':
+      return 0
+    case 'bounce':
+      return calcBounce(progress)
+    default:
+      return neverCheck(curve)
+  }
+}
+
+/** Parabolas getting lower, joined where they touch 1 */
+const calcBounce = (progress: number): number => {
+  const GRAVITY = 7.5625
+  const bounces = [
+    { until: 1 / 2.75, center: 0, height: 0 },
+    { until: 2 / 2.75, center: 1.5 / 2.75, height: 0.75 },
+    { until: 2.5 / 2.75, center: 2.25 / 2.75, height: 0.9375 },
+    { until: Number.POSITIVE_INFINITY, center: 2.625 / 2.75, height: 0.984375 },
+  ]
+  const { center, height } = bounces.find(({ until }) => progress < until)!
+  return GRAVITY * (progress - center) ** 2 + height
+}
+
 type Interpolator = (from: any, to: any, rate: number) => ParamValue
 
 const mix = (from: number, to: number, rate: number) => from + (to - from) * rate
 
+/** Curves can go beyond the values, but colors can't */
+const mixChannel = (from: number, to: number, rate: number) => Math.max(0, Math.min(mix(from, to, rate), 255))
+
 const mixRgb = (from: RGB | RGBA, to: RGB | RGBA, rate: number) => ({
-  r: mix(from.r, to.r, rate),
-  g: mix(from.g, to.g, rate),
-  b: mix(from.b, to.b, rate),
+  r: mixChannel(from.r, to.r, rate),
+  g: mixChannel(from.g, to.g, rate),
+  b: mixChannel(from.b, to.b, rate),
 })
 
 const getAlpha = (color: RGB | RGBA) => ('a' in color ? color.a : 1)
@@ -61,7 +91,7 @@ const getInterpolator = (type: AnyParameterTypeDescriptor['type']): Interpolator
       return (from, to, rate) => ({
         type: 'rgba',
         ...mixRgb(from, to, rate),
-        a: mix(getAlpha(from), getAlpha(to), rate),
+        a: Math.max(0, mix(getAlpha(from), getAlpha(to), rate)),
       })
     default:
       return null

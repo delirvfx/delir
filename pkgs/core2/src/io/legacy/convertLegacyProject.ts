@@ -1,12 +1,21 @@
 import { createId } from '../../document/id'
 import { createOrderSequence } from '../../document/order'
-import { createEmptyProjectData, type EntityByTable, type ProjectData, type TableName } from '../../document/schema'
+import {
+  createEmptyProjectData,
+  type EntityByTable,
+  type KeyframeCurve,
+  LINEAR_CURVE,
+  type ProjectData,
+  type TableName,
+} from '../../document/schema'
 
 const RENAMED_EFFECTS: Record<string, string> = {
   '@ragg/delir-posteffect-color-slider': '@delirvfx/posteffect-color-slider',
   '@ragg/delir-posteffect-numeric-slider': '@delirvfx/posteffect-numeric-slider',
   '@ragg/delir-posteffect-the-world': '@delirvfx/posteffect-the-world',
 }
+
+const toPoints = ([x1, y1]: number[], [x2, y2]: number[] = [1, 1]): [number, number, number, number] => [x1, y1, x2, y2]
 
 /** Whether the value is a project saved by the versions before core2, which wrapped entities with their class names */
 export const isLegacyProject = (value: any): boolean => value?.__type === 'entity:Project'
@@ -30,9 +39,15 @@ export const convertLegacyProject = (file: unknown): ProjectData => {
   }
   const putKeyframes = (ownerId: string, keyframes: Record<string, any[]> = {}) => {
     for (const [paramName, list] of Object.entries(keyframes)) {
-      for (const { id, value = null, frameOnClip, easeInParam = [1, 1], easeOutParam = [0, 0] } of list) {
-        put('keyframes', { id, ownerId, paramName, value, frameOnClip, easeInParam, easeOutParam })
-      }
+      const track = list.toSorted((a, b) => a.frameOnClip - b.frameOnClip)
+      track.forEach(({ id, value = null, frameOnClip, easeOutParam = [0, 0] }, index) => {
+        // A curve was saved separately on the keyframes at its both ends
+        const next = track[index + 1]
+        const curve: KeyframeCurve = next
+          ? { type: 'bezier', points: toPoints(easeOutParam, next.easeInParam) }
+          : LINEAR_CURVE
+        put('keyframes', { id, ownerId, paramName, value, frameOnClip, curve })
+      })
     }
   }
 

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { version as engineVersion } from '../../package.json'
 import { PluginLoadFailException } from '../exceptions'
 import type { AnyParameterTypeDescriptor } from '../params/TypeDescriptor'
+import { EFFECT_ABI_VERSION } from './GPUEffectHost'
 import type { EffectClass, EffectRuntime } from './effects'
 import { executePluginScript } from './executePluginScript'
 
@@ -24,11 +25,17 @@ const packageJsonSchema = z.looseObject({
   engines: z
     .looseObject({ [ENGINE_NAME]: z.string().optional(), [LEGACY_ENGINE_NAME]: z.string().optional() })
     .refine(isCompatible, `Not compatible to the current version (${engineVersion})`),
-  delir: z.looseObject({
-    name: z.string().min(1),
-    type: z.literal('post-effect'),
-    runtime: z.enum(['worker', 'webgpu']).optional(),
-  }),
+  delir: z
+    .looseObject({
+      name: z.string().min(1),
+      type: z.literal('post-effect'),
+      runtime: z.enum(['worker', 'webgpu']).optional(),
+      abi: z.int().optional(),
+    })
+    .refine(({ runtime, abi }) => runtime !== 'webgpu' || abi === EFFECT_ABI_VERSION, {
+      path: ['abi'],
+      message: `Effects drawing with WebGPU have to support ABI version ${EFFECT_ABI_VERSION}`,
+    }),
 })
 
 export type PluginPackageJson = z.infer<typeof packageJsonSchema>

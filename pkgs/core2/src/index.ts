@@ -12,6 +12,7 @@ export type {
   EffectId,
   EntityByTable,
   Keyframe,
+  KeyframeCurve,
   KeyframeId,
   LayerId,
   ParamValue,

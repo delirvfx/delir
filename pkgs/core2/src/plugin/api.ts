@@ -8,6 +8,7 @@ export * as Exceptions from '../exceptions'
 export { default as Type, TypeDescriptor } from '../params/TypeDescriptor'
 export * as Values from '../values'
 export * from './effects'
+export type { FullscreenPass, FullscreenPassDescriptor, GPUEffectHost, PassInput } from './GPUEffectHost'
 
 /** The type of value given to the parameter */
 export namespace ParamType {

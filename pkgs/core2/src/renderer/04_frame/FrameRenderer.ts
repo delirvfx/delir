@@ -54,7 +54,7 @@ export class FrameRenderer {
 
   /** Draw a frame. Only one frame can be drawn at a time. */
   public async render(scene: FrameScene, evaluate: EvaluateFrame, options: RenderOptions): Promise<RenderedFrame> {
-    this.gpu.uniforms.rewind()
+    this.gpu.buffers.rewind()
     this.gpu.textures.beginFrame()
     this.contents.beginFrame()
 

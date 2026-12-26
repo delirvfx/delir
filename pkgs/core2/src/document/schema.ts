@@ -89,6 +89,16 @@ export interface Effect {
   expressions: Record<string, Script>
 }
 
+export type KeyframeCurve =
+  /** Control points as in CSS. `x` is the time from 0 to 1, and `y` can go beyond the values. */
+  | { type: 'bezier'; points: [x1: number, y1: number, x2: number, y2: number] }
+  /** Keep the value until the next keyframe */
+  | { type: 'hold' }
+  /** Reach the next value and bounce on it */
+  | { type: 'bounce' }
+
+export const LINEAR_CURVE: KeyframeCurve = { type: 'bezier', points: [0, 0, 1, 1] }
+
 export interface Keyframe {
   id: KeyframeId
   /** Clip or effect that has the parameter */
@@ -96,10 +106,8 @@ export interface Keyframe {
   paramName: string
   frameOnClip: number
   value: ParamValue
-  /** Control point of the curve from the previous keyframe. `[1, 1]` is linear. */
-  easeInParam: [number, number]
-  /** Control point of the curve to the next keyframe. `[0, 0]` is linear. */
-  easeOutParam: [number, number]
+  /** How the value changes until the next keyframe */
+  curve: KeyframeCurve
 }
 
 export interface EntityByTable {

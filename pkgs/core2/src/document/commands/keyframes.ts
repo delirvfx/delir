@@ -1,9 +1,17 @@
 import type { DelirDocument, DocumentReader } from '../DelirDocument'
 import { createId } from '../id'
-import type { ClipId, EffectId, Keyframe, KeyframeId, ParamValue } from '../schema'
+import {
+  type ClipId,
+  type EffectId,
+  type Keyframe,
+  type KeyframeCurve,
+  type KeyframeId,
+  LINEAR_CURVE,
+  type ParamValue,
+} from '../schema'
 import { getEntity } from './helpers'
 
-export type KeyframePatch = Partial<Pick<Keyframe, 'value' | 'frameOnClip' | 'easeInParam' | 'easeOutParam'>>
+export type KeyframePatch = Partial<Pick<Keyframe, 'value' | 'frameOnClip' | 'curve'>>
 
 interface KeyframeTarget {
   ownerId: ClipId | EffectId
@@ -53,7 +61,7 @@ export const resolveValueChange = (
 }
 
 export const createKeyframe = (props: KeyframeTarget & KeyframePatch & { value: ParamValue }): Keyframe =>
-  patchKeyframe({ id: createId(), easeInParam: [1, 1], easeOutParam: [0, 0], ...props }, {})
+  patchKeyframe({ id: createId(), curve: LINEAR_CURVE, ...props }, {})
 
 export const removeKeyframesOf = (document: DelirDocument, ownerId: ClipId | EffectId) => {
   for (const id of document.getChildIds('keyframes', ownerId)) document.delete('keyframes', id)
@@ -64,10 +72,15 @@ const patchKeyframe = (keyframe: Keyframe, patch: KeyframePatch): Keyframe => {
   return {
     ...patched,
     frameOnClip: normalizeFrame(patched.frameOnClip),
-    // The curve must not go back in time
-    easeInParam: [clampRate(patched.easeInParam[0]), patched.easeInParam[1]],
-    easeOutParam: [clampRate(patched.easeOutParam[0]), patched.easeOutParam[1]],
+    curve: normalizeCurve(patched.curve),
   }
+}
+
+/** Keep the curve from going back in time */
+const normalizeCurve = (curve: KeyframeCurve): KeyframeCurve => {
+  if (curve.type !== 'bezier') return curve
+  const [x1, y1, x2, y2] = curve.points
+  return { type: 'bezier', points: [clampRate(x1), y1, clampRate(x2), y2] }
 }
 
 const clampRate = (rate: number) => Math.max(0, Math.min(rate, 1))

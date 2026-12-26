@@ -1,5 +1,6 @@
 import { createCommands } from '../document/commands'
 import { DelirDocument } from '../document/DelirDocument'
+import { LINEAR_CURVE } from '../document/schema'
 import { UserCodeException } from '../exceptions'
 import Type from '../params/TypeDescriptor'
 import type { ColorRGB } from '../values'
@@ -33,7 +34,7 @@ const setup = () => {
 
 describe('calcValueAt', () => {
   const keyframe = (frameOnClip: number, value: any, ease = {}) =>
-    ({ id: `${frameOnClip}`, frameOnClip, value, easeInParam: [1, 1], easeOutParam: [0, 0], ...ease }) as any
+    ({ id: `${frameOnClip}`, frameOnClip, value, curve: LINEAR_CURVE, ...ease }) as any
   const [number, float, string, color] = Type.number('n', { label: '', defaultValue: () => 3 })
     .float('f', { label: '' })
     .string('s', { label: '' })
@@ -61,8 +62,30 @@ describe('calcValueAt', () => {
   })
 
   it('Should follow the easing curve', () => {
-    const track = [keyframe(0, 0, { easeOutParam: [1, 0] }), keyframe(100, 100)]
+    const track = [keyframe(0, 0, { curve: { type: 'bezier', points: [1, 0, 1, 1] } }), keyframe(100, 100)]
     expect(calcValueAt(float, track, 50)).toBeLessThan(50)
+  })
+
+  it('Should keep the value until the next keyframe with a holding curve', () => {
+    const track = [keyframe(0, 0, { curve: { type: 'hold' } }), keyframe(100, 100)]
+    expect([0, 99, 100].map((frame) => calcValueAt(float, track, frame))).toEqual([0, 0, 100])
+  })
+
+  it('Should bounce on the next value', () => {
+    const track = [keyframe(0, 0, { curve: { type: 'bounce' } }), keyframe(1000, 100)]
+    const values = Array.from({ length: 1001 }, (_, frame) => calcValueAt(float, track, frame) as number)
+    expect(values[0]).toBe(0)
+    expect(values[1000]).toBe(100)
+    expect(Math.max(...values)).toBeLessThanOrEqual(100.001)
+    expect(values.filter((value, i) => value > 99.9 && value > values[i - 1] && value >= values[i + 1])).toHaveLength(3)
+  })
+
+  it('Should go beyond the values except for colors', () => {
+    const curve = { type: 'bezier', points: [0.3, 2, 0.7, 2] }
+    expect(calcValueAt(float, [keyframe(0, 0, { curve }), keyframe(100, 100)], 60)).toBeGreaterThan(100)
+    const white = { type: 'rgba', r: 255, g: 255, b: 255, a: 1 }
+    const black = { type: 'rgba', r: 0, g: 0, b: 0, a: 0 }
+    expect(calcValueAt(color, [keyframe(0, white, { curve }), keyframe(100, black)], 60)).toEqual(black)
   })
 
   it('Should keep texts until the next keyframe', () => {

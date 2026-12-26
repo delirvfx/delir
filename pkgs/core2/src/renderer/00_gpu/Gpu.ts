@@ -1,13 +1,13 @@
 import { RenderingFailedException } from '../../exceptions'
 import { TexturePool } from './TexturePool'
-import { UniformArena } from './UniformArena'
+import { BufferArena } from './BufferArena'
 
 /** Device and what is shared by all drawing on it */
 export class Gpu {
   /** Format of canvases that needs no conversion on showing */
   public readonly format = navigator.gpu.getPreferredCanvasFormat()
   public readonly textures: TexturePool
-  public readonly uniforms: UniformArena
+  public readonly buffers: BufferArena
 
   public static async create(): Promise<Gpu> {
     const adapter = await navigator.gpu?.requestAdapter()
@@ -17,7 +17,7 @@ export class Gpu {
 
   private constructor(public readonly device: GPUDevice) {
     this.textures = new TexturePool(device, this.format)
-    this.uniforms = new UniformArena(device)
+    this.buffers = new BufferArena(device)
   }
 
   /** Create a texture to keep a picture over frames, which the caller has to destroy */

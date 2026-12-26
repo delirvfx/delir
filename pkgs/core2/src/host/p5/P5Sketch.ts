@@ -12,6 +12,8 @@ export class P5Sketch {
   private readonly p5: any
   private readonly scope: object
   private variables: Record<PropertyKey, unknown> = {}
+  /** Files that the sketch is loading */
+  private readonly loadings = new Set<Promise<void>>()
   private sketch: { setup?: unknown; draw?: unknown } = {}
 
   constructor(resolveAsset: AssetResolver) {
@@ -19,11 +21,19 @@ export class P5Sketch {
       p5._loop = false // disable auto rendering
       p5.setup = () => {}
       p5.draw = () => {}
-      p5.loadImage = (path: string, ...callbacks: unknown[]) => {
+      p5.loadImage = (path: string, onLoad?: (image: unknown) => void, onError?: (error: unknown) => void) => {
         const assetId = /^delir:(.+)/.exec(path)?.[1]
         const url = assetId ? resolveAsset(assetId)?.path : path
         if (!url) throw new Error(`Asset not found (${path})`)
-        return P5.prototype.loadImage.call(this.p5, url, ...callbacks)
+
+        const { promise, resolve } = Promise.withResolvers<void>()
+        this.loadings.add(promise)
+        const finish = (callback?: (result: unknown) => void) => (result: unknown) => {
+          this.loadings.delete(promise)
+          resolve()
+          callback?.(result)
+        }
+        return P5.prototype.loadImage.call(this.p5, url, finish(onLoad), finish(onError))
       }
       // p5 appends its canvas to the page without a parent element
     }, document.createElement('div'))
@@ -54,8 +64,8 @@ export class P5Sketch {
   }
 
   public async draw(frameOnClip: number, context: ReturnType<typeof createExpressionContext>) {
-    // Wait for the files that the sketch began to load
-    while (this.p5._preloadCount > 0) await new Promise((resolve) => setTimeout(resolve))
+    // The same frame has to be drawn no matter how long the files take to load
+    while (this.loadings.size > 0) await Promise.all(this.loadings)
 
     this.variables = context
     this.p5._setProperty('frameCount', frameOnClip + 1)

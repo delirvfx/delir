@@ -66,11 +66,11 @@ export class Compositor {
   }
 
   public draw(pass: GPURenderPassEncoder, target: Size, content: LayerContent, placement: LayerPlacement) {
-    const { device, uniforms } = this.gpu
+    const { device, buffers } = this.gpu
     const { size, matrix: m, opacity } = placement
     const pipeline = this.getPipeline(content.type)
     // The order and the paddings follow the layout of `Layer` in the shader
-    const uniform = uniforms.write(
+    const uniform = buffers.writeUniform(
       new Float32Array([
         ...[m.a, m.b, m.c, m.d],
         ...[m.e, m.f, opacity, 0],

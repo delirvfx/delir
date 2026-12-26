@@ -256,6 +256,12 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  pkgs/core-ui:
+    dependencies:
+      '@delirvfx/core2':
+        specifier: workspace:*
+        version: link:../core2
+
   pkgs/core2:
     dependencies:
       '@msgpack/msgpack':
@@ -279,6 +285,9 @@ importers:
       sucrase:
         specifier: ^3.35.1
         version: 3.35.1
+      webgpu-utils:
+        specifier: ^2.0.2
+        version: 2.1.1
       yjs:
         specifier: ^13.6.33
         version: 13.6.33
@@ -307,6 +316,12 @@ importers:
       '@delirvfx/core-test-helper':
         specifier: workspace:*
         version: link:../core-test-helper
+      '@delirvfx/core-ui':
+        specifier: workspace:*
+        version: link:../core-ui
+      '@delirvfx/core2':
+        specifier: workspace:*
+        version: link:../core2
       '@dnd-kit/react':
         specifier: ^0.5.4
         version: 0.5.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -406,6 +421,9 @@ importers:
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
+      valtio:
+        specifier: ^2.3.2
+        version: 2.3.2(@types/react@19.3.4)(react@19.3.1)
       vite:
         specifier: ^8.4.6
         version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
@@ -433,9 +451,9 @@ importers:
 
   pkgs/post-effect-plugins:
     dependencies:
-      '@delirvfx/core':
+      '@delirvfx/core2':
         specifier: workspace:*
-        version: link:../core
+        version: link:../core2
       lodash:
         specifier: ^4.18.1
         version: 4.18.1
@@ -2957,6 +2975,9 @@ packages:
   proper-lockfile@4.1.2:
     resolution: {integrity: sha512-TjNPblN4BwAWMXU8s9AEz4JmQxnD1NNL7bNOY/AKUzyamc379FWASUhc/K1pL2noVb+XmZKLL68cjzLsiOAMaA==}
 
+  proxy-compare@3.0.1:
+    resolution: {integrity: sha512-V9plBAt3qjMlS1+nC8771KNf6oJ12gExvaxnNzN/9yVRLdTv/lc+oJlnSzrdYDAvBfTStPCoiaCOTmTs0adv7Q==}
+
   pump@3.0.4:
     resolution: {integrity: sha512-VS7sjc6KR7e1ukRFhQSY5LM2uBWAUPiOPa/A3mkKmiMwSmRFUITt0xuj+/lesgnCv+dPIEYlkzrcyXgquIHMcA==}
 
@@ -3348,6 +3369,18 @@ packages:
     resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
     hasBin: true
 
+  valtio@2.3.2:
+    resolution: {integrity: sha512-YXhWQei9IN/ZDce9rhL3trCq9+vVq8M1gWmKVdP3YSZ2gxsmmNWVbxXwf9yG6ffu/dAvAD91nevg8xirGr4Dhg==}
+    engines: {node: '>=12.20.0'}
+    peerDependencies:
+      '@types/react': '>=18.0.0'
+      react: '>=18.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      react:
+        optional: true
+
   vite@8.4.6:
     resolution: {integrity: sha512-b1z0zEJbkB03Zew5iB1JBhEDjfukt/W8pSMyfe+nkXt6H5Etws8QMNrupnu2+sbvy8zwHmW7He47DrYXSgpdAw==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -3438,6 +3471,9 @@ packages:
 
   webcrypto-core@1.9.2:
     resolution: {integrity: sha512-gsXecm82UQNlTBURJGuqOWy1Ww08S3kZUcr3aOJS02Pk0xLtkfeUAVC0u0xhgdonFme80edSJUIJyuvL/7250Q==}
+
+  webgpu-utils@2.1.1:
+    resolution: {integrity: sha512-/v5I3DHwDdmznmPdFQsFfjOMSYTTvrtoflKyPjOMeXo+ND4l3BfvdLmJcI3+TjzM/54cxO174NKEkJ/5549xyQ==}
 
   webidl-conversions@8.0.1:
     resolution: {integrity: sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==}
@@ -5798,6 +5834,8 @@ snapshots:
       retry: 0.12.0
       signal-exit: 3.0.7
 
+  proxy-compare@3.0.1: {}
+
   pump@3.0.4:
     dependencies:
       end-of-stream: 1.4.5
@@ -6240,6 +6278,13 @@ snapshots:
 
   uuid@14.0.3: {}
 
+  valtio@2.3.2(@types/react@19.3.4)(react@19.3.1):
+    dependencies:
+      proxy-compare: 3.0.1
+    optionalDependencies:
+      '@types/react': 19.3.4
+      react: 19.3.1
+
   vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
@@ -6288,6 +6333,8 @@ snapshots:
       '@peculiar/utils': 2.0.3
       asn1js: 3.1.0
       tslib: 2.9.1
+
+  webgpu-utils@2.1.1: {}
 
   webidl-conversions@8.0.1: {}
 

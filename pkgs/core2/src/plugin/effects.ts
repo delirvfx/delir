@@ -1,6 +1,7 @@
 import type { AnyParameterTypeDescriptor } from '../params/TypeDescriptor'
 import { TypeDescriptor } from '../params/TypeDescriptor'
 import type { createExpressionContext } from '../evaluator/expression/createExpressionContext'
+import type { GPUEffectHost } from './GPUEffectHost'
 import type WebGLContext from '../renderer/02_effects/WebGLContext'
 
 export interface EffectInfo<Params = any> {
@@ -47,12 +48,6 @@ export abstract class PostEffectBase<Params = any> {
   public abstract render(context: EffectRenderContext<Params>): Promise<void>
 }
 
-export interface GPUEffectInitContext {
-  device: GPUDevice
-  /** Format of all textures given to `render` */
-  format: GPUTextureFormat
-}
-
 export interface GPUEffectContext<Params = any> extends EffectInfo<Params> {
   device: GPUDevice
   /** Record commands here. The effect must not submit them. */
@@ -65,6 +60,8 @@ export interface GPUEffectContext<Params = any> extends EffectInfo<Params> {
   frames: ReadonlyMap<number, GPUTexture>
   /** Create a uniform that is usable only for this frame */
   createUniform(data: BufferSource): GPUBufferBinding
+  /** Create a read-only storage that is usable only for this frame */
+  createStorage(data: BufferSource): GPUBufferBinding
   /** Create a texture that is usable only for this frame */
   createTexture(width: number, height: number): GPUTexture
 }
@@ -81,7 +78,7 @@ export abstract class GPUEffectBase<Params = any> {
    */
   public requiredFrames?(input: RequiredFramesInput<Params>): number[]
 
-  public initialize?(context: GPUEffectInitContext): void
+  public initialize?(host: GPUEffectHost): void
 
   public render?(context: GPUEffectContext<Params>): void
 }

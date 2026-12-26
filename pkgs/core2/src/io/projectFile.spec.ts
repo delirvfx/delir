@@ -29,6 +29,28 @@ describe('decodeProjectFile', () => {
     expect(data.keyframes.map(({ value }) => (value as any)?.type).filter(Boolean)).toContain('asset')
   })
 
+  it('Should join the easing at both ends of a segment into the curve of its beginning', () => {
+    const project = structuredClone(fixture2017) as any
+    const clips = project.__value.compositions[0].__value.layers.flatMap(({ __value }: any) => __value.clips)
+    const { __value: clip } = clips[0]
+    const keyframe = (value: number, frameOnClip: number, ease: object) => ({
+      __type: 'entity:Keyframe',
+      __value: { id: `${frameOnClip}`, value, frameOnClip, ...ease },
+    })
+    clip.keyframes = {
+      x: [
+        keyframe(2, 20, { easeInParam: [0.6, 0.7], easeOutParam: [0.8, 0.9] }),
+        keyframe(1, 10, { easeInParam: [0.1, 0.2], easeOutParam: [0.3, 0.4] }),
+      ],
+    }
+    const { data } = decodeProjectFile(encode({ project }))
+    const curves = data.keyframes.filter(({ ownerId }) => ownerId === clip.id).map(({ id, curve }) => [id, curve])
+    expect(curves).toEqual([
+      ['10', { type: 'bezier', points: [0.3, 0.4, 0.6, 0.7] }],
+      ['20', { type: 'bezier', points: [0, 0, 1, 1] }],
+    ])
+  })
+
   it('Should give another ID to a duplicated entity', () => {
     const project = structuredClone(fixture2017) as any
     const { assets } = project.__value

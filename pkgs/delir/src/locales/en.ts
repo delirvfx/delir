@@ -136,6 +136,7 @@ export const en = {
       label: 'Help',
     },
     modals: {
+      unsavedChangesLost: 'Unsaved changes in the current project will be lost.',
       saveAs: {
         title: 'Save as ...',
         save: 'Save',
@@ -146,13 +147,13 @@ export const en = {
       },
       openProject: {
         title: 'Open Project',
-        confirm: 'Are you want to discard the current project and open the project?',
-        continue: 'Discard and open',
+        confirm: 'Open another project?',
+        continue: 'Open without saving',
         cancel: 'Cancel',
       },
       newProject: {
-        confirm: 'Are you want to discard the current project and open the project?',
-        continue: 'Discard and open',
+        confirm: 'Create a new project?',
+        continue: 'Create without saving',
         cancel: 'Cancel',
       },
     },

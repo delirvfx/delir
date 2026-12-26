@@ -136,6 +136,7 @@ export const ja = {
       label: 'ヘルプ',
     },
     modals: {
+      unsavedChangesLost: '今のプロジェクトで保存していない変更は失われます。',
       saveAs: {
         title: '新しいファイルに保存',
         save: '保存',
@@ -146,13 +147,13 @@ export const ja = {
       },
       openProject: {
         title: 'プロジェクトを開く',
-        confirm: '現在のプロジェクトを破棄してプロジェクトを開きますか？',
-        continue: '続ける',
+        confirm: '別のプロジェクトを開きますか？',
+        continue: '保存せずに開く',
         cancel: 'キャンセル',
       },
       newProject: {
-        confirm: '現在のプロジェクトを破棄してプロジェクトを開きますか？',
-        continue: '破棄して開く',
+        confirm: '新しいプロジェクトを作りますか？',
+        continue: '保存せずに作る',
         cancel: 'キャンセル',
       },
     },

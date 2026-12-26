@@ -32,7 +32,15 @@ function DialogTrigger({ children, className }: { children: ReactNode; className
   return <BUIDialog.Trigger className={twm('outline-none', className)} render={children as React.ReactElement} />
 }
 
-function DialogContent({ children, className }: { children: ReactNode; className?: string }) {
+function DialogContent({
+  children,
+  className,
+  initialFocus,
+}: {
+  children: ReactNode
+  className?: string
+  initialFocus?: BUIDialog.Popup.Props['initialFocus']
+}) {
   return (
     <BUIDialog.Portal>
       <BUIDialog.Backdrop
@@ -43,6 +51,7 @@ function DialogContent({ children, className }: { children: ReactNode; className
         )}
       />
       <BUIDialog.Popup
+        initialFocus={initialFocus}
         className={twm(
           'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2',
           'w-[400px] max-w-[calc(100vw-3rem)] max-h-[calc(100dvh-3rem)]',

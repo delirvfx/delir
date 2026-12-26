@@ -24,7 +24,8 @@ export const useProjectOpener = () => {
 
     return mountModal<boolean>((resolve) => (
       <ConfirmModal
-        message={t(`menu.modals.${operation}.confirm`)}
+        title={t(`menu.modals.${operation}.confirm`)}
+        message={t('menu.modals.unsavedChangesLost')}
         confirmLabel={t(`menu.modals.${operation}.continue`)}
         cancelLabel={t(`menu.modals.${operation}.cancel`)}
         onClose={resolve}

@@ -12,6 +12,7 @@ export const CodeEditor = ({
   code,
   language,
   librarySet,
+  typeDefinition,
   target,
   onClose,
 }: {
@@ -19,6 +20,8 @@ export const CodeEditor = ({
   code: string
   language: string
   librarySet: LibrarySetName
+  /** Variables that the code can use */
+  typeDefinition: string
   target: ParameterTarget
   onClose: (code: string) => void
 }) => {
@@ -30,6 +33,8 @@ export const CodeEditor = ({
     onClose(editorRef.current!.getValue())
   })
 
+  const activateTypes = useEventCallback(() => activateLibrarySet(librarySet, typeDefinition))
+
   // Recreate only when the target changes, otherwise re-rendering of the parent discards the code being typed
   useEffect(() => {
     const editor = monaco.editor.create(containerRef.current!, {
@@ -40,11 +45,13 @@ export const CodeEditor = ({
       minimap: { enabled: false },
       // It has no provider here, and throws when the editor is disposed
       inlineSuggest: { enabled: false },
+      // Names of effects are given as strings
+      quickSuggestions: { other: true, comments: false, strings: true },
       value: code,
     })
     editorRef.current = editor
 
-    const focusListener = editor.onDidFocusEditorText(() => activateLibrarySet(librarySet))
+    const focusListener = editor.onDidFocusEditorText(activateTypes)
     editor.addAction({
       id: 'delir.save',
       label: t('keyframeEditor.save'),

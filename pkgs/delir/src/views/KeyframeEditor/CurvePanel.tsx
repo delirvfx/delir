@@ -87,6 +87,7 @@ export const CurvePanel = ({
           target={target}
           language="javascript"
           librarySet="expressionEditor"
+          typeDefinition={delir.createExpressionTypeDefinition(clipId, descriptor)}
           code={owner.expressions[paramName]?.code ?? ''}
           onClose={(code) => {
             delir.commands.expressions.set(
@@ -110,6 +111,7 @@ export const CurvePanel = ({
         target={target}
         language={language}
         librarySet="scriptEditor"
+        typeDefinition={delir.createExpressionTypeDefinition(clipId, null)}
         code={code}
         onClose={(code) => {
           setKeyframe(

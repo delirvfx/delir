@@ -25,7 +25,6 @@ export type {
   TableName,
 } from './document/schema'
 export { LINEAR_CURVE } from './document/schema'
-export { expressionContextTypeDefinition } from './evaluator/expression/typeDefinition'
 export { calcCurveRate, calcValueAt } from './evaluator/keyframe/calcValueAt'
 export * from './exceptions'
 export type { Point, Size } from './geometry/matrix'

@@ -1,7 +1,8 @@
 import { type Commands, createCommands } from './document/commands'
 import { DelirDocument } from './document/DelirDocument'
 import { History } from './document/history'
-import { type CompositionId, createEmptyProjectData, type ProjectData } from './document/schema'
+import { type ClipId, type CompositionId, createEmptyProjectData, type ProjectData } from './document/schema'
+import { createExpressionTypeDefinition } from './evaluator/expression/typeDefinition'
 import { RenderingFailedException } from './exceptions'
 import { EntityStore } from './host/EntityStore'
 import { MediaPreview } from './host/MediaPreview'
@@ -14,6 +15,7 @@ import { WorkerClient } from './host/WorkerClient'
 import { type EncodeOptions, type PackedAssets, replacePaths } from './io/projectFile'
 import { PluginRegistry, type PluginSource, type PluginSummary } from './plugin/PluginRegistry'
 import type { RenderOptions } from './renderer/04_frame/FrameRenderer'
+import { CLIP_TYPES } from './params/clipTypes'
 import type { AnyParameterTypeDescriptor } from './params/TypeDescriptor'
 import type { FromSaveWorker, ToSaveWorker } from './worker/messages'
 
@@ -120,6 +122,24 @@ export class Delir {
   /** Parameters of an effect plugin, or null when it is missing */
   public getEffectParameters(processor: string): readonly AnyParameterTypeDescriptor[] | null {
     return this.plugins.get(processor)?.parameters ?? null
+  }
+
+  /**
+   * Create type definitions in TypeScript for editors of the code that runs on a clip
+   * @param target Parameter that the expression is for, or null for scripts
+   */
+  public createExpressionTypeDefinition(clipId: ClipId, target: AnyParameterTypeDescriptor | null): string {
+    const clip = this.document.get('clips', clipId)
+    const effects = this.document.getChildIds('effects', clipId).map((id) => this.document.get('effects', id)!)
+    return createExpressionTypeDefinition({
+      clipParams: clip ? CLIP_TYPES[clip.renderer].parameters.properties : [],
+      effectParams: Object.fromEntries(
+        effects
+          .filter(({ referenceName }) => referenceName !== null)
+          .map(({ referenceName, processor }) => [referenceName, this.getEffectParameters(processor) ?? []]),
+      ),
+      target,
+    })
   }
 
   /** Prepare to draw all frames of a composition for a movie. The caller has to destroy it. */

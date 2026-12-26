@@ -1,4 +1,3 @@
-import { expressionContextTypeDefinition } from '@delirvfx/core2'
 import * as monaco from 'monaco-editor'
 import { consoleTypeDefinition } from './consoleTypeDefinition'
 
@@ -13,11 +12,6 @@ window.MonacoEnvironment = {
 
 const { javascriptDefaults } = monaco.typescript
 
-const EXTRA_LIBS = [
-  { filePath: 'console.d.ts', content: consoleTypeDefinition },
-  { filePath: 'ExpressionAPI.d.ts', content: expressionContextTypeDefinition },
-]
-
 const LIBRARY_SETS: Record<LibrarySetName, { lib: string[] | undefined }> = {
   // Expressions run without access to DOM, so completions must not suggest it.
   // The language service looks up its bundled libraries by file name.
@@ -26,7 +20,10 @@ const LIBRARY_SETS: Record<LibrarySetName, { lib: string[] | undefined }> = {
 }
 
 /** Switch the type definitions that JavaScript editors use for completion and validation */
-export const activateLibrarySet = (name: LibrarySetName) => {
-  javascriptDefaults.setExtraLibs(EXTRA_LIBS)
+export const activateLibrarySet = (name: LibrarySetName, apiTypeDefinition: string) => {
+  javascriptDefaults.setExtraLibs([
+    { filePath: 'console.d.ts', content: consoleTypeDefinition },
+    { filePath: 'ExpressionAPI.d.ts', content: apiTypeDefinition },
+  ])
   javascriptDefaults.setCompilerOptions({ ...javascriptDefaults.getCompilerOptions(), ...LIBRARY_SETS[name] })
 }

@@ -15,7 +15,7 @@ const getTrackListenerKey = (ownerId: string, paramName: string) => `track/${get
  */
 export class EntityStore {
   private readonly listeners = new Map<string, Set<Listener>>()
-  private readonly lists = new Map<string, readonly string[]>()
+  private readonly lists = new Map<string, readonly unknown[]>()
 
   constructor(
     document: DelirDocument,
@@ -30,17 +30,12 @@ export class EntityStore {
 
   /** IDs in the order of the list. Assets and compositions have no parent. */
   public getChildIds(table: TableName, parentId = ''): readonly string[] {
-    const ids = this.getDocument().getChildIds(table, parentId)
-    const key = getChildrenKey(table, parentId)
-    const previous = this.lists.get(key)
-    if (previous && previous.length === ids.length && previous.every((id, i) => id === ids[i])) return previous
-    this.lists.set(key, ids)
-    return ids
+    return this.keepReference(getChildrenKey(table, parentId), this.getDocument().getChildIds(table, parentId))
   }
 
   /** Keyframes of a parameter in order of time */
   public getTrack(ownerId: string, paramName: string): readonly Keyframe[] {
-    return this.getDocument().getTrack(ownerId, paramName)
+    return this.keepReference(getTrackListenerKey(ownerId, paramName), this.getDocument().getTrack(ownerId, paramName))
   }
 
   public subscribe(table: TableName, id: string, listener: Listener): () => void {
@@ -62,6 +57,14 @@ export class EntityStore {
         [...entries.values()].map(({ table, id, entity }) => ({ table, id, before: null, after: entity })),
       ),
     )
+  }
+
+  /** Return the previous list when it has the same items, because the document can create a list on every reading */
+  private keepReference<Item>(key: string, list: readonly Item[]): readonly Item[] {
+    const previous = this.lists.get(key) as readonly Item[] | undefined
+    if (previous && previous.length === list.length && previous.every((item, i) => item === list[i])) return previous
+    this.lists.set(key, list)
+    return list
   }
 
   private notifyChanges(changes: readonly EntityChange[]) {

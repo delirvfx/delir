@@ -60,14 +60,13 @@ export class DelirDocument implements DocumentReader {
         }
       })
     }
-    this.ydoc.on('afterTransaction', () => {
-      if (changes.length === 0) return
+    this.ydoc.on('update', (update: Uint8Array) => {
+      // Replicas get the update first, because listeners of changes can request them to draw the changed document
+      for (const listener of this.updateListeners) listener(update)
+
       const notified = changes
       changes = []
       for (const listener of this.changeListeners) listener(notified)
-    })
-    this.ydoc.on('update', (update: Uint8Array) => {
-      for (const listener of this.updateListeners) listener(update)
     })
 
     if (data) this.load(data)

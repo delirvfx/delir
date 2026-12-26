@@ -227,4 +227,13 @@ describe('History', () => {
     commands.assets.update(id, { name: 'a' })
     expect(history.getState().canUndo).toBe(false)
   })
+
+  it('Should give the update to replicas before notifying the change', () => {
+    const document = new DelirDocument()
+    const calls: string[] = []
+    document.onChange(() => calls.push('change'))
+    document.onUpdate(() => calls.push('update'))
+    createCommands(document).assets.add({ name: 'a', fileType: 'png', path: '' })
+    expect(calls).toEqual(['update', 'change'])
+  })
 })

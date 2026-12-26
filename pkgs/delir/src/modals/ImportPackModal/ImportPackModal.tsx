@@ -17,9 +17,16 @@ export type ImportPackResponse =
       dist: string | null
     }
 
-export const ImportPackModal = ({ onClose }: { onClose: (result: ImportPackResponse) => void }) => {
+export const ImportPackModal = ({
+  initialSrc = null,
+  onClose,
+}: {
+  /** Path of the package that is already chosen */
+  initialSrc?: string | null
+  onClose: (result: ImportPackResponse) => void
+}) => {
   const t = useTranslation()
-  const [src, setSrc] = useState<string | null>(null)
+  const [src, setSrc] = useState(initialSrc)
   const [dist, setDist] = useState<string | null>(null)
 
   const { errors, isValid } = useValidation((errors) => {

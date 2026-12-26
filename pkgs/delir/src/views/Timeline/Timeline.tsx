@@ -1,17 +1,27 @@
 import type { KeyframeId, LayerId } from '@delirvfx/core2'
 import { Magnet, Plus, Spline, ZoomIn } from 'lucide-react'
 import Mousetrap from 'mousetrap'
-import { type KeyboardEvent, type UIEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  type DragEvent,
+  type KeyboardEvent,
+  type UIEvent,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { IconButton } from '@/components/IconButton'
 import { Menu } from '@/components/Menu'
 import { delir } from '@/domain/delir'
 import { editorState } from '@/domain/Editor/editorState'
 import { copyClips, cutClips, notify, removeSelectedClips } from '@/domain/Editor/operations'
-import { addLayerWithAsset } from '@/domain/Project/operations'
+import { addLayersWithFiles, addLayerWithAsset } from '@/domain/Project/operations'
 import { useActiveComposition } from '@/hooks/useActiveComposition'
 import { useEntity } from '@/hooks/useEntity'
 import { useSelectedClipIds } from '@/hooks/useSelectedClipIds'
 import { useTranslation } from '@/locales'
+import { getDroppedMedia } from '@/utils/droppedFiles'
 import { useEventCallback } from '@/utils/hooks'
 import { Platform } from '@/utils/platform'
 import { GlobalEvent, GlobalEvents } from '../AppView/GlobalEvents'
@@ -104,7 +114,11 @@ export const Timeline = () => {
     if (e.key === ' ') e.preventDefault()
   })
 
-  const handleDropAsset = useEventCallback(() => {
+  const handleDropAsset = useEventCallback(({ dataTransfer }: DragEvent<HTMLDivElement>) => {
+    const { dragEntity } = editorState
+    const files = getDroppedMedia(dataTransfer)
+    if (!dragEntity && files.length === 0) return
+
     if (!composition) {
       notify({
         message: t('timeline.errors.compositionNotSelected'),
@@ -115,8 +129,8 @@ export const Timeline = () => {
       return
     }
 
-    const { dragEntity } = editorState
     if (dragEntity) addLayerWithAsset({ compositionId: composition.id, assetId: dragEntity.assetId })
+    else void addLayersWithFiles(composition.id, files)
   })
 
   useEffect(() => {

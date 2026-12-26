@@ -1,6 +1,5 @@
 import type { PublicEntity } from '@delirvfx/core2'
 import { File, FileAudio, FileImage, FileVideo, Film, type LucideIcon, Plus } from 'lucide-react'
-import { extname } from 'pathe'
 import { type ChangeEvent, type DragEvent, useState } from 'react'
 import { ContextMenu } from '@/components/ContextMenu'
 import { Droppable } from '@/components/Droppable'
@@ -13,12 +12,12 @@ import * as ProjectOps from '@/domain/Project/operations'
 import { useChildIds } from '@/hooks/useChildIds'
 import { useEntities } from '@/hooks/useEntities'
 import { usePreviewState } from '@/hooks/usePreviewState'
-import { assetFile } from '@/infra/assetFile'
 import {
   CompositionSettingModal,
   type CompositionSettingResult,
 } from '@/modals/CompositionSettingModal/CompositionSettingModal'
 import { useTranslation } from '@/locales'
+import { getDroppedMedia } from '@/utils/droppedFiles'
 import { useEventCallback } from '@/utils/hooks'
 import { twm } from '@/utils/tailwind'
 
@@ -157,22 +156,13 @@ const AssetList = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [renamingId, setRenamingId] = useState<string | null>(null)
 
-  const addAsset = async (file: globalThis.File) => {
-    delir.commands.assets.add({
-      name: file.name,
-      fileType: extname(file.name).slice(1),
-      path: await assetFile.importFile(file),
-    })
-  }
-
   const handleDrop = useEventCallback(({ dataTransfer }: DragEvent<HTMLDivElement>) => {
-    for (const item of dataTransfer.items) {
-      if (item.webkitGetAsEntry()?.isFile) void addAsset(item.getAsFile()!)
-    }
+    const files = getDroppedMedia(dataTransfer)
+    if (files.length > 0) void ProjectOps.addAssets(files)
   })
 
   const handleSelectFiles = useEventCallback(({ target }: ChangeEvent<HTMLInputElement>) => {
-    for (const file of target.files!) void addAsset(file)
+    void ProjectOps.addAssets([...target.files!])
     target.value = ''
   })
 
@@ -180,10 +170,8 @@ const AssetList = () => {
     const file = await pickFile(`.${asset.fileType}`)
     if (!file) return
 
-    delir.commands.assets.update(asset.id, {
-      fileType: extname(file.name).slice(1),
-      path: await assetFile.importFile(file),
-    })
+    const { fileType, path } = await ProjectOps.importMedia(file)
+    delir.commands.assets.update(asset.id, { fileType, path })
   }
 
   return (

@@ -37,8 +37,6 @@ import { openUserPluginsDirectory } from '@/infra/pluginDirectory'
 import { isElectron } from '@/infra/runtime'
 import { useTranslation } from '@/locales'
 import { AboutModal } from '@/modals/AboutModal/AboutModal'
-import { ConfirmModal } from '@/modals/ConfirmModal/ConfirmModal'
-import { ImportPackModal, type ImportPackResponse } from '@/modals/ImportPackModal/ImportPackModal'
 import { type RenderingOption, RenderingSettingModal } from '@/modals/RenderingSettingModal/RenderingSettingModal'
 import { useEventCallback } from '@/utils/hooks'
 import { Platform } from '@/utils/platform'
@@ -50,6 +48,7 @@ import {
   uiActionTogglePreview,
   uiActionUndo,
 } from '@/utils/UIActions'
+import { useProjectOpener } from '../AppView/useProjectOpener'
 
 const PROJECT_FILE_TYPE = { name: 'Delir Project File', extensions: ['delir'] }
 
@@ -78,6 +77,7 @@ interface Menu {
 export const AppMenu = () => {
   const t = useTranslation()
   const { mountModal } = useModalMounter()
+  const { confirmDiscardProject, openProjectFile, openProjectPack } = useProjectOpener()
   const [devToolsFocused, setDevToolsFocused] = useState(false)
   const { compositionId, isPlaying } = usePreviewState()
   const hasActiveComposition = compositionId !== null
@@ -92,16 +92,6 @@ export const AppMenu = () => {
       unsubscribe()
     }
   }, [])
-
-  const confirmDiscardProject = (operation: 'openProject' | 'newProject') =>
-    mountModal<boolean>((resolve) => (
-      <ConfirmModal
-        message={t(`menu.modals.${operation}.confirm`)}
-        confirmLabel={t(`menu.modals.${operation}.continue`)}
-        cancelLabel={t(`menu.modals.${operation}.cancel`)}
-        onClose={resolve}
-      />
-    ))
 
   const handleOpenAbout = useEventCallback(() => {
     void mountModal<void>((resolve) => <AboutModal onClose={resolve} />)
@@ -123,7 +113,7 @@ export const AppMenu = () => {
       title: t('menu.modals.openProject.title'),
       type: PROJECT_FILE_TYPE,
     })
-    if (path) await EditorOps.openProject(path)
+    if (path) await openProjectFile(path)
   })
 
   const handleSaveAs = useEventCallback(async () => {
@@ -142,11 +132,7 @@ export const AppMenu = () => {
   })
 
   const handleImportProjectPack = useEventCallback(async () => {
-    if (!(await confirmDiscardProject('openProject'))) return
-
-    const result = await mountModal<ImportPackResponse>((resolve) => <ImportPackModal onClose={resolve} />)
-    if (result.cancelled) return
-    await EditorOps.importProjectPack({ src: result.src, dist: result.dist })
+    if (await confirmDiscardProject('openProject')) await openProjectPack(null)
   })
 
   const handleExportProjectPack = useEventCallback(async () => {

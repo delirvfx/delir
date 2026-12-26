@@ -5,10 +5,11 @@ import { ContextMenu } from '@/components/ContextMenu'
 import { delir } from '@/domain/delir'
 import { editorState } from '@/domain/Editor/editorState'
 import { changeActiveLayer, changeSelectClip, pasteClipsIntoLayer, setDragEntity } from '@/domain/Editor/operations'
-import { addClipWithAsset } from '@/domain/Project/operations'
+import { addClipsWithFiles, addClipWithAsset } from '@/domain/Project/operations'
 import { hasErrorInClip } from '@/domain/Renderer/models'
 import { useChildIds } from '@/hooks/useChildIds'
 import { useSelectedClipIds } from '@/hooks/useSelectedClipIds'
+import { getDroppedMedia } from '@/utils/droppedFiles'
 import { useEventCallback } from '@/utils/hooks'
 import { twm } from '@/utils/tailwind'
 import { GlobalEvent, GlobalEvents } from '../AppView/GlobalEvents'
@@ -39,24 +40,23 @@ export const Layer = memo(({ layerId, view, lift, error }: LayerProps) => {
     GlobalEvents.off(GlobalEvent.pasteViaApplicationMenu, handleGlobalPaste)
   })
 
-  const handleDragOver = useEventCallback(() => {
-    if (editorState.dragEntity) setDragovered(true)
+  const handleDragOver = useEventCallback(({ dataTransfer }: DragEvent<HTMLDivElement>) => {
+    if (editorState.dragEntity || dataTransfer.types.includes('Files')) setDragovered(true)
   })
 
   const handleDragLeave = useEventCallback(() => setDragovered(false))
 
   const handleDrop = useEventCallback((e: DragEvent<HTMLDivElement>) => {
+    setDragovered(false)
     const { dragEntity } = editorState
-    if (!dragEntity) return
+    const files = getDroppedMedia(e.dataTransfer)
+    if (!dragEntity && files.length === 0) return
 
     const left = e.clientX - e.currentTarget.getBoundingClientRect().left
-    addClipWithAsset({
-      layerId,
-      assetId: dragEntity.assetId,
-      placedFrame: delir.timeline.pixelsToFrames(view, left),
-    })
+    const placedFrame = delir.timeline.pixelsToFrames(view, left)
+    if (dragEntity) addClipWithAsset({ layerId, assetId: dragEntity.assetId, placedFrame })
+    else void addClipsWithFiles(layerId, files, placedFrame)
     setDragEntity(null)
-    setDragovered(false)
 
     e.preventDefault()
     e.stopPropagation()

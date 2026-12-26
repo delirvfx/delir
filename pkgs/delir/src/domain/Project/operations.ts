@@ -9,9 +9,11 @@ import {
   type Position,
   type RendererId,
 } from '@delirvfx/core2'
+import { extname } from 'pathe'
 import { delir } from '@/domain/delir'
 import { NotificationTimeouts } from '@/domain/Editor/models'
 import { notify } from '@/domain/Editor/operations'
+import { assetFile } from '@/infra/assetFile'
 
 /** Get the framerate of the composition that has the layer, which is the default duration of clips */
 const getFramerate = (layerId: LayerId) =>
@@ -23,6 +25,20 @@ export const createComposition = (props: Parameters<typeof delir.commands.compos
     delir.commands.layers.add({ compositionId })
     return compositionId
   })
+
+/** Make a file available to the project. It isn't added to the assets yet. */
+export const importMedia = async (file: File) => ({
+  name: file.name,
+  fileType: extname(file.name).slice(1).toLowerCase(),
+  path: await assetFile.importFile(file),
+})
+
+export const addAssets = async (files: readonly File[]) => {
+  const media = await Promise.all(files.map(importMedia))
+  delir.transact(() => {
+    for (const asset of media) delir.commands.assets.add(asset)
+  })
+}
 
 /** Add a clip at the current frame unless it is given */
 export const addClip = ({
@@ -37,11 +53,60 @@ export const addClip = ({
   durationFrames?: number
 }) => delir.commands.clips.add({ layerId, renderer, placedFrame, durationFrames })
 
+/** Default duration of a clip that plays an asset */
+const ASSET_CLIP_FRAMES = 100
+
+const notifyUnsupportedFile = (fileType: string) => {
+  notify({
+    message: `plugin not available for \`${fileType}\``,
+    title: '😢 Supported plugin not available',
+    level: 'info',
+    timeout: NotificationTimeouts.error,
+  })
+}
+
+/** Import the files that clips can play, and tell about the others */
+const importPlayableMedia = async (files: readonly File[]) => {
+  const playableFiles = files.filter(({ name }) => {
+    const fileType = extname(name).slice(1).toLowerCase()
+    if (findClipTypeForFile(fileType)) return true
+    notifyUnsupportedFile(fileType)
+    return false
+  })
+  return Promise.all(playableFiles.map(importMedia))
+}
+
+/** Import files, and put them on the layer one after another */
+export const addClipsWithFiles = async (layerId: LayerId, files: readonly File[], placedFrame: number) => {
+  const media = await importPlayableMedia(files)
+  // The layer can be removed while importing
+  if (media.length === 0 || !delir.entities.get('layers', layerId)) return
+
+  delir.transact(() => {
+    media.forEach((asset, index) => {
+      const assetId = delir.commands.assets.add(asset)
+      addClipWithAsset({ layerId, assetId, placedFrame: placedFrame + ASSET_CLIP_FRAMES * index })
+    })
+  })
+}
+
+/** Import files, and put each of them on a new layer. The first file comes to the front. */
+export const addLayersWithFiles = async (compositionId: CompositionId, files: readonly File[]) => {
+  const media = await importPlayableMedia(files)
+  if (media.length === 0 || !delir.entities.get('compositions', compositionId)) return
+
+  delir.transact(() => {
+    for (const asset of media.toReversed()) {
+      addLayerWithAsset({ compositionId, assetId: delir.commands.assets.add(asset) })
+    }
+  })
+}
+
 export const addClipWithAsset = ({
   layerId,
   assetId,
   placedFrame = 0,
-  durationFrames = 100,
+  durationFrames = ASSET_CLIP_FRAMES,
 }: {
   layerId: LayerId
   assetId: AssetId
@@ -53,12 +118,7 @@ export const addClipWithAsset = ({
 
   const clipType = findClipTypeForFile(asset.fileType)
   if (!clipType) {
-    notify({
-      message: `plugin not available for \`${asset.fileType}\``,
-      title: '😢 Supported plugin not available',
-      level: 'info',
-      timeout: NotificationTimeouts.error,
-    })
+    notifyUnsupportedFile(asset.fileType)
     return
   }
 

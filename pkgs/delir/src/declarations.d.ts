@@ -12,6 +12,11 @@ declare global {
     types?: { description?: string; accept: Record<string, string[]> }[]
   }
 
+  interface DataTransferItem {
+    /** Missing in the DOM library of TypeScript */
+    getAsFileSystemHandle(): Promise<FileSystemHandle | null>
+  }
+
   interface Window {
     /** Available on Chromium */
     showOpenFilePicker: (options?: FilePickerOptions) => Promise<FileSystemFileHandle[]>

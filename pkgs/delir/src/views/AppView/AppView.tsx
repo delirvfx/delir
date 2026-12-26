@@ -12,6 +12,7 @@ import { Preference } from '../Preference/Preference'
 import { PreviewView } from '../PreviewView/PreviewView'
 import { RenderingWaiter } from '../RenderingWaiter/RenderingWaiter'
 import { Timeline } from '../Timeline/Timeline'
+import { ProjectDropHandler } from './ProjectDropHandler'
 import { ShortcutHandler } from './ShortcutHandler'
 
 const AUTO_SAVE_INTERVAL_MS = 3 * 60 * 1000
@@ -40,6 +41,7 @@ export const AppView = () => {
     <div className="flex h-full flex-col overflow-hidden">
       <LiquidGlassFilter />
       <ShortcutHandler />
+      <ProjectDropHandler />
       <NavigationView />
       <main className="flex min-h-0 flex-1 flex-col">
         <div className="flex min-h-32 flex-1">

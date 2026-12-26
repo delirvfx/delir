@@ -7,7 +7,7 @@ import {
   PostEffectBase,
   Type,
   Values,
-} from '@delirvfx/core'
+} from '@delirvfx/core2/plugin'
 
 interface Params {
   fragment: ParamType.Code

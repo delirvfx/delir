@@ -1,66 +1,46 @@
-import * as Delir from '@delirvfx/core'
-import { useFleurContext, useStore } from '@fleur/react'
+import { type ClipId, calcValueAt, type Keyframe, type ParamValue, UserCodeException } from '@delirvfx/core2'
 import { ChevronLeft, ChevronRight, Diamond, SquareFunction } from 'lucide-react'
 import { Button } from '@/components/Button'
 import { ContextMenu } from '@/components/ContextMenu'
 import { PropertyInput } from '@/components/PropertyInput/PropertyInput'
-import EditorStore from '@/domain/Editor/EditorStore'
-import * as EditorOps from '@/domain/Editor/operations'
-import { getCurrentPreviewFrame } from '@/domain/Editor/selectors'
-import { getProject } from '@/domain/Project/selectors'
-import RendererStore from '@/domain/Renderer/RendererStore'
+import { delir } from '@/domain/delir'
+import { changeActiveParam } from '@/domain/Editor/operations'
+import { setKeyframe } from '@/domain/Project/operations'
+import { useActiveParam } from '@/hooks/useActiveParam'
+import { useEntity } from '@/hooks/useEntity'
+import { usePreviewFrame } from '@/hooks/usePreviewFrame'
+import { usePreviewState } from '@/hooks/usePreviewState'
+import { useTrack } from '@/hooks/useTrack'
 import { useTranslation } from '@/locales'
-import type { SpreadType } from '@/utils/Spread'
+import { useEventCallback } from '@/utils/hooks'
 import { twm } from '@/utils/tailwind'
 import type { OpenedEditor } from './CurvePanel'
 import { EffectMenuItems } from './EffectMenuItems'
-import { isSameParam, type ParamEntry, sortKeyframes } from './params'
-import { useKeyframeOperations } from './useKeyframeOperations'
+import { isSameParam, type ParamEntry } from './params'
 
 /** Row to edit a parameter of a clip or an effect */
 export const ParamRow = ({
-  clip,
-  param: { target, owner, descriptor },
+  clipId,
+  param,
   onOpenEditor,
 }: {
-  clip: SpreadType<Delir.Entity.Clip>
+  clipId: ClipId
   param: ParamEntry
   onOpenEditor: (type: OpenedEditor['type']) => void
 }) => {
   const t = useTranslation()
-  const { executeOperation } = useFleurContext()
-  const { activeParam, currentPreviewFrame, project, userCodeException } = useStore((getStore) => ({
-    activeParam: getStore(EditorStore).getActiveParam(),
-    currentPreviewFrame: getCurrentPreviewFrame(getStore),
-    project: getProject(getStore),
-    userCodeException: getStore(RendererStore).getUserCodeException(),
-  }))
-
-  const { saveKeyframe, removeKeyframe } = useKeyframeOperations(clip.id)
+  const { target, descriptor } = param
   const { paramName, animatable } = descriptor
-  const keyframes = sortKeyframes(owner.keyframes[paramName])
-  const errorLocation = userCodeException?.location
+  const activeParam = useActiveParam()
+  const { error } = usePreviewState()
+  const owner = useEntity<'clips' | 'effects'>(target.type === 'clip' ? 'clips' : 'effects', target.entityId)
+  const errorLocation = error instanceof UserCodeException ? error.location : null
 
-  const currentFrameOnClip = currentPreviewFrame - clip.placedFrame
-  const previousKeyframe = keyframes.findLast(({ frameOnClip }) => frameOnClip < currentFrameOnClip)
-  const currentKeyframe = keyframes.find(({ frameOnClip }) => frameOnClip === currentFrameOnClip)
-  const nextKeyframe = keyframes.find(({ frameOnClip }) => frameOnClip > currentFrameOnClip)
-
-  const value = Delir.KeyframeCalcurator.calcKeyframeAt(currentPreviewFrame, clip.placedFrame, descriptor, keyframes)
-
-  const selectParam = () => executeOperation(EditorOps.changeActiveParam, { target })
+  const selectParam = () => changeActiveParam(target)
 
   const openEditor = (type: OpenedEditor['type']) => {
     selectParam()
     onOpenEditor(type)
-  }
-
-  const seekToKeyframe = (keyframe: Delir.Entity.Keyframe) =>
-    executeOperation(EditorOps.seekPreviewFrame, { frame: clip.placedFrame + keyframe.frameOnClip })
-
-  const toggleKeyframe = () => {
-    if (currentKeyframe) removeKeyframe(target, currentKeyframe.id)
-    else saveKeyframe(target, currentFrameOnClip, { value })
   }
 
   return (
@@ -68,51 +48,20 @@ export const ParamRow = ({
       <ContextMenu.Trigger
         className={twm(
           'flex h-6 items-center gap-1 border-b border-foreground/5 pr-1 pl-6 transition-colors duration-100',
-          target.type === 'effect' && 'pl-10',
+          param.target.type === 'effect' && 'pl-10',
           isSameParam(activeParam, target) && 'bg-foreground/20',
-          isSameParam(errorLocation ?? null, target) && 'bg-danger/50',
+          isSameParam(errorLocation, target) && 'bg-danger/50',
         )}
         onClick={selectParam}
       >
         <span
-          className={twm('size-4 flex-none opacity-30', owner.expressions[paramName]?.code && 'opacity-100')}
+          className={twm('size-4 flex-none opacity-30', owner?.expressions[paramName]?.code && 'opacity-100')}
           onClick={() => openEditor('expression')}
         >
           {animatable && <SquareFunction size={14} />}
         </span>
         <span className="flex w-9 flex-none items-center">
-          {animatable && (
-            <>
-              <button
-                type="button"
-                className="disabled:opacity-20"
-                aria-label={t('keyframeEditor.previousKeyframe')}
-                disabled={!previousKeyframe}
-                onClick={() => seekToKeyframe(previousKeyframe!)}
-              >
-                <ChevronLeft size={12} />
-              </button>
-              <button
-                type="button"
-                className={twm('opacity-30', keyframes.length > 0 && 'opacity-100')}
-                aria-label={t('keyframeEditor.toggleKeyframe')}
-                aria-pressed={!!currentKeyframe}
-                disabled={currentFrameOnClip < 0}
-                onClick={toggleKeyframe}
-              >
-                <Diamond size={11} className={currentKeyframe && 'fill-keyframe-active text-keyframe-active'} />
-              </button>
-              <button
-                type="button"
-                className="disabled:opacity-20"
-                aria-label={t('keyframeEditor.nextKeyframe')}
-                disabled={!nextKeyframe}
-                onClick={() => seekToKeyframe(nextKeyframe!)}
-              >
-                <ChevronRight size={12} />
-              </button>
-            </>
-          )}
+          {animatable && <KeyframeNavigation clipId={clipId} param={param} />}
         </span>
         <span className="min-w-0 flex-1 truncate">{descriptor.label}</span>
         <div className="flex w-20 flex-none items-center">
@@ -121,12 +70,7 @@ export const ParamRow = ({
               {t('keyframeEditor.editScriptParam')}
             </Button>
           ) : (
-            <PropertyInput
-              assets={project?.assets ?? null}
-              descriptor={descriptor}
-              value={value}
-              onChange={(_, value) => saveKeyframe(target, currentFrameOnClip, { value })}
-            />
+            <CurrentValueInput clipId={clipId} param={param} />
           )}
         </div>
       </ContextMenu.Trigger>
@@ -140,10 +84,82 @@ export const ParamRow = ({
               {t('keyframeEditor.contextMenu.copyParamName')}
             </ContextMenu.Item>
             <ContextMenu.Separator />
-            <EffectMenuItems clipId={clip.id} />
+            <EffectMenuItems clipId={clipId} />
           </ContextMenu.Popup>
         </ContextMenu.Positioner>
       </ContextMenu.Portal>
     </ContextMenu.Root>
+  )
+}
+
+/** Subscribe to the value at the shown frame, which changes on every frame while playing */
+const useCurrentValue = (clipId: ClipId, { target, descriptor }: ParamEntry) => {
+  const placedFrame = useEntity('clips', clipId)?.placedFrame ?? 0
+  const keyframes = useTrack(target.entityId, target.paramName)
+  const frameOnClip = usePreviewFrame() - placedFrame
+  return { placedFrame, keyframes, frameOnClip, value: calcValueAt(descriptor, keyframes, frameOnClip) }
+}
+
+/** Separated from the row because it is rendered on every frame */
+const CurrentValueInput = ({ clipId, param }: { clipId: ClipId; param: ParamEntry }) => {
+  const { placedFrame, value } = useCurrentValue(clipId, param)
+  const { type, entityId, paramName } = param.target
+
+  const handleChange = useEventCallback((value: ParamValue) => {
+    // Read the frame again, because it can move between rendering and the event
+    const frameOnClip = delir.preview.getFrame() - placedFrame
+    setKeyframe({ type, ownerId: entityId, paramName, frameOnClip }, { value })
+  })
+
+  return <PropertyInput descriptor={param.descriptor} value={value} onChange={handleChange} />
+}
+
+/** Buttons to go to the keyframes around the shown frame, and to put one there */
+const KeyframeNavigation = ({ clipId, param }: { clipId: ClipId; param: ParamEntry }) => {
+  const t = useTranslation()
+  const { placedFrame, keyframes, frameOnClip, value } = useCurrentValue(clipId, param)
+  const { type, entityId, paramName } = param.target
+  const previousKeyframe = keyframes.findLast((keyframe) => keyframe.frameOnClip < frameOnClip)
+  const currentKeyframe = keyframes.find((keyframe) => keyframe.frameOnClip === frameOnClip)
+  const nextKeyframe = keyframes.find((keyframe) => keyframe.frameOnClip > frameOnClip)
+
+  const seekToKeyframe = (keyframe: Keyframe) => delir.preview.seek(placedFrame + keyframe.frameOnClip)
+
+  const toggleKeyframe = () => {
+    if (currentKeyframe) delir.commands.keyframes.remove(currentKeyframe.id)
+    else setKeyframe({ type, ownerId: entityId, paramName, frameOnClip }, { value })
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="disabled:opacity-20"
+        aria-label={t('keyframeEditor.previousKeyframe')}
+        disabled={!previousKeyframe}
+        onClick={() => seekToKeyframe(previousKeyframe!)}
+      >
+        <ChevronLeft size={12} />
+      </button>
+      <button
+        type="button"
+        className={twm('opacity-30', keyframes.length > 0 && 'opacity-100')}
+        aria-label={t('keyframeEditor.toggleKeyframe')}
+        aria-pressed={!!currentKeyframe}
+        disabled={frameOnClip < 0}
+        onClick={toggleKeyframe}
+      >
+        <Diamond size={11} className={currentKeyframe && 'fill-keyframe-active text-keyframe-active'} />
+      </button>
+      <button
+        type="button"
+        className="disabled:opacity-20"
+        aria-label={t('keyframeEditor.nextKeyframe')}
+        disabled={!nextKeyframe}
+        onClick={() => seekToKeyframe(nextKeyframe!)}
+      >
+        <ChevronRight size={12} />
+      </button>
+    </>
   )
 }

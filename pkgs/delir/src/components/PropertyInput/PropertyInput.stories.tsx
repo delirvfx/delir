@@ -1,4 +1,4 @@
-import { Values } from '@delirvfx/core'
+import type { RGB, RGBA } from '@delirvfx/core2'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { ColorTypeInput } from './Inputs/ColorTypeInput'
@@ -10,7 +10,7 @@ export default { title: 'Components/PropertyInput' } satisfies Meta
 export const Color: StoryObj<{ alpha: boolean }> = {
   args: { alpha: false },
   render: ({ alpha }) => {
-    const [value, setValue] = useState<Values.ColorRGB | Values.ColorRGBA>(new Values.ColorRGB(123, 20, 234))
+    const [value, setValue] = useState<RGB | RGBA>({ type: 'rgb', r: 123, g: 20, b: 234 })
     return <ColorTypeInput alpha={alpha} value={value} onChange={setValue} />
   },
 }

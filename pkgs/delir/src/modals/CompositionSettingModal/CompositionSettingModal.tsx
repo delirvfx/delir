@@ -1,4 +1,4 @@
-import * as Delir from '@delirvfx/core'
+import type { PublicEntity, RGB } from '@delirvfx/core2'
 import { type ComponentProps, type FormEvent, useId } from 'react'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
@@ -7,12 +7,11 @@ import { Input } from '@/components/Input'
 import { SimpleSelect } from '@/components/SimpleSelect'
 import { useTranslation } from '@/locales'
 import { useEventCallback, useObjectState } from '@/utils/hooks'
-import type { SpreadType } from '@/utils/Spread'
 
-export type CompositionSettingResult = Partial<SpreadType<Delir.Entity.Composition>>
+export type CompositionSettingResult = Omit<PublicEntity<'compositions'>, 'id'>
 
 interface Props {
-  composition?: Delir.Entity.Composition
+  composition?: PublicEntity<'compositions'>
   onClose: (opts: CompositionSettingResult | false) => void
 }
 
@@ -121,10 +120,10 @@ export const CompositionSettingModal = ({ composition: comp, onClose }: Props) =
   )
 }
 
-const toHexColor = ({ r, g, b }: Delir.Values.ColorRGB) =>
+const toHexColor = ({ r, g, b }: RGB) =>
   `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
 
-const fromHexColor = (hex: string) => {
+const fromHexColor = (hex: string): RGB => {
   const [r, g, b] = [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16))
-  return new Delir.Values.ColorRGB(r, g, b)
+  return { type: 'rgb', r, g, b }
 }

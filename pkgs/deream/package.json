@@ -19,7 +19,7 @@
   },
   "homepage": "https://github.com/Ragg-/deream-stream#readme",
   "dependencies": {
-    "@delirvfx/core": "workspace:*",
+    "@delirvfx/core2": "workspace:*",
     "@mediabunny/aac-encoder": "^1.66.8",
     "mediabunny": "^1.66.8"
   },

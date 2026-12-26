@@ -185,6 +185,8 @@ export const en = {
       accelerate: 'Accelerate',
       decelerate: 'Decelerate',
       overshoot: 'Overshoot',
+      bounce: 'Bounce',
+      hold: 'Hold',
       custom: 'Custom',
       applyToAll: 'Apply to all sections',
       needsKeyframes: 'Add two or more keyframes to choose a motion',

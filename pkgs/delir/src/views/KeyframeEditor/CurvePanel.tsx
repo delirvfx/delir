@@ -1,33 +1,31 @@
-import * as Delir from '@delirvfx/core'
-import { useFleurContext, useStore } from '@fleur/react'
+import { type ClipId, calcValueAt, type KeyframeId, type Script, type TimelineView } from '@delirvfx/core2'
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { IconButton } from '@/components/IconButton'
 import { Resizable } from '@/components/Resizable'
-import EditorStore from '@/domain/Editor/EditorStore'
-import { getCurrentPreviewFrame } from '@/domain/Editor/selectors'
-import * as ProjectOps from '@/domain/Project/operations'
+import { delir } from '@/domain/delir'
+import { setKeyframe } from '@/domain/Project/operations'
+import { useActiveParam } from '@/hooks/useActiveParam'
+import { useEntity } from '@/hooks/useEntity'
+import { useTrack } from '@/hooks/useTrack'
 import { useTranslation } from '@/locales'
 import { useEventCallback } from '@/utils/hooks'
-import type { SpreadType } from '@/utils/Spread'
-import type { TimelineScale } from '../Timeline/timelineScale'
 import type { Snapping } from '../Timeline/useSnapping'
-import { CodeEditor, type EditorResult } from './CodeEditor'
+import { CodeEditor } from './CodeEditor'
 import { EasingPresets } from './EasingPresets'
 import { KeyframeGraph } from './KeyframeGraph'
-import { findParam, isInterpolated, sortKeyframes } from './params'
-import { useKeyframeOperations } from './useKeyframeOperations'
+import { findParam, isInterpolated } from './params'
 
 export interface OpenedEditor {
   type: 'expression' | 'scriptParam'
   /** The editor doesn't follow when another clip is selected */
-  clipId: string
+  clipId: ClipId
 }
 
 /** Curve of the selected parameter, or the code editor while it is open */
 export const CurvePanel = ({
-  clip,
-  scale,
+  clipId,
+  view,
   scrollLeft,
   snapping,
   activeKeyframeId,
@@ -37,24 +35,25 @@ export const CurvePanel = ({
   onCloseEditor,
   onClose,
 }: {
-  clip: SpreadType<Delir.Entity.Clip>
-  scale: TimelineScale
+  clipId: ClipId
+  view: TimelineView
   scrollLeft: number
   snapping: Snapping
-  activeKeyframeId: string | null
+  activeKeyframeId: KeyframeId | null
   openedEditor: OpenedEditor | null
-  onSelectKeyframe: (keyframeId: string | null) => void
+  onSelectKeyframe: (keyframeId: KeyframeId | null) => void
   onWheelGraph: (e: WheelEvent) => void
   onCloseEditor: () => void
   onClose: () => void
 }) => {
   const t = useTranslation()
-  const { executeOperation, getStore } = useFleurContext()
-  const { activeParam, currentPreviewFrame } = useStore((getStore) => ({
-    activeParam: getStore(EditorStore).getActiveParam(),
-    currentPreviewFrame: getCurrentPreviewFrame(getStore),
-  }))
-  const { saveKeyframe, modifyKeyframes } = useKeyframeOperations(clip.id)
+  const activeParam = useActiveParam()
+  const param = findParam(activeParam)
+  const owner = useEntity<'clips' | 'effects'>(
+    activeParam?.type === 'effect' ? 'effects' : 'clips',
+    activeParam?.entityId ?? null,
+  )
+  const keyframes = useTrack(activeParam?.entityId ?? '', activeParam?.paramName ?? '')
   const [graphSize, setGraphSize] = useState({ width: 0, height: 0 })
   const graphContainerRef = useRef<HTMLDivElement | null>(null)
 
@@ -76,34 +75,10 @@ export const CurvePanel = ({
     }
   }, [handleWheel])
 
-  const handleCloseScriptParamEditor = useEventCallback(({ target, code }: EditorResult) => {
-    saveKeyframe(target, 0, { value: new Delir.Values.Expression('javascript', code!) })
-    onCloseEditor()
-  })
-
-  const handleCloseExpressionEditor = useEventCallback(({ target, code }: EditorResult) => {
-    const { paramName } = target
-    const expr = { language: 'typescript', code: code! }
-
-    if (target.type === 'clip') {
-      executeOperation(ProjectOps.modifyClipExpression, { clipId: clip.id, paramName, expr })
-    } else {
-      executeOperation(ProjectOps.modifyEffectExpression, {
-        clipId: clip.id,
-        effectId: target.entityId,
-        paramName,
-        expr,
-      })
-    }
-    onCloseEditor()
-  })
-
-  const param = findParam(getStore, clip, activeParam)
-  const keyframes = param ? sortKeyframes(param.owner.keyframes[param.target.paramName]) : []
-
   const renderCodeEditor = () => {
-    if (!openedEditor || !param) return null
-    const { target, owner, descriptor } = param
+    if (!openedEditor || !param || !owner) return null
+    const { target, descriptor } = param
+    const { type, entityId, paramName } = target
 
     if (openedEditor.type === 'expression') {
       return (
@@ -112,29 +87,37 @@ export const CurvePanel = ({
           target={target}
           language="javascript"
           librarySet="expressionEditor"
-          code={owner.expressions[target.paramName]?.code ?? ''}
-          onClose={handleCloseExpressionEditor}
+          code={owner.expressions[paramName]?.code ?? ''}
+          onClose={(code) => {
+            delir.commands.expressions.set(
+              type === 'clip' ? 'clips' : 'effects',
+              entityId,
+              paramName,
+              code ? { language: 'typescript', code } : null,
+            )
+            onCloseEditor()
+          }}
         />
       )
     }
 
     if (descriptor.type !== 'CODE') return null
-
-    const value = Delir.KeyframeCalcurator.calcKeyframeAt(
-      currentPreviewFrame,
-      clip.placedFrame,
-      descriptor,
-      keyframes,
-    ) as Delir.Values.Expression
+    const { language, code } = calcValueAt(descriptor, keyframes, 0) as Script
 
     return (
       <CodeEditor
         title={`Code: ${descriptor.label}`}
         target={target}
-        language={value.language}
+        language={language}
         librarySet="scriptEditor"
-        code={value.code}
-        onClose={handleCloseScriptParamEditor}
+        code={code}
+        onClose={(code) => {
+          setKeyframe(
+            { type, ownerId: entityId, paramName, frameOnClip: 0 },
+            { value: { type: 'expression', language, code } },
+          )
+          onCloseEditor()
+        }}
       />
     )
   }
@@ -147,13 +130,7 @@ export const CurvePanel = ({
       return <p className="text-muted-foreground/60">{t('keyframeEditor.easing.notInterpolated')}</p>
     }
 
-    return (
-      <EasingPresets
-        keyframes={keyframes}
-        activeKeyframeId={activeKeyframeId}
-        onModify={(patches) => modifyKeyframes(param.target, patches)}
-      />
-    )
+    return <EasingPresets keyframes={keyframes} activeKeyframeId={activeKeyframeId} />
   }
 
   return (
@@ -181,12 +158,12 @@ export const CurvePanel = ({
         {renderCodeEditor()}
         {param?.descriptor.animatable && keyframes.length > 0 && (
           <KeyframeGraph
-            clip={clip}
+            clipId={clipId}
             param={param}
             keyframes={keyframes}
             width={graphSize.width}
             height={graphSize.height}
-            scale={scale}
+            view={view}
             scrollLeft={scrollLeft}
             snapping={snapping}
             activeKeyframeId={activeKeyframeId}

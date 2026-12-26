@@ -1,19 +1,15 @@
-import * as Delir from '@delirvfx/core'
-import { useFleurContext } from '@fleur/react'
+import { CLIP_TYPES, type LayerId } from '@delirvfx/core2'
 import { ContextMenu } from '@/components/ContextMenu'
-import EditorStore from '@/domain/Editor/EditorStore'
-import * as ProjectOps from '@/domain/Project/operations'
+import { delir } from '@/domain/delir'
+import { addClip } from '@/domain/Project/operations'
 import { useTranslation } from '@/locales'
 
 /** Context menu items for a layer, also shown on its clips */
-export const LayerMenuItems = ({ layerId, layerIndex }: { layerId: string; layerIndex: number }) => {
+export const LayerMenuItems = ({ layerId }: { layerId: LayerId }) => {
   const t = useTranslation()
-  const { executeOperation, getStore } = useFleurContext()
-
   const addLayer = () => {
-    const { activeComp } = getStore(EditorStore)
-    if (!activeComp) return
-    executeOperation(ProjectOps.addLayer, { targetCompositionId: activeComp.id, index: layerIndex })
+    const { compositionId } = delir.entities.get('layers', layerId)!
+    delir.commands.layers.add({ compositionId, at: { before: layerId } })
   }
 
   return (
@@ -23,16 +19,11 @@ export const LayerMenuItems = ({ layerId, layerIndex }: { layerId: string; layer
         <ContextMenu.Portal>
           <ContextMenu.Positioner>
             <ContextMenu.Popup>
-              {(Object.keys(Delir.Engine.Renderers.RENDERERS) as Delir.Engine.Renderers.AvailableRenderer[]).map(
-                (rendererId) => (
-                  <ContextMenu.Item
-                    key={rendererId}
-                    onClick={() => executeOperation(ProjectOps.addClip, { layerId, clipRendererId: rendererId })}
-                  >
-                    {t(`layer.renderers.${rendererId}`)}
-                  </ContextMenu.Item>
-                ),
-              )}
+              {Object.values(CLIP_TYPES).map(({ id }) => (
+                <ContextMenu.Item key={id} onClick={() => addClip({ layerId, renderer: id })}>
+                  {t(`layer.renderers.${id}`)}
+                </ContextMenu.Item>
+              ))}
             </ContextMenu.Popup>
           </ContextMenu.Positioner>
         </ContextMenu.Portal>

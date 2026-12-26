@@ -1,6 +1,8 @@
-import type * as Delir from '@delirvfx/core'
+import type { ClipId } from '@delirvfx/core2'
 import { Code, Film, Image, type LucideIcon, Music, SlidersHorizontal, Square, Type } from 'lucide-react'
-import type { SpreadType } from '@/utils/Spread'
+import { useEntity } from '@/hooks/useEntity'
+import { useTrack } from '@/hooks/useTrack'
+import { useTranslation } from '@/locales'
 
 /** Written out in full, because Tailwind can't find class names built at runtime */
 export const CLIP_APPEARANCES: Record<string, { icon: LucideIcon; normal: string; active: string; tint: string }> = {
@@ -18,17 +20,16 @@ export const CLIP_APPEARANCES: Record<string, { icon: LucideIcon; normal: string
   solid: { icon: Square, normal: 'bg-media-solid', active: 'bg-media-solid-active', tint: 'bg-media-solid/25' },
 }
 
-/** Name that tells the content of a clip: its asset or its text, or null for clips without them */
-export const getClipTitle = (
-  clip: SpreadType<Delir.Entity.Clip>,
-  project: Delir.Entity.Project | null,
-): string | null => {
-  const source = clip.keyframes.source?.[0]?.value as Delir.Values.AssetPointer | null | undefined
-  const assetName = source?.assetId && project?.findAsset(source.assetId)?.name
-  if (assetName) return assetName
+/** Subscribe to the name that tells the content of a clip: its asset or its text */
+export const useClipTitle = (clipId: ClipId): string => {
+  const t = useTranslation()
+  const clip = useEntity('clips', clipId)
+  const source = useTrack(clipId, 'source').at(0)?.value
+  const text = useTrack(clipId, 'text').at(0)?.value
+  const asset = useEntity('assets', typeof source === 'object' && source?.type === 'asset' ? source.assetId : null)
 
-  const text = clip.keyframes.text?.[0]?.value
+  if (!clip) return ''
+  if (asset?.name) return asset.name
   if (clip.renderer === 'text' && typeof text === 'string' && text.trim()) return text.trim().split('\n')[0]
-
-  return null
+  return t(`layer.renderers.${clip.renderer}`)
 }

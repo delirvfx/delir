@@ -1,44 +1,43 @@
-import type * as Delir from '@delirvfx/core'
+import type { ClipId, EffectId } from '@delirvfx/core2'
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react'
 import { isSortable, useSortable } from '@dnd-kit/react/sortable'
-import { useFleurContext, useStore } from '@fleur/react'
 import { GripVertical, TriangleAlert, WandSparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { ContextMenu } from '@/components/ContextMenu'
 import { FakeInput } from '@/components/FakeInput'
-import * as ProjectOps from '@/domain/Project/operations'
-import RendererStore from '@/domain/Renderer/RendererStore'
+import { delir } from '@/domain/delir'
+import { getPositionAt } from '@/domain/Project/operations'
+import { useChildIds } from '@/hooks/useChildIds'
+import { useEntity } from '@/hooks/useEntity'
 import { useTranslation } from '@/locales'
 import { useEventCallback } from '@/utils/hooks'
-import type { SpreadType } from '@/utils/Spread'
 import { EffectMenuItems } from './EffectMenuItems'
-
-type Effect = SpreadType<Delir.Entity.Effect>
 
 /** Effects of the clip with their parameters, sortable by dragging */
 export const EffectList = ({
-  clip,
+  clipId,
   renderParams,
   onRemove,
 }: {
-  clip: SpreadType<Delir.Entity.Clip>
-  renderParams: (effect: Effect) => ReactNode
+  clipId: ClipId
+  renderParams: (effectId: EffectId) => ReactNode
   onRemove: () => void
 }) => {
-  const { executeOperation } = useFleurContext()
+  const effectIds = useChildIds('effects', clipId)
 
   const handleDragEnd = useEventCallback(({ canceled, operation: { source } }: DragEndEvent) => {
     if (canceled || !isSortable(source) || source.initialIndex === source.index) return
-    executeOperation(ProjectOps.moveEffectOrder, { effectId: String(source.id), newIndex: source.index })
+    const effectId = String(source.id)
+    delir.commands.effects.move(effectId, getPositionAt(effectIds, effectId, source.index))
   })
 
   return (
     <DragDropProvider onDragEnd={handleDragEnd}>
-      {clip.effects.map((effect, index) => (
+      {effectIds.map((effectId, index) => (
         <EffectListItem
-          key={effect.id}
-          clipId={clip.id}
-          effect={effect}
+          key={effectId}
+          clipId={clipId}
+          effectId={effectId}
           index={index}
           renderParams={renderParams}
           onRemove={onRemove}
@@ -50,41 +49,37 @@ export const EffectList = ({
 
 const EffectListItem = ({
   clipId,
-  effect,
+  effectId,
   index,
   renderParams,
   onRemove,
 }: {
-  clipId: string
-  effect: Effect
+  clipId: ClipId
+  effectId: EffectId
   index: number
-  renderParams: (effect: Effect) => ReactNode
+  renderParams: (effectId: EffectId) => ReactNode
   onRemove: () => void
 }) => {
   const t = useTranslation()
-  const { executeOperation } = useFleurContext()
-  const { ref, handleRef } = useSortable({ id: effect.id, index })
-  const plugin = useStore((getStore) =>
-    getStore(RendererStore)
-      .getPostEffectPlugins()
-      .find((entry) => entry.id === effect.processor),
-  )
+  const { ref, handleRef } = useSortable({ id: effectId, index })
+  const effect = useEntity('effects', effectId)
 
   const handleChangeReferenceName = useEventCallback((referenceName: string | undefined) => {
-    executeOperation(ProjectOps.modifyEffect, {
-      clipId,
-      effectId: effect.id,
-      patch: { referenceName: referenceName ?? null },
-    })
+    delir.commands.effects.update(effectId, { referenceName: referenceName ?? null })
   })
+
+  if (!effect) return null
+
+  const { processor, referenceName } = effect
+  const plugin = delir.getPlugins().find(({ id }) => id === processor)
 
   const removeEffect = () => {
     onRemove()
-    executeOperation(ProjectOps.removeEffect, { holderClipId: clipId, effectId: effect.id })
+    delir.commands.effects.remove(effectId)
   }
 
   return (
-    <div ref={ref} title={plugin ? undefined : t('keyframeEditor.pluginMissing', { processorId: effect.processor })}>
+    <div ref={ref} title={plugin ? undefined : t('keyframeEditor.pluginMissing', { processorId: processor })}>
       <ContextMenu.Root>
         <ContextMenu.Trigger className="flex h-6 items-center gap-2 bg-muted pr-1 pl-6">
           <span ref={handleRef} className="flex-none cursor-grab">
@@ -96,18 +91,18 @@ const EffectListItem = ({
               <FakeInput
                 $size="sm"
                 className="min-w-0"
-                value={effect.referenceName}
+                value={referenceName}
                 placeholder={plugin.name}
                 onChange={handleChangeReferenceName}
               />
-              {effect.referenceName != null && (
+              {referenceName != null && (
                 <span className="type-section truncate text-muted-foreground">{plugin.name}</span>
               )}
             </>
           ) : (
             <>
               <TriangleAlert size={12} className="flex-none text-danger" />
-              <span className="truncate text-danger">{effect.processor}</span>
+              <span className="truncate text-danger">{processor}</span>
             </>
           )}
         </ContextMenu.Trigger>
@@ -115,8 +110,8 @@ const EffectListItem = ({
           <ContextMenu.Positioner>
             <ContextMenu.Popup>
               <ContextMenu.Item onClick={removeEffect}>{t('keyframeEditor.contextMenu.removeEffect')}</ContextMenu.Item>
-              {plugin && effect.referenceName != null && (
-                <ContextMenu.Item onClick={() => native.clipboard.writeText(effect.referenceName!)}>
+              {plugin && referenceName != null && (
+                <ContextMenu.Item onClick={() => native.clipboard.writeText(referenceName)}>
                   {t('keyframeEditor.contextMenu.copyReferenceName')}
                 </ContextMenu.Item>
               )}
@@ -126,7 +121,7 @@ const EffectListItem = ({
           </ContextMenu.Positioner>
         </ContextMenu.Portal>
       </ContextMenu.Root>
-      {renderParams(effect)}
+      {renderParams(effectId)}
     </div>
   )
 }

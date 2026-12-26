@@ -22,7 +22,7 @@ await Promise.all(
         outDir,
         emptyOutDir: true,
         lib: { entry: 'index.ts', formats: ['cjs'], fileName: () => 'index.js' },
-        rolldownOptions: { external: ['@delirvfx/core'], output: { exports: 'named' } },
+        rolldownOptions: { external: ['@delirvfx/core2/plugin'], output: { exports: 'named' } },
       },
     })
     await cp(join(pluginDir, 'package.json'), join(outDir, 'package.json'))

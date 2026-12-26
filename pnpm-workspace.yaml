@@ -1,12 +1,11 @@
 packages:
-  - pkgs/core
-  - pkgs/core-test-helper
+  - pkgs/core2
+  - pkgs/core-ui
   - pkgs/delir
   - pkgs/deream
   - pkgs/experimental-plugins
   - pkgs/post-effect-plugins
   - pkgs/unworked-plugins
-  - pkgs/web-example
 
 allowBuilds:
   electron: true

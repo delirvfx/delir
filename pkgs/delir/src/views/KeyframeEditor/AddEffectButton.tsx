@@ -1,15 +1,13 @@
-import { useFleurContext, useStore } from '@fleur/react'
+import type { ClipId } from '@delirvfx/core2'
 import { Plus } from 'lucide-react'
 import { Menu } from '@/components/Menu'
-import * as ProjectOps from '@/domain/Project/operations'
-import RendererStore from '@/domain/Renderer/RendererStore'
+import { delir } from '@/domain/delir'
 import { useTranslation } from '@/locales'
 
 /** Row to choose an effect and add it into the clip */
-export const AddEffectButton = ({ clipId }: { clipId: string }) => {
+export const AddEffectButton = ({ clipId }: { clipId: ClipId }) => {
   const t = useTranslation()
-  const { executeOperation } = useFleurContext()
-  const plugins = useStore((getStore) => getStore(RendererStore).getPostEffectPlugins())
+  const plugins = delir.getPlugins()
 
   return (
     <Menu.Root>
@@ -24,10 +22,7 @@ export const AddEffectButton = ({ clipId }: { clipId: string }) => {
               <Menu.Item disabled>{t('keyframeEditor.contextMenu.pluginUnavailable')}</Menu.Item>
             )}
             {plugins.map(({ id, name }) => (
-              <Menu.Item
-                key={id}
-                onClick={() => executeOperation(ProjectOps.addEffectIntoClip, { clipId, processorId: id })}
-              >
+              <Menu.Item key={id} onClick={() => delir.commands.effects.add(clipId, { processor: id })}>
                 {name}
               </Menu.Item>
             ))}

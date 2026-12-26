@@ -1,15 +1,13 @@
-import { useFleurContext, useStore } from '@fleur/react'
 import { useState } from 'react'
+import { useSnapshot } from 'valtio'
 import { Button } from '@/components/Button'
 import { Checkbox } from '@/components/Checkbox'
 import { Dialog } from '@/components/Dialog'
 import { FormSection } from '@/components/FormSection'
 import { SimpleSelect } from '@/components/SimpleSelect'
-import * as PreferenceOps from '@/domain/Preference/operations'
-import type { Language } from '@/domain/Preference/PreferenceStore'
-import { getAllPreferences, getLanguage } from '@/domain/Preference/selectors'
+import { setLanguage, setRendererIgnoreMissingEffectPreference } from '@/domain/Preference/operations'
+import { type Language, preferenceState } from '@/domain/Preference/preferenceState'
 import { useTranslation } from '@/locales'
-import { useEventCallback } from '@/utils/hooks'
 import { twm } from '@/utils/tailwind'
 import { DevelopmentPluginPane } from './Panes/Development/Plugin'
 
@@ -78,18 +76,17 @@ const LANGUAGE_OPTIONS: { value: Language; label: string }[] = [
 
 const GeneralPane = () => {
   const t = useTranslation()
-  const { executeOperation } = useFleurContext()
-  const language = useStore(getLanguage)
-
-  const handleChangeLanguage = useEventCallback((value: string | null) => {
-    executeOperation(PreferenceOps.setLanguage, value as Language)
-  })
+  const { language } = useSnapshot(preferenceState).editor
 
   return (
     <>
       <Dialog.Title className="mb-4">{t('preference.general.title')}</Dialog.Title>
       <FormSection as="div" className="w-48" label={t('preference.general.language')}>
-        <SimpleSelect items={LANGUAGE_OPTIONS} value={language} onValueChange={handleChangeLanguage} />
+        <SimpleSelect
+          items={LANGUAGE_OPTIONS}
+          value={language}
+          onValueChange={(value: string | null) => setLanguage(value as Language)}
+        />
       </FormSection>
     </>
   )
@@ -97,20 +94,16 @@ const GeneralPane = () => {
 
 const RendererGeneralPane = () => {
   const t = useTranslation()
-  const { executeOperation } = useFleurContext()
-  const { ignoreMissingEffect } = useStore((getStore) => ({
-    ignoreMissingEffect: getAllPreferences(getStore).renderer.ignoreMissingEffect,
-  }))
-
-  const handleChange = useEventCallback((ignore: boolean) => {
-    executeOperation(PreferenceOps.setRendererIgnoreMissingEffectPreference, { ignore })
-  })
+  const { ignoreMissingEffect } = useSnapshot(preferenceState).renderer
 
   return (
     <>
       <Dialog.Title className="mb-4">{t('preference.rendererGeneral.title')}</Dialog.Title>
       <label className="flex items-center gap-2">
-        <Checkbox checked={ignoreMissingEffect} onCheckedChange={handleChange} />
+        <Checkbox
+          checked={ignoreMissingEffect}
+          onCheckedChange={(checked) => setRendererIgnoreMissingEffectPreference(checked)}
+        />
         {t('preference.rendererGeneral.ignoreMissingEffect')}
       </label>
       <small className="mt-2 block text-sm text-muted-foreground/70">

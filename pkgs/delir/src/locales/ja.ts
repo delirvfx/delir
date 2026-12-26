@@ -185,6 +185,8 @@ export const ja = {
       accelerate: '徐々に加速',
       decelerate: '徐々に減速',
       overshoot: '行き過ぎる',
+      bounce: '跳ねる',
+      hold: '停止',
       custom: 'カスタム',
       applyToAll: '全区間に適用',
       needsKeyframes: 'キーフレームを2つ以上打つと動きを選べます',

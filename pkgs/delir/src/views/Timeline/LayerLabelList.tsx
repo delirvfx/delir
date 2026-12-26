@@ -1,49 +1,47 @@
-import type * as Delir from '@delirvfx/core'
+import type { CompositionId, LayerId } from '@delirvfx/core2'
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react'
 import { isSortable } from '@dnd-kit/react/sortable'
 import type { ReactNode } from 'react'
+import { delir } from '@/domain/delir'
+import { getPositionAt } from '@/domain/Project/operations'
+import { useChildIds } from '@/hooks/useChildIds'
 import { useEventCallback } from '@/utils/hooks'
 import { LayerLabel } from './LayerLabel'
 
 export const LayerLabelList = ({
-  layers,
+  compositionId,
   openableLayerId,
   opened,
   renderBelowLayer,
   onToggle,
-  onLayerSort,
-  onLayerSelect,
-  onLayerRemove,
 }: {
-  layers: readonly Delir.Entity.Layer[]
+  compositionId: CompositionId
   /** Layer that has parameters to show */
-  openableLayerId: string | null
+  openableLayerId: LayerId | null
   opened: boolean
-  renderBelowLayer: (layer: Delir.Entity.Layer) => ReactNode
+  renderBelowLayer: (layerId: LayerId) => ReactNode
   onToggle: () => void
-  onLayerSort: (layerId: string, newIndex: number) => void
-  onLayerSelect: (layerId: string) => void
-  onLayerRemove: (layerId: string) => void
 }) => {
+  const layerIds = useChildIds('layers', compositionId)
+
   const handleDragEnd = useEventCallback(({ canceled, operation: { source } }: DragEndEvent) => {
     if (canceled || !isSortable(source) || source.initialIndex === source.index) return
-    onLayerSort(String(source.id), source.index)
+    const layerId = String(source.id)
+    delir.commands.layers.move(layerId, getPositionAt(layerIds, layerId, source.index))
   })
 
   return (
     <DragDropProvider onDragEnd={handleDragEnd}>
       <ul>
-        {layers.map((layer, idx) => (
+        {layerIds.map((layerId, idx) => (
           <LayerLabel
-            key={layer.id}
-            layer={layer}
+            key={layerId}
+            layerId={layerId}
             layerIndex={idx}
-            opened={layer.id === openableLayerId ? opened : null}
+            opened={layerId === openableLayerId ? opened : null}
             onToggle={onToggle}
-            onSelect={onLayerSelect}
-            onRemove={onLayerRemove}
           >
-            {renderBelowLayer(layer)}
+            {renderBelowLayer(layerId)}
           </LayerLabel>
         ))}
       </ul>

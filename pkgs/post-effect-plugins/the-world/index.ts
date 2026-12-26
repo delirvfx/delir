@@ -1,57 +1,39 @@
 import {
-  type EffectPreRenderContext,
-  type EffectRenderContext,
+  type FullscreenPass,
+  GPUEffectBase,
+  type GPUEffectContext,
+  type GPUEffectHost,
   type ParamType,
-  PostEffectBase,
   Type,
-} from '@delirvfx/core'
-
+} from '@delirvfx/core2/plugin'
 import clamp from 'lodash/clamp'
+import { compileOpacityPass } from '../compileOpacityPass'
 
 interface Params {
   opacity: ParamType.Float
 }
 
-export default class TheWorldPostEffect extends PostEffectBase {
-  /**
-   * Provide usable parameters
-   */
+/** Stops the time at the beginning of the clip */
+export default class TheWorld extends GPUEffectBase<Params> {
   public static provideParameters() {
     return Type.float('opacity', { label: 'Opacity', defaultValue: () => 100, animatable: true })
   }
 
-  private canvas: HTMLCanvasElement
-  private bufCtx: CanvasRenderingContext2D
+  private pass: FullscreenPass
 
-  /**
-   * Called when before rendering start.
-   *
-   * If you want initializing before rendering (likes load audio, image, etc...)
-   * Do it in this method.
-   */
-  public async initialize(context: EffectPreRenderContext<Params>) {
-    const canvas = document.createElement('canvas')
-    canvas.width = context.width
-    canvas.height = context.height
-
-    this.canvas = canvas
-    this.bufCtx = canvas.getContext('2d')!
+  public requiredFrames() {
+    return [0]
   }
 
-  /**
-   * Render frame into destination canvas.
-   * @param context
-   */
-  public async render(context: EffectRenderContext<Params>) {
-    const param = context.parameters
+  public initialize(host: GPUEffectHost) {
+    this.pass = compileOpacityPass(host)
+  }
 
-    if (context.frameOnClip === 0) {
-      this.bufCtx.drawImage(context.srcCanvas!, 0, 0)
-    }
-
-    const destCtx = context.destCanvas.getContext('2d')!
-    destCtx.globalAlpha = clamp(param.opacity, 0, 100) / 100
-    destCtx.clearRect(0, 0, context.width, context.height)
-    destCtx.drawImage(this.canvas, 0, 0)
+  public render(context: GPUEffectContext<Params>) {
+    this.pass.draw(context, {
+      input: context.frames.get(0)!,
+      output: context.target,
+      uniforms: { opacity: clamp(context.parameters.opacity, 0, 100) / 100 },
+    })
   }
 }

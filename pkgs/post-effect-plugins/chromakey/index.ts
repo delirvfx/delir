@@ -1,67 +1,53 @@
 import {
-  type EffectPreRenderContext,
-  type EffectRenderContext,
+  type FullscreenPass,
+  GPUEffectBase,
+  type GPUEffectContext,
+  type GPUEffectHost,
   type ParamType,
-  PostEffectBase,
   Type,
   Values,
-} from '@delirvfx/core'
-import FRAGMENT_SHADER from './fragment.frag?raw'
-
-// prettier-ignore
-const clamp = (num: number, min: number, max: number) =>
-    num > max ? max :
-    num < min ? min :
-    num
+} from '@delirvfx/core2/plugin'
+import clamp from 'lodash/clamp'
 
 interface Params {
   threshold: ParamType.Float
   keyColor: ParamType.ColorRGB
 }
 
-export default class Chromakey extends PostEffectBase {
-  /**
-   * Provide usable parameters
-   */
+const SHADER = /* wgsl */ `
+struct Uniforms { keyColor: vec3f, threshold: f32 }
+@group(1) @binding(0) var<uniform> uniforms: Uniforms;
+
+@fragment fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
+  let color = textureSample(delirInput, delirNearestSampler, input.texCoord);
+  let straight = select(color.rgb / color.a, vec3f(0), color.a == 0);
+  return select(color, vec4f(0), distance(uniforms.keyColor, straight) < uniforms.threshold);
+}`
+
+/** Makes the parts similar to a color transparent */
+export default class Chromakey extends GPUEffectBase<Params> {
   public static provideParameters() {
-    // prettier-ignore
-    return Type
-            .float('threshold', { label: 'Threshold', defaultValue: () => 1, animatable: true })
-            .colorRgb('keyColor', { label: 'Key color', defaultValue: () => new Values.ColorRGB(0, 0, 0), animatable: true })
-  }
-
-  private program: WebGLProgram
-
-  /**
-   * Called when before rendering start.
-   *
-   * If you want initializing before rendering (likes load audio, image, etc...)
-   * Do it in this method.
-   */
-  public async initialize(req: EffectPreRenderContext<Params>) {
-    this.program = req.gl.getProgram(FRAGMENT_SHADER)
-  }
-
-  /**
-   * Render frame into destination canvas.
-   * @param req
-   */
-  public async render(req: EffectRenderContext<Params>) {
-    const {
-      gl,
-      srcCanvas,
-      destCanvas,
-      parameters: { threshold, keyColor },
-    } = req
-
-    gl.applyProgram(
-      this.program,
-      {
-        threshold: gl.uni1f(clamp(threshold, 0, 100) / 100),
-        keyColor: gl.uni3f(keyColor.r / 255, keyColor.g / 255, keyColor.b / 255),
-      },
-      srcCanvas,
-      destCanvas,
+    return Type.float('threshold', { label: 'Threshold', defaultValue: () => 1, animatable: true }).colorRgb(
+      'keyColor',
+      { label: 'Key color', defaultValue: () => new Values.ColorRGB(0, 0, 0), animatable: true },
     )
+  }
+
+  private pass: FullscreenPass
+
+  public initialize(host: GPUEffectHost) {
+    this.pass = host.compileFullscreenPass({ label: 'Chroma key', wgsl: SHADER })
+  }
+
+  public render(context: GPUEffectContext<Params>) {
+    const { threshold, keyColor } = context.parameters
+    this.pass.draw(context, {
+      input: context.source,
+      output: context.target,
+      uniforms: {
+        keyColor: [keyColor.r / 255, keyColor.g / 255, keyColor.b / 255],
+        threshold: clamp(threshold, 0, 100) / 100,
+      },
+    })
   }
 }

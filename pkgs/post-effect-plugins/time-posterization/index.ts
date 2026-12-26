@@ -1,20 +1,28 @@
 import {
-  type EffectPreRenderContext,
-  type EffectRenderContext,
+  type FullscreenPass,
+  GPUEffectBase,
+  type GPUEffectContext,
+  type GPUEffectHost,
   type ParamType,
-  PostEffectBase,
+  type RequiredFramesInput,
   Type,
-} from '@delirvfx/core'
+} from '@delirvfx/core2/plugin'
+import clamp from 'lodash/clamp'
+import { compileOpacityPass } from '../compileOpacityPass'
 
 interface Params {
   framerate: ParamType.Number
   opacity: ParamType.Float
 }
 
-export default class TimePosterizationEffect extends PostEffectBase {
-  /**
-   * Provide usable parameters
-   */
+const getHeldFrame = ({ frameOnClip, framerate, parameters }: RequiredFramesInput<Params>) => {
+  const interval = framerate / clamp(parameters.framerate, 1, framerate)
+  // The epsilon keeps a boundary in its own interval even if the division isn't exact
+  return Math.ceil(Math.floor(frameOnClip / interval + 1e-6) * interval - 1e-6)
+}
+
+/** Lowers the framerate of the picture */
+export default class TimePosterization extends GPUEffectBase<Params> {
   public static provideParameters() {
     // prettier-ignore
     return Type
@@ -22,36 +30,21 @@ export default class TimePosterizationEffect extends PostEffectBase {
       .float('opacity', { label: 'Opacity', defaultValue: () => 100, animatable: true })
   }
 
-  private bufCanvas: HTMLCanvasElement
-  private bufCtx: CanvasRenderingContext2D
-  private previusFrame: number = 0
+  private pass: FullscreenPass
 
-  public async initialize(context: EffectPreRenderContext<Params>) {
-    const canvas = document.createElement('canvas')
-    canvas.width = context.width
-    canvas.height = context.height
-
-    this.bufCanvas = canvas
-    this.bufCanvas.width = context.width
-    this.bufCanvas.height = context.height
-    this.bufCtx = canvas.getContext('2d')!
-    this.previusFrame = 0
+  public requiredFrames(input: RequiredFramesInput<Params>) {
+    return [getHeldFrame(input)]
   }
 
-  public async render(context: EffectRenderContext<Params>) {
-    const param = context.parameters
-    const sampleIntervalFrame = context.framerate / param.framerate
+  public initialize(host: GPUEffectHost) {
+    this.pass = compileOpacityPass(host)
+  }
 
-    if (context.frameOnClip === 0) {
-      this.bufCtx.drawImage(context.srcCanvas, 0, 0)
-    }
-
-    if (context.frameOnClip - this.previusFrame > sampleIntervalFrame) {
-      this.bufCtx.drawImage(context.srcCanvas, 0, 0)
-      this.previusFrame = context.frameOnClip
-    }
-
-    const destCtx = context.destCanvas.getContext('2d')!
-    destCtx.drawImage(this.bufCanvas, 0, 0)
+  public render(context: GPUEffectContext<Params>) {
+    this.pass.draw(context, {
+      input: context.frames.get(getHeldFrame(context))!,
+      output: context.target,
+      uniforms: { opacity: clamp(context.parameters.opacity, 0, 100) / 100 },
+    })
   }
 }

@@ -99,6 +99,7 @@ export const en = {
     appMenu: {
       home: 'Show home',
       about: 'About Delir',
+      documents: 'Documents (Japanese)',
       preference: 'Preference',
       openPluginDir: 'Open plugins directory',
       quit: 'Quit Delir',

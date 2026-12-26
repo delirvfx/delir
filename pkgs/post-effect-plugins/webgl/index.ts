@@ -26,14 +26,14 @@ void main(void) {
 `
 
 const TEMPLATE_JS = `// Here is able to use Expression API
-// SEE: http://delir.studio/docs/usage/expression.html
+// SEE: https://delir.hanak.la/docs/usage/expression
 //
 // And expect to return key-value pair of uniforms.
-// SEE: http://delir.studio/docs/plugin/posteffect/webgl.html
+// SEE: https://delir.hanak.la/docs/plugin/canvas
 
 // It returns as uniform key-value pair.
 ;({
-  // someUniform: gl.uni1v(255),
+  // someUniform: gl.uni1f(255),
 })
 `
 

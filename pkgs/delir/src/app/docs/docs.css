@@ -1,0 +1,77 @@
+@reference '../../assets/styles/app.css';
+
+/* Elements in documents, which are converted from Markdown */
+.document {
+  @apply text-sm/7;
+
+  & h1 {
+    @apply mb-6 text-2xl font-bold;
+  }
+
+  & h2 {
+    @apply mt-12 mb-4 border-b border-border pb-2 text-xl font-bold;
+  }
+
+  & h3 {
+    @apply mt-8 mb-3 text-base font-bold;
+  }
+
+  & p,
+  & ul,
+  & ol,
+  & table,
+  & pre,
+  & blockquote {
+    @apply mb-4;
+  }
+
+  & ul {
+    @apply list-disc pl-6;
+  }
+
+  & ol {
+    @apply list-decimal pl-6;
+  }
+
+  & li > ul {
+    @apply mb-0;
+  }
+
+  & a {
+    @apply text-link hover:underline;
+  }
+
+  & code {
+    @apply rounded bg-background-dark px-1 py-0.5 font-mono text-[0.9em];
+  }
+
+  & pre {
+    @apply overflow-x-auto rounded-md border border-border bg-background-dark p-4 text-xs/6;
+  }
+
+  & pre code {
+    @apply bg-transparent p-0 text-[1em];
+  }
+
+  & table {
+    @apply block overflow-x-auto;
+  }
+
+  & th,
+  & td {
+    @apply border border-border px-3 py-1.5 text-left;
+  }
+
+  & th {
+    @apply bg-background-dark font-semibold;
+  }
+
+  & blockquote {
+    @apply border-l-2 border-border-active pl-4 text-muted-foreground/80;
+  }
+
+  & img,
+  & video {
+    @apply my-6 max-w-full rounded-md border border-border;
+  }
+}

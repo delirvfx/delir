@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Bug,
   Clapperboard,
   ClipboardPaste,
@@ -50,6 +51,8 @@ import {
   uiActionUndo,
 } from '@/utils/UIActions'
 import { useProjectOpener } from '../AppView/useProjectOpener'
+
+const DOCUMENTS_URL = 'https://delir.hanak.la/docs'
 
 interface MenuItem {
   label: string
@@ -155,7 +158,10 @@ export const AppMenu = () => {
         label: 'Delir',
         groups: [
           [{ label: t('menu.appMenu.home'), icon: House, click: () => EditorOps.changeHomeOpenState(true) }],
-          [{ label: t('menu.appMenu.about'), icon: Info, click: handleOpenAbout }],
+          [
+            { label: t('menu.appMenu.about'), icon: Info, click: handleOpenAbout },
+            { label: t('menu.appMenu.documents'), icon: BookOpen, click: () => window.open(DOCUMENTS_URL) },
+          ],
           [
             {
               label: t('menu.appMenu.preference'),

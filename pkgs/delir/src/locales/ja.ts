@@ -99,6 +99,7 @@ export const ja = {
     appMenu: {
       home: 'ホームを表示',
       about: 'Delirについて',
+      documents: 'ドキュメント',
       preference: '環境設定',
       openPluginDir: 'プラグインディレクトリを開く',
       quit: 'Delirを終了',

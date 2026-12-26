@@ -1,9 +1,8 @@
-//! Pictures that other processes can draw on the GPU without copying them.
-
 use std::ffi::{c_int, c_void};
 use std::ptr::{null, null_mut};
 
-use crate::picture::{ChannelOrder, Padded, THREADS, reorder};
+use super::SurfaceReference;
+use crate::picture::Padded;
 
 type CFRef = *const c_void;
 
@@ -34,14 +33,14 @@ unsafe extern "C" {
 
 const CF_NUMBER_INT: isize = 9;
 
-/// A BGRA picture, whose pixels are premultiplied
+/// An `IOSurface`
 pub struct Surface {
     surface: CFRef,
     size: [u32; 2],
 }
 
 impl Surface {
-    pub fn new(size: [u32; 2]) -> Result<Surface, String> {
+    pub fn new(size: [u32; 2], _app_pid: u32) -> Result<Surface, String> {
         let number = |value: u32| unsafe { CFNumberCreate(null(), CF_NUMBER_INT, (&raw const value).cast()) };
         let numbers = [size[0], size[1], 4, u32::from_be_bytes(*b"BGRA")].map(number);
         // SAFETY: the dictionary retains its values, so the numbers can be released after it is created
@@ -71,35 +70,20 @@ impl Surface {
         self.size
     }
 
-    pub fn id(&self) -> u32 {
+    pub fn reference(&self) -> SurfaceReference {
         // SAFETY: the surface is alive as long as `self`
-        unsafe { IOSurfaceGetID(self.surface) }
+        SurfaceReference::IoSurface { id: unsafe { IOSurfaceGetID(self.surface) } }
     }
 
-    /// Draw a picture of the same size without what surrounds it.
     pub fn draw(&mut self, picture: &Padded) -> Result<(), String> {
-        let width = self.size[0] as usize;
-        assert_eq!(picture.size, self.size);
         // SAFETY: the memory has `row_bytes` for each row, and nothing else writes while it is locked
         unsafe {
             if IOSurfaceLock(self.surface, 0, null_mut()) != 0 {
                 return Err("Failed to lock the surface".into());
             }
             let row_bytes = IOSurfaceGetBytesPerRow(self.surface);
-            let height = self.size[1] as usize;
-            let bytes = std::slice::from_raw_parts_mut(IOSurfaceGetBaseAddress(self.surface).cast::<u8>(), row_bytes * height);
-            let rows = height.div_ceil(THREADS);
-            std::thread::scope(|scope| {
-                for (index, to) in bytes.chunks_mut(rows * row_bytes).enumerate() {
-                    scope.spawn(move || {
-                        for (y, to) in to.chunks_exact_mut(row_bytes).enumerate() {
-                            for (from, to) in picture.row(index * rows + y).iter().zip(to[..width * 4].as_chunks_mut::<4>().0) {
-                                *to = reorder(from.map(|value| (value * 255.0 + 0.5) as u8), ChannelOrder::Bgra);
-                            }
-                        }
-                    });
-                }
-            });
+            let memory = IOSurfaceGetBaseAddress(self.surface).cast::<u8>();
+            picture.write_bgra(std::slice::from_raw_parts_mut(memory, row_bytes * self.size[1] as usize), row_bytes);
             IOSurfaceUnlock(self.surface, 0, null_mut());
         }
         Ok(())
@@ -116,21 +100,20 @@ impl Drop for Surface {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::picture::ChannelOrder;
 
     #[test]
-    fn draws_without_the_padding() {
-        // More rows than threads, and not divisible by them
-        let size = [5u32, 13u32];
-        let bytes: Vec<u8> = (0..size[0] * size[1] * 4).map(|i| (i * 37) as u8).collect();
-        let picture = Padded::from_bytes(&bytes, size, 3, ChannelOrder::Bgra).unwrap();
-        let mut surface = Surface::new(size).unwrap();
-        surface.draw(&picture).unwrap();
+    fn draws_into_the_surface() {
+        let size = [5, 3];
+        let bytes: Vec<u8> = (0..5 * 3 * 4).collect();
+        let mut surface = Surface::new(size, std::process::id()).unwrap();
+        surface.draw(&Padded::from_bytes(&bytes, size, 2, ChannelOrder::Bgra).unwrap()).unwrap();
         // SAFETY: nothing draws into the surface meanwhile
         unsafe {
             let row_bytes = IOSurfaceGetBytesPerRow(surface.surface);
-            let base = IOSurfaceGetBaseAddress(surface.surface).cast::<u8>();
+            let memory = IOSurfaceGetBaseAddress(surface.surface).cast::<u8>();
             for (y, row) in bytes.chunks_exact(5 * 4).enumerate() {
-                assert_eq!(std::slice::from_raw_parts(base.add(y * row_bytes), 5 * 4), row);
+                assert_eq!(std::slice::from_raw_parts(memory.add(y * row_bytes), 5 * 4), row);
             }
         }
     }

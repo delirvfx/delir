@@ -19,7 +19,7 @@ use openfx_host::loader::{default_search_paths, load_path};
 use openfx_host::plugin::{EffectPlugin, PluginFrame, PluginHost, PluginImage, PluginManifest, PluginParams, plugin};
 use picture::{ChannelOrder, Padded};
 use serde::{Deserialize, Serialize};
-use surface::Surface;
+use surface::{Surface, SurfaceReference};
 
 const REPLY_PREFIX: &str = "@openfx-host ";
 
@@ -33,6 +33,9 @@ enum Request {
         /// Directory to remember plugins that crashed while they were loaded
         #[serde(rename = "stateDir")]
         state_dir: PathBuf,
+        /// Process that shows the surfaces
+        #[serde(rename = "appPid")]
+        app_pid: u32,
     },
     Render(RenderRequest),
 }
@@ -54,29 +57,22 @@ struct RenderRequest {
     /// Values of all parameters in the declared order
     values: Vec<f64>,
     texts: Vec<String>,
-    /// Which of the surfaces to draw into. The app keeps reading the one of a reply until it is done with it.
+    /// Index of the surface to draw into. The app keeps reading the one of a reply until it is done with it.
     surface: u32,
 }
 
 #[derive(Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 enum Reply {
-    Loaded {
-        effects: Vec<PluginManifest>,
-        errors: Vec<String>,
-    },
-    Rendered {
-        #[serde(rename = "surfaceId")]
-        surface_id: u32,
-    },
-    Error {
-        message: String,
-    },
+    Loaded { effects: Vec<PluginManifest>, errors: Vec<String> },
+    Rendered { surface: SurfaceReference },
+    Error { message: String },
 }
 
 struct Host {
     frames: File,
     surfaces: HashMap<u32, Surface>,
+    app_pid: u32,
 }
 
 fn main() -> std::io::Result<()> {
@@ -95,9 +91,9 @@ fn main() -> std::io::Result<()> {
 
 fn handle(request: Request, host: &mut Option<Host>) -> Result<Reply, String> {
     match request {
-        Request::Load { frames, state_dir } => {
+        Request::Load { frames, state_dir, app_pid } => {
             let frames = File::open(frames).map_err(|e| e.to_string())?;
-            *host = Some(Host { frames, surfaces: HashMap::new() });
+            *host = Some(Host { frames, surfaces: HashMap::new(), app_pid });
             set_state_dir(state_dir);
             let (effects, errors) = load_effects();
             Ok(Reply::Loaded { effects, errors })
@@ -105,7 +101,7 @@ fn handle(request: Request, host: &mut Option<Host>) -> Result<Reply, String> {
         Request::Render(request) => {
             let host = host.as_mut().ok_or("Plugins are not loaded")?;
             let effect = plugin(&request.effect).ok_or_else(|| format!("Missing OpenFX plugin {}", request.effect))?;
-            Ok(Reply::Rendered { surface_id: render(&request, effect, host)? })
+            Ok(Reply::Rendered { surface: render(&request, effect, host)? })
         }
     }
 }
@@ -120,8 +116,8 @@ fn load_effects() -> (Vec<PluginManifest>, Vec<String>) {
     (effects, errors)
 }
 
-/// Draw the result into a surface, and return its ID.
-fn render(request: &RenderRequest, effect: Arc<dyn EffectPlugin>, host: &mut Host) -> Result<u32, String> {
+/// Draw the result into a surface.
+fn render(request: &RenderRequest, effect: Arc<dyn EffectPlugin>, host: &mut Host) -> Result<SurfaceReference, String> {
     let RenderRequest { width, height, time, .. } = *request;
     let params = PluginParams { manifest: effect.manifest(), flat: &request.values, texts: &request.texts };
     if params.flat.len() != params.manifest.flat_len() {
@@ -146,11 +142,11 @@ fn render(request: &RenderRequest, effect: Arc<dyn EffectPlugin>, host: &mut Hos
     effect.render_v2(&mut frame, &params, time, &Services(request))?;
 
     if host.surfaces.get(&request.surface).is_none_or(|surface| surface.size() != [width, height]) {
-        host.surfaces.insert(request.surface, Surface::new([width, height])?);
+        host.surfaces.insert(request.surface, Surface::new([width, height], host.app_pid)?);
     }
     let surface = host.surfaces.get_mut(&request.surface).ok_or("The surface is missing")?;
     surface.draw(&picture)?;
-    Ok(surface.id())
+    Ok(surface.reference())
 }
 
 /// Answers what plugins ask while they render.

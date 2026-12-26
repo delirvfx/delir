@@ -3,7 +3,7 @@
 use serde::Deserialize;
 
 /// Number of threads that convert a picture. More are not faster, because the memory gets busy.
-pub const THREADS: usize = 6;
+const THREADS: usize = 6;
 
 /// Pictures are never larger than this, so that a broken request doesn't use up the memory.
 const MAX_PIXELS: usize = 1 << 28;
@@ -16,7 +16,7 @@ pub enum ChannelOrder {
 }
 
 /// Convert between RGBA and the given order, which is the same in both directions.
-pub fn reorder([a, b, c, d]: [u8; 4], order: ChannelOrder) -> [u8; 4] {
+fn reorder([a, b, c, d]: [u8; 4], order: ChannelOrder) -> [u8; 4] {
     match order {
         ChannelOrder::Rgba => [a, b, c, d],
         ChannelOrder::Bgra => [c, b, a, d],
@@ -60,8 +60,26 @@ impl Padded {
         Ok(Padded { size, padding: padding as u32, pixels })
     }
 
+    /// Write as BGRA with 8 bits for each channel, without the padding. Rows begin at every `row_bytes`.
+    pub fn write_bgra(&self, bytes: &mut [u8], row_bytes: usize) {
+        let width = self.size[0] as usize;
+        let rows = (self.size[1] as usize).div_ceil(THREADS);
+        std::thread::scope(|scope| {
+            for (index, to) in bytes.chunks_mut(rows * row_bytes).enumerate() {
+                scope.spawn(move || {
+                    // The last row can be shorter than the others
+                    for (y, to) in to.chunks_mut(row_bytes).enumerate() {
+                        for (from, to) in self.row(index * rows + y).iter().zip(to[..width * 4].as_chunks_mut::<4>().0) {
+                            *to = reorder(from.map(|value| (value * 255.0 + 0.5) as u8), ChannelOrder::Bgra);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
     /// Pixels of a row without the padding
-    pub fn row(&self, y: usize) -> &[[f32; 4]] {
+    fn row(&self, y: usize) -> &[[f32; 4]] {
         let (width, padding) = (self.size[0] as usize, self.padding as usize);
         let start = (y + padding) * (width + padding * 2) + padding;
         &self.pixels[start..start + width]
@@ -79,6 +97,18 @@ mod tests {
         assert_eq!(picture.pixels.len(), 10 * 11);
         assert_eq!(picture.pixels.iter().filter(|pixel| **pixel == [0.0; 4]).count(), 10 * 11 - 6);
         assert_eq!(picture.row(1)[0], [10, 9, 8, 11].map(|value: u8| f32::from(value) / 255.0));
+    }
+
+    #[test]
+    fn writes_without_the_padding() {
+        // More rows than threads, and not divisible by them
+        let bytes: Vec<u8> = (0..5 * 13 * 4).map(|i: u32| (i * 37) as u8).collect();
+        let picture = Padded::from_bytes(&bytes, [5, 13], 3, ChannelOrder::Bgra).unwrap();
+        // Rows have gaps in between, but not after the last one
+        let mut written = vec![0; 32 * 12 + 20];
+        picture.write_bgra(&mut written, 32);
+        let rows: Vec<u8> = written.chunks(32).flat_map(|row| &row[..20]).copied().collect();
+        assert_eq!(rows, bytes);
     }
 
     #[test]

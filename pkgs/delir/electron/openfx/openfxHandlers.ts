@@ -1,25 +1,25 @@
 import { existsSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import type { ExternalEffectRequest } from '@delirvfx/core2/plugin'
 import { app, ipcMain, type MessageEvent, sharedTexture, type WebContents } from 'electron'
 import type { OpenFxPlugins } from '../NativeApi'
 import { createParamValues, createPluginSource, createProcessorId, type OpenFxManifest } from './manifest'
 import { OpenFxHost } from './OpenFxHost'
+import { createSurfaceOpener } from './surface'
 import { SurfacePool } from './SurfacePool'
 
 /** Executables can't be started inside of the archive of the app */
 const binaryDir = import.meta.dirname.replace('app.asar', 'app.asar.unpacked')
 
 export const registerOpenFxHandlers = () => {
-  const executablePath = join(binaryDir, 'openfx-host')
+  const executablePath = join(binaryDir, process.platform === 'win32' ? 'openfx-host.exe' : 'openfx-host')
   if (!existsSync(executablePath)) {
     ipcMain.handle('openfx:loadPlugins', (): OpenFxPlugins => ({ plugins: [], errors: [] }))
     return
   }
 
   const host = new OpenFxHost(executablePath, join(app.getPath('userData'), 'openfx'))
-  const surfaces = new SurfacePool(createRequire(import.meta.url)(join(binaryDir, 'openfx-surface.node')))
+  const surfaces = new SurfacePool(createSurfaceOpener(join(binaryDir, 'openfx-surface.node')))
   const manifests = new Map<string, OpenFxManifest>()
   const instances = new Map<string, number>()
 
@@ -56,7 +56,7 @@ export const registerOpenFxHandlers = () => {
     const slot = await surfaces.borrow()
     let texture: Electron.SharedTextureImported
     try {
-      const surfaceId = await host.render(
+      const { surface, pid } = await host.render(
         { ...request, ...createParamValues(manifest, params), effect: manifest.id, instance, surface: slot.index },
         pixels,
       )
@@ -65,7 +65,7 @@ export const registerOpenFxHandlers = () => {
         textureInfo: {
           codedSize: { width, height },
           pixelFormat: 'bgra',
-          handle: { ioSurface: surfaces.getHandle(slot, surfaceId) },
+          handle: surfaces.getHandle(slot, surface, pid),
         },
         allReferencesReleased: () => surfaces.giveBack(slot),
       })

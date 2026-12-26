@@ -1,5 +1,7 @@
 fn main() {
     // The functions of Node-API are provided by Electron, which loads this
-    println!("cargo:rustc-link-arg-cdylib=-undefined");
-    println!("cargo:rustc-link-arg-cdylib=dynamic_lookup");
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        println!("cargo:rustc-link-arg-cdylib=-undefined");
+        println!("cargo:rustc-link-arg-cdylib=dynamic_lookup");
+    }
 }

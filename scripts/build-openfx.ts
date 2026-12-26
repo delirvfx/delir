@@ -3,12 +3,19 @@ import { copyFile, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
+/** Names of the executable and the library that cargo builds. Windows needs no addon to open surfaces. */
+const ARTIFACTS: Partial<Record<NodeJS.Platform, { executable: string; addon: string | null }>> = {
+  darwin: { executable: 'openfx-host', addon: 'libsurface_addon.dylib' },
+  linux: { executable: 'openfx-host', addon: 'libsurface_addon.so' },
+  win32: { executable: 'openfx-host.exe', addon: null },
+}
+
 const crateDir = join(import.meta.dirname, '../pkgs/openfx-host')
 
 /** Build what runs OpenFX plugins. The app works also without it, so Rust is needed only for the plugins. */
 export const buildOpenFxHost = async (outdir: string) => {
-  // Pictures are returned as surfaces that exist only on macOS
-  if (process.platform !== 'darwin') return
+  const artifacts = ARTIFACTS[process.platform]
+  if (!artifacts) return
 
   const targetDir = join(crateDir, 'target')
   try {
@@ -30,7 +37,7 @@ export const buildOpenFxHost = async (outdir: string) => {
   await Promise.all([
     // The licenses require their texts to be distributed with the executable
     writeFile(join(outdir, 'openfx-host.LICENSES.txt'), licenses.join('\n---\n\n')),
-    copyFile(join(targetDir, 'release/openfx-host'), join(outdir, 'openfx-host')),
-    copyFile(join(targetDir, 'release/libsurface_addon.dylib'), join(outdir, 'openfx-surface.node')),
+    copyFile(join(targetDir, 'release', artifacts.executable), join(outdir, artifacts.executable)),
+    artifacts.addon && copyFile(join(targetDir, 'release', artifacts.addon), join(outdir, 'openfx-surface.node')),
   ])
 }

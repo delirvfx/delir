@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { OpenFxManifest } from './manifest'
+import type { SurfaceReference } from './surface'
 
 export interface OpenFxRenderRequest {
   effect: string
@@ -16,12 +17,19 @@ export interface OpenFxRenderRequest {
   channelOrder: 'rgba' | 'bgra'
   values: number[]
   texts: string[]
+  /** Index of the surface to draw into */
   surface: number
+}
+
+export interface OpenFxPicture {
+  surface: SurfaceReference
+  /** Process that has the surface */
+  pid: number
 }
 
 type Reply =
   | { type: 'loaded'; effects: OpenFxManifest[]; errors: string[] }
-  | { type: 'rendered'; surfaceId: number }
+  | { type: 'rendered'; surface: SurfaceReference }
   | { type: 'error'; message: string }
 
 interface RunningHost {
@@ -54,8 +62,8 @@ export class OpenFxHost {
     return { effects, errors }
   }
 
-  /** Apply an effect to the pixels, and resolve to the ID of the surface with the result */
-  public render(request: OpenFxRenderRequest, pixels: Uint8Array): Promise<number> {
+  /** Apply an effect to the pixels, and resolve to where the result is */
+  public render(request: OpenFxRenderRequest, pixels: Uint8Array): Promise<OpenFxPicture> {
     const rendering = this.lastRequest.then(async () => {
       const crashes = this.crashes.get(request.effect) ?? 0
       if (crashes >= MAX_CRASHES) throw new Error('The OpenFX plugin was stopped, because it crashed repeatedly')
@@ -67,7 +75,7 @@ export class OpenFxHost {
         throw e
       })
       if (reply.type !== 'rendered') throw new Error(reply.type === 'error' ? reply.message : 'Unexpected reply')
-      return reply.surfaceId
+      return { surface: reply.surface, pid: host.process.pid! }
     })
     this.lastRequest = rendering.catch(() => {})
     return rendering
@@ -91,7 +99,8 @@ export class OpenFxHost {
     child.on('error', (e) => this.waiting?.reject(e))
     child.on('exit', (code, signal) => {
       this.running = null
-      void frames.close()
+      // Windows can't remove the file while it is open
+      void frames.close().then(() => rm(framesDir, { recursive: true, force: true }))
       this.waiting?.reject(new Error(`The OpenFX plugin crashed (${signal ?? code})`))
     })
     // Writing fails when the process exited, which is reported by the event above
@@ -103,12 +112,17 @@ export class OpenFxHost {
     })
 
     try {
-      const reply = await this.request(child, { type: 'load', frames: framesPath, stateDir: this.stateDir })
+      const reply = await this.request(child, {
+        type: 'load',
+        frames: framesPath,
+        stateDir: this.stateDir,
+        appPid: process.pid,
+      })
       if (reply.type !== 'loaded') throw new Error(reply.type === 'error' ? reply.message : 'Unexpected reply')
       return { process: child, frames, effects: reply.effects, errors: reply.errors }
     } finally {
       // Both sides have opened the file, so nothing remains even if either of them crashes
-      await rm(framesDir, { recursive: true })
+      if (process.platform !== 'win32') await rm(framesDir, { recursive: true, force: true })
     }
   }
 

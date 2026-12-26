@@ -5,6 +5,7 @@ import { app, BrowserWindow, protocol, shell } from 'electron'
 import { APP_URL, handleAppProtocol } from './appProtocol'
 import { handleAssetProtocol } from './assetProtocol'
 import { registerIpcHandlers } from './ipcHandlers'
+import { registerOpenFxHandlers } from './openfx/openfxHandlers'
 
 const { values: args } = parseArgs({
   args: process.argv.slice(1),
@@ -47,6 +48,7 @@ app.whenReady().then(async () => {
   handleAppProtocol(join(import.meta.dirname, '../out'))
   handleAssetProtocol()
   registerIpcHandlers()
+  registerOpenFxHandlers()
 
   const window = new BrowserWindow({
     width: 1280,

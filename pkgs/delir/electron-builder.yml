@@ -7,6 +7,8 @@ directories:
 files:
   - dist-electron/**
   - out/**
+asarUnpack:
+  - dist-electron/openfx-*
 mac:
   target: dir
   category: public.app-category.video

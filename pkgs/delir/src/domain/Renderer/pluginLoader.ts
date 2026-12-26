@@ -3,6 +3,7 @@ import type { PluginPackageJson } from '@delirvfx/core2/plugin'
 import { join } from 'pathe'
 import { delir } from '@/domain/delir'
 import { fileSystem } from '@/infra/fileSystem'
+import { loadOpenFxPlugins as fetchOpenFxPlugins } from '@/infra/openfx'
 
 export interface PluginLoadFailure {
   package: string
@@ -28,6 +29,16 @@ export const loadBuiltinPlugins = async (): Promise<PluginLoadResult> => {
     names.map((name) => `/plugins/${name}`),
     fetchText,
   )
+}
+
+/** Load the OpenFX plugins installed in the system */
+export const loadOpenFxPlugins = async (): Promise<PluginLoadResult> => {
+  const { plugins, errors } = await fetchOpenFxPlugins().catch((e) => ({ plugins: [], errors: [e.message as string] }))
+  for (const plugin of plugins) delir.registerPlugin(plugin)
+  return {
+    loaded: plugins.map(({ packageJson }) => packageJson.name),
+    failed: errors.map((error) => ({ package: 'OpenFX', reason: [error] })),
+  }
 }
 
 /** Load plugins, or replace the ones that are already loaded */

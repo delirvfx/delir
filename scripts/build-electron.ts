@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { build } from 'esbuild'
+import { buildOpenFxHost } from './build-openfx.ts'
 
 const packageDir = join(import.meta.dirname, '../pkgs/delir')
 const outdir = join(packageDir, 'dist-electron')
@@ -26,3 +27,4 @@ await Promise.all([
     external: ['electron'],
   }),
 ])
+await buildOpenFxHost(outdir)

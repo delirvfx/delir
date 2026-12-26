@@ -1,4 +1,5 @@
-import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import { contextBridge, ipcRenderer, sharedTexture, webUtils } from 'electron'
+import type { ExternalEffectResponse } from '@delirvfx/core2/plugin'
 import type { AppMenuItem, NativeApi, SerializedMenuItem } from './NativeApi'
 
 const invoke =
@@ -14,6 +15,34 @@ const subscribe = (channel: string, callback: (...args: any[]) => void) => {
 
 let menuHandlers = new Map<string, () => void>()
 subscribe('menu:clicked', (id: string) => menuHandlers.get(id)?.())
+
+/** Ports to workers that wait for pictures drawn by OpenFX plugins */
+const openFxResponses = new Map<number, MessagePort>()
+let lastOpenFxConnectionId = 0
+
+interface OpenFxTarget {
+  connectionId: number
+  requestId: number
+}
+
+window.addEventListener('message', ({ source, data, ports: [requests, responses] }) => {
+  if (source !== window || data !== 'openfx:connect') return
+  const connectionId = ++lastOpenFxConnectionId
+  openFxResponses.set(connectionId, responses)
+  ipcRenderer.postMessage('openfx:connect', connectionId, [requests])
+})
+subscribe('openfx:disconnected', (connectionId: number) => openFxResponses.delete(connectionId))
+subscribe('openfx:failed', ({ connectionId, requestId }: OpenFxTarget, error: string) =>
+  openFxResponses.get(connectionId)?.postMessage({ requestId, error } satisfies ExternalEffectResponse),
+)
+sharedTexture.setSharedTextureReceiver(async ({ importedSharedTexture }, { connectionId, requestId }: OpenFxTarget) => {
+  const responses = openFxResponses.get(connectionId)
+  if (responses) {
+    const image = importedSharedTexture.getVideoFrame()
+    responses.postMessage({ requestId, image } satisfies ExternalEffectResponse, [image])
+  }
+  importedSharedTexture.release()
+})
 
 const api: NativeApi = {
   app: ipcRenderer.sendSync('app:info'),
@@ -49,6 +78,9 @@ const api: NativeApi = {
   shell: {
     openExternal: invoke('shell:openExternal'),
     openPath: invoke('shell:openPath'),
+  },
+  openfx: {
+    loadPlugins: invoke('openfx:loadPlugins'),
   },
   menu: {
     setApplicationMenu: (menu) => {

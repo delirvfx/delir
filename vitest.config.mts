@@ -8,6 +8,6 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    include: ['pkgs/*/src/**/*.spec.{ts,tsx}', 'pkgs/*/index.spec.ts'],
+    include: ['pkgs/*/src/**/*.spec.{ts,tsx}', 'pkgs/*/electron/**/*.spec.ts', 'pkgs/*/index.spec.ts'],
   },
 })

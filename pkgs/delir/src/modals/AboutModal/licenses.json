@@ -84,6 +84,10 @@
     "url": "https://github.com/paulmillr/chokidar"
   },
   {
+    "name": "ec-extension-ofx",
+    "url": "https://github.com/glumbis/ec-extension-ofx"
+  },
+  {
     "name": "electron",
     "url": "https://www.npmjs.com/package/electron"
   },
@@ -108,12 +112,20 @@
     "url": "https://www.npmjs.com/package/jsdom"
   },
   {
+    "name": "libloading",
+    "url": "https://crates.io/crates/libloading"
+  },
+  {
     "name": "lint-staged",
     "url": "https://github.com/lint-staged/lint-staged#readme"
   },
   {
     "name": "lodash",
     "url": "https://lodash.com/"
+  },
+  {
+    "name": "log",
+    "url": "https://crates.io/crates/log"
   },
   {
     "name": "lucide-react",
@@ -140,8 +152,12 @@
     "url": "https://nextjs.org"
   },
   {
+    "name": "OpenFX",
+    "url": "https://github.com/AcademySoftwareFoundation/openfx"
+  },
+  {
     "name": "p5",
-    "url": "https://github.com/processing/p5.js#readme"
+    "url": "https://p5js.org"
   },
   {
     "name": "pathe",
@@ -162,6 +178,14 @@
   {
     "name": "semver",
     "url": "https://www.npmjs.com/package/semver"
+  },
+  {
+    "name": "serde",
+    "url": "https://crates.io/crates/serde"
+  },
+  {
+    "name": "serde_json",
+    "url": "https://crates.io/crates/serde_json"
   },
   {
     "name": "storybook",

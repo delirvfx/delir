@@ -12,6 +12,13 @@ interface PackageJson {
 
 const readJson = async (path: string): Promise<PackageJson> => JSON.parse(await readFile(path, 'utf8'))
 
+/** Read the names of the crates that a crate depends on */
+const readCrateNames = async (crateDir: string) => {
+  const manifest = await readFile(join(crateDir, 'Cargo.toml'), 'utf8')
+  const [, section = ''] = manifest.match(/^\[dependencies\]\n((?:.+\n)*)/m) ?? []
+  return [...section.matchAll(/^([\w-]+) *=/gm)].map(([, name]) => name)
+}
+
 const urls = new Map<string, string>()
 
 for await (const file of glob('{.,pkgs/{core2,core-ui,delir,deream,post-effect-plugins}}/package.json', {
@@ -27,6 +34,12 @@ for await (const file of glob('{.,pkgs/{core2,core-ui,delir,deream,post-effect-p
     urls.set(name, homepage ?? `https://www.npmjs.com/package/${name}`)
   }
 }
+
+// Included in `openfx-host`
+urls.set('ec-extension-ofx', 'https://github.com/glumbis/ec-extension-ofx')
+urls.set('OpenFX', 'https://github.com/AcademySoftwareFoundation/openfx')
+for (const name of await readCrateNames(join(root, 'pkgs/openfx-host')))
+  urls.set(name, `https://crates.io/crates/${name}`)
 
 const entries = [...urls].map(([name, url]) => ({ name, url })).sort((a, b) => a.name.localeCompare(b.name))
 await writeFile(outFile, `${JSON.stringify(entries, null, 2)}\n`)

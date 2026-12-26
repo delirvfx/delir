@@ -1,3 +1,4 @@
+import type { PluginSource } from '@delirvfx/core2/plugin'
 import type { FileFilter, MenuItemConstructorOptions, OpenDialogOptions, SaveDialogOptions } from 'electron'
 
 export type { FileFilter }
@@ -27,6 +28,12 @@ export interface AppMenuItem extends Pick<
 export interface SerializedMenuItem extends Omit<AppMenuItem, 'click' | 'submenu'> {
   id?: string
   submenu?: SerializedMenuItem[]
+}
+
+export interface OpenFxPlugins {
+  plugins: PluginSource[]
+  /** Reasons why plugins couldn't be loaded */
+  errors: string[]
 }
 
 type Unsubscribe = () => void
@@ -71,6 +78,9 @@ export interface NativeApi {
   shell: {
     openExternal(url: string): Promise<void>
     openPath(path: string): Promise<void>
+  }
+  openfx: {
+    loadPlugins(): Promise<OpenFxPlugins>
   }
   menu: {
     setApplicationMenu(menu: AppMenuItem[]): void

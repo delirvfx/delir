@@ -7,14 +7,19 @@ import { fileSystem } from '@/infra/fileSystem'
 import { listUserPlugins, watchPluginDirectories } from '@/infra/pluginDirectory'
 import { isElectron } from '@/infra/runtime'
 import { translate } from '@/locales'
-import { loadBuiltinPlugins, loadPlugins as loadPluginPackages, type PluginLoadFailure } from './pluginLoader'
+import {
+  loadBuiltinPlugins,
+  loadOpenFxPlugins,
+  loadPlugins as loadPluginPackages,
+  type PluginLoadFailure,
+} from './pluginLoader'
 import { renderingState } from './renderingState'
 
 const formatFailures = (failures: PluginLoadFailure[]) =>
   failures.map((failure) => [failure.package, ...failure.reason.map((reason) => `  - ${reason}`)].join('\n')).join('\n')
 
 export const loadPlugins = async () => {
-  const results = [await loadBuiltinPlugins()]
+  const results = [await loadBuiltinPlugins(), await loadOpenFxPlugins()]
   if (isElectron) results.push(await loadPluginPackages(await listUserPlugins()))
   const failed = results.flatMap((result) => result.failed)
   if (failed.length === 0) return

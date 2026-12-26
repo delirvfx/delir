@@ -1,0 +1,169 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Export > Should correct serialize / desrialize project 1`] = `
+{
+  "__type": "entity:Project",
+  "__value": {
+    "assets": [
+      {
+        "__type": "entity:Asset",
+        "__value": {
+          "fileType": "png",
+          "id": "uuid-asset",
+          "name": "mock.png",
+          "path": "file:///mocked/mock.png",
+        },
+      },
+    ],
+    "compositions": [
+      {
+        "__type": "entity:Composition",
+        "__value": {
+          "audioChannels": 2,
+          "backgroundColor": {
+            "__type": "value:ColorRGB",
+            "__value": {
+              "_blue": 0,
+              "_green": 0,
+              "_red": 0,
+            },
+          },
+          "durationFrames": 100,
+          "framerate": 30,
+          "height": 100,
+          "id": "uuid-composition",
+          "layers": [
+            {
+              "__type": "entity:Layer",
+              "__value": {
+                "clips": [
+                  {
+                    "__type": "entity:Clip",
+                    "__value": {
+                      "durationFrames": 100,
+                      "effects": [
+                        {
+                          "__type": "entity:Effect",
+                          "__value": {
+                            "expressions": {
+                              "param": {
+                                "__type": "value:Expression",
+                                "__value": {
+                                  "code": "1",
+                                  "language": "javascript",
+                                },
+                              },
+                            },
+                            "id": "uuid-effect",
+                            "keyframes": {
+                              "param": [
+                                {
+                                  "__type": "entity:Keyframe",
+                                  "__value": {
+                                    "easeInParam": [
+                                      1,
+                                      1,
+                                    ],
+                                    "easeOutParam": [
+                                      0,
+                                      0,
+                                    ],
+                                    "frameOnClip": 0,
+                                    "id": "uuid-effect-kf-1",
+                                    "value": {
+                                      "__type": "value:ColorRGB",
+                                      "__value": {
+                                        "_blue": 0,
+                                        "_green": 0,
+                                        "_red": 0,
+                                      },
+                                    },
+                                  },
+                                },
+                              ],
+                              "param2": [
+                                {
+                                  "__type": "entity:Keyframe",
+                                  "__value": {
+                                    "easeInParam": [
+                                      1,
+                                      1,
+                                    ],
+                                    "easeOutParam": [
+                                      0,
+                                      0,
+                                    ],
+                                    "frameOnClip": 0,
+                                    "id": "uuid-effect-kf-2",
+                                    "value": {
+                                      "__type": "value:AssetPointer",
+                                      "__value": {
+                                        "assetId": "uuid-asset",
+                                      },
+                                    },
+                                  },
+                                },
+                              ],
+                            },
+                            "processor": "mock",
+                            "referenceName": null,
+                          },
+                        },
+                      ],
+                      "expressions": {
+                        "param": {
+                          "__type": "value:Expression",
+                          "__value": {
+                            "code": "1",
+                            "language": "javascript",
+                          },
+                        },
+                      },
+                      "id": "uuid-clip",
+                      "keyframes": {
+                        "param": [
+                          {
+                            "__type": "entity:Keyframe",
+                            "__value": {
+                              "easeInParam": [
+                                1,
+                                1,
+                              ],
+                              "easeOutParam": [
+                                0,
+                                0,
+                              ],
+                              "frameOnClip": 0,
+                              "id": "uuid-clip-kf-1",
+                              "value": {
+                                "__type": "value:ColorRGB",
+                                "__value": {
+                                  "_blue": 0,
+                                  "_green": 0,
+                                  "_red": 0,
+                                },
+                              },
+                            },
+                          },
+                        ],
+                      },
+                      "placedFrame": 0,
+                      "renderer": "video",
+                    },
+                  },
+                ],
+                "id": "uuid-layer",
+                "name": "mocked-layer",
+              },
+            },
+          ],
+          "name": "mocked-composition",
+          "samplingRate": 48000,
+          "width": 100,
+        },
+      },
+    ],
+    "formatVersion": "2019052601",
+  },
+}
+`;

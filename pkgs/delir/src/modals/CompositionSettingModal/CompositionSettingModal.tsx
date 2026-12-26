@@ -1,21 +1,23 @@
-import type { PublicEntity, RGB } from '@delirvfx/core2'
+import * as Delir from '@delirvfx/core'
 import { type ComponentProps, type FormEvent, useId } from 'react'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
 import { FormSection } from '@/components/FormSection'
 import { Input } from '@/components/Input'
 import { SimpleSelect } from '@/components/SimpleSelect'
+import { useTranslation } from '@/locales'
 import { useEventCallback, useObjectState } from '@/utils/hooks'
-import t from './CompositionSettingModal.i18n'
+import type { SpreadType } from '@/utils/Spread'
 
-export type CompositionSettingResult = Omit<PublicEntity<'compositions'>, 'id'>
+export type CompositionSettingResult = Partial<SpreadType<Delir.Entity.Composition>>
 
 interface Props {
-  composition?: PublicEntity<'compositions'>
+  composition?: Delir.Entity.Composition
   onClose: (opts: CompositionSettingResult | false) => void
 }
 
 export const CompositionSettingModal = ({ composition: comp, onClose }: Props) => {
+  const t = useTranslation()
   const formId = useId()
   const [values, setValues] = useObjectState({
     name: comp?.name ?? 'New Composition',
@@ -58,17 +60,17 @@ export const CompositionSettingModal = ({ composition: comp, onClose }: Props) =
     <Dialog.Root open onOpenChange={handleOpenChange}>
       <Dialog.Content>
         <form id={formId} className="grid grid-cols-2 gap-4" onSubmit={handleSubmit}>
-          <FormSection className="col-span-2" label={t(t.k.fields.compositionName)}>
+          <FormSection className="col-span-2" label={t('compositionSettingModal.fields.compositionName')}>
             <Input type="text" autoFocus {...bindInput('name')} />
           </FormSection>
-          <FormSection as="div" className="col-span-2" label={t(t.k.fields.dimensions)}>
+          <FormSection as="div" className="col-span-2" label={t('compositionSettingModal.fields.dimensions')}>
             <div className="flex items-center gap-2">
               <Input type="number" min={1} {...bindInput('width')} />
               x
               <Input type="number" min={1} {...bindInput('height')} />
             </div>
           </FormSection>
-          <FormSection className="col-span-2" label={t(t.k.fields.backgroundColor)}>
+          <FormSection className="col-span-2" label={t('compositionSettingModal.fields.backgroundColor')}>
             <input
               type="color"
               className="block h-8 w-12"
@@ -76,13 +78,13 @@ export const CompositionSettingModal = ({ composition: comp, onClose }: Props) =
               onChange={(e) => setValues({ backgroundColor: e.currentTarget.value })}
             />
           </FormSection>
-          <FormSection label={t(t.k.fields.framerate)}>
+          <FormSection label={t('compositionSettingModal.fields.framerate')}>
             <Input type="number" min={1} unit="fps" {...bindInput('framerate')} />
           </FormSection>
-          <FormSection label={t(t.k.fields.durationSec)}>
+          <FormSection label={t('compositionSettingModal.fields.durationSec')}>
             <Input type="number" min={1} step="any" unit="s" {...bindInput('durationSeconds')} />
           </FormSection>
-          <FormSection as="div" label={t(t.k.fields.samplingRate)}>
+          <FormSection as="div" label={t('compositionSettingModal.fields.samplingRate')}>
             <SimpleSelect
               $size="sm"
               value={values.samplingRate}
@@ -93,13 +95,13 @@ export const CompositionSettingModal = ({ composition: comp, onClose }: Props) =
               onValueChange={(value: string | null) => setValues({ samplingRate: value! })}
             />
           </FormSection>
-          <FormSection as="div" label={t(t.k.fields.audioChannels)}>
+          <FormSection as="div" label={t('compositionSettingModal.fields.audioChannels')}>
             <SimpleSelect
               $size="sm"
               value={values.audioChannels}
               items={[
-                { value: '2', label: t(t.k.values.audioChannels.stereo) },
-                { value: '1', label: t(t.k.values.audioChannels.mono) },
+                { value: '2', label: t('compositionSettingModal.values.audioChannels.stereo') },
+                { value: '1', label: t('compositionSettingModal.values.audioChannels.mono') },
               ]}
               onValueChange={(value: string | null) => setValues({ audioChannels: value! })}
             />
@@ -108,10 +110,10 @@ export const CompositionSettingModal = ({ composition: comp, onClose }: Props) =
 
         <div className="mt-6 flex justify-end gap-2">
           <Button $variant="secondary" $size="sm" onClick={() => handleOpenChange(false)}>
-            {t(t.k.cancel)}
+            {t('compositionSettingModal.cancel')}
           </Button>
           <Button type="submit" form={formId} $size="sm">
-            {comp ? t(t.k.apply) : t(t.k.create)}
+            {comp ? t('compositionSettingModal.apply') : t('compositionSettingModal.create')}
           </Button>
         </div>
       </Dialog.Content>
@@ -119,10 +121,10 @@ export const CompositionSettingModal = ({ composition: comp, onClose }: Props) =
   )
 }
 
-const toHexColor = ({ r, g, b }: RGB) =>
+const toHexColor = ({ r, g, b }: Delir.Values.ColorRGB) =>
   `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
 
-const fromHexColor = (hex: string): RGB => {
+const fromHexColor = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16))
-  return { type: 'rgb', r, g, b }
+  return new Delir.Values.ColorRGB(r, g, b)
 }

@@ -1,43 +1,44 @@
-import type { ClipId, EffectId } from '@delirvfx/core2'
+import type * as Delir from '@delirvfx/core'
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react'
 import { isSortable, useSortable } from '@dnd-kit/react/sortable'
+import { useFleurContext, useStore } from '@fleur/react'
 import { GripVertical, TriangleAlert, WandSparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { ContextMenu } from '@/components/ContextMenu'
 import { FakeInput } from '@/components/FakeInput'
-import { delir } from '@/domain/delir'
-import { getPositionAt } from '@/domain/Project/operations'
-import { useChildIds } from '@/hooks/useChildIds'
-import { useEntity } from '@/hooks/useEntity'
+import * as ProjectOps from '@/domain/Project/operations'
+import RendererStore from '@/domain/Renderer/RendererStore'
+import { useTranslation } from '@/locales'
 import { useEventCallback } from '@/utils/hooks'
+import type { SpreadType } from '@/utils/Spread'
 import { EffectMenuItems } from './EffectMenuItems'
-import t from './KeyframeEditor.i18n'
+
+type Effect = SpreadType<Delir.Entity.Effect>
 
 /** Effects of the clip with their parameters, sortable by dragging */
 export const EffectList = ({
-  clipId,
+  clip,
   renderParams,
   onRemove,
 }: {
-  clipId: ClipId
-  renderParams: (effectId: EffectId) => ReactNode
+  clip: SpreadType<Delir.Entity.Clip>
+  renderParams: (effect: Effect) => ReactNode
   onRemove: () => void
 }) => {
-  const effectIds = useChildIds('effects', clipId)
+  const { executeOperation } = useFleurContext()
 
   const handleDragEnd = useEventCallback(({ canceled, operation: { source } }: DragEndEvent) => {
     if (canceled || !isSortable(source) || source.initialIndex === source.index) return
-    const effectId = String(source.id)
-    delir.commands.effects.move(effectId, getPositionAt(effectIds, effectId, source.index))
+    executeOperation(ProjectOps.moveEffectOrder, { effectId: String(source.id), newIndex: source.index })
   })
 
   return (
     <DragDropProvider onDragEnd={handleDragEnd}>
-      {effectIds.map((effectId, index) => (
+      {clip.effects.map((effect, index) => (
         <EffectListItem
-          key={effectId}
-          clipId={clipId}
-          effectId={effectId}
+          key={effect.id}
+          clipId={clip.id}
+          effect={effect}
           index={index}
           renderParams={renderParams}
           onRemove={onRemove}
@@ -49,38 +50,43 @@ export const EffectList = ({
 
 const EffectListItem = ({
   clipId,
-  effectId,
+  effect,
   index,
   renderParams,
   onRemove,
 }: {
-  clipId: ClipId
-  effectId: EffectId
+  clipId: string
+  effect: Effect
   index: number
-  renderParams: (effectId: EffectId) => ReactNode
+  renderParams: (effect: Effect) => ReactNode
   onRemove: () => void
 }) => {
-  const { ref, handleRef } = useSortable({ id: effectId, index })
-  const effect = useEntity('effects', effectId)
+  const t = useTranslation()
+  const { executeOperation } = useFleurContext()
+  const { ref, handleRef } = useSortable({ id: effect.id, index })
+  const plugin = useStore((getStore) =>
+    getStore(RendererStore)
+      .getPostEffectPlugins()
+      .find((entry) => entry.id === effect.processor),
+  )
 
   const handleChangeReferenceName = useEventCallback((referenceName: string | undefined) => {
-    delir.commands.effects.update(effectId, { referenceName: referenceName ?? null })
+    executeOperation(ProjectOps.modifyEffect, {
+      clipId,
+      effectId: effect.id,
+      patch: { referenceName: referenceName ?? null },
+    })
   })
-
-  if (!effect) return null
-
-  const { processor, referenceName } = effect
-  const plugin = delir.getPlugins().find(({ id }) => id === processor)
 
   const removeEffect = () => {
     onRemove()
-    delir.commands.effects.remove(effectId)
+    executeOperation(ProjectOps.removeEffect, { holderClipId: clipId, effectId: effect.id })
   }
 
   return (
-    <div ref={ref} title={plugin ? undefined : t(t.k.pluginMissing, { processorId: processor })}>
+    <div ref={ref} title={plugin ? undefined : t('keyframeEditor.pluginMissing', { processorId: effect.processor })}>
       <ContextMenu.Root>
-        <ContextMenu.Trigger className="flex h-6 items-center gap-2 bg-muted px-1">
+        <ContextMenu.Trigger className="flex h-6 items-center gap-2 bg-muted pr-1 pl-6">
           <span ref={handleRef} className="flex-none cursor-grab">
             <GripVertical size={12} />
           </span>
@@ -90,28 +96,28 @@ const EffectListItem = ({
               <FakeInput
                 $size="sm"
                 className="min-w-0"
-                value={referenceName}
+                value={effect.referenceName}
                 placeholder={plugin.name}
                 onChange={handleChangeReferenceName}
               />
-              {referenceName != null && (
+              {effect.referenceName != null && (
                 <span className="type-section truncate text-muted-foreground">{plugin.name}</span>
               )}
             </>
           ) : (
             <>
               <TriangleAlert size={12} className="flex-none text-danger" />
-              <span className="truncate text-danger">{processor}</span>
+              <span className="truncate text-danger">{effect.processor}</span>
             </>
           )}
         </ContextMenu.Trigger>
         <ContextMenu.Portal>
           <ContextMenu.Positioner>
             <ContextMenu.Popup>
-              <ContextMenu.Item onClick={removeEffect}>{t(t.k.contextMenu.removeEffect)}</ContextMenu.Item>
-              {plugin && referenceName != null && (
-                <ContextMenu.Item onClick={() => native.clipboard.writeText(referenceName)}>
-                  {t(t.k.contextMenu.copyReferenceName)}
+              <ContextMenu.Item onClick={removeEffect}>{t('keyframeEditor.contextMenu.removeEffect')}</ContextMenu.Item>
+              {plugin && effect.referenceName != null && (
+                <ContextMenu.Item onClick={() => native.clipboard.writeText(effect.referenceName!)}>
+                  {t('keyframeEditor.contextMenu.copyReferenceName')}
                 </ContextMenu.Item>
               )}
               <ContextMenu.Separator />
@@ -120,7 +126,7 @@ const EffectListItem = ({
           </ContextMenu.Positioner>
         </ContextMenu.Portal>
       </ContextMenu.Root>
-      {renderParams(effectId)}
+      {renderParams(effect)}
     </div>
   )
 }

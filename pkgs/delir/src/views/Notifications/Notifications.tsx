@@ -1,11 +1,12 @@
-import { UserCodeException } from '@delirvfx/core2'
+import { useFleurContext, useStore } from '@fleur/react'
 import { useEffect, useRef } from 'react'
-import { useSnapshot } from 'valtio'
 import { Toast } from '@/components/Toast'
-import { editorState } from '@/domain/Editor/editorState'
-import { notify, removeNotification } from '@/domain/Editor/operations'
-import { usePreviewState } from '@/hooks/usePreviewState'
-import t from './Notifications.i18n'
+import EditorStore from '@/domain/Editor/EditorStore'
+import * as EditorOps from '@/domain/Editor/operations'
+import RendererStore from '@/domain/Renderer/RendererStore'
+import { useTranslation } from '@/locales'
+
+const USER_CODE_EXCEPTION_ID = 'user-code-exception'
 
 const MAX_VISIBLE_TOASTS = 5
 
@@ -17,7 +18,6 @@ export const Notifications = () => (
       </Toast.Viewport>
     </Toast.Portal>
     <NotificationSync />
-    <PreviewErrorReporter />
   </Toast.Provider>
 )
 
@@ -43,15 +43,20 @@ const ToastList = () => {
   ))
 }
 
-/** Reflects notifications of `editorState` into toasts */
+/** Reflects notifications of the store into toasts */
 const NotificationSync = () => {
+  const t = useTranslation()
+  const { executeOperation } = useFleurContext()
   const { add, close } = Toast.useToastManager()
   const shownIds = useRef(new Set<string>())
 
-  const { notifications } = useSnapshot(editorState)
+  const { entries, userCodeException } = useStore((getStore) => ({
+    entries: getStore(EditorStore).getState().notifications,
+    userCodeException: getStore(RendererStore).getUserCodeException(),
+  }))
 
   useEffect(() => {
-    const entryIds = new Set(notifications.map(({ id }) => id))
+    const entryIds = new Set(entries.map(({ id }) => id))
 
     for (const id of shownIds.current) {
       if (entryIds.has(id)) continue
@@ -59,7 +64,7 @@ const NotificationSync = () => {
       close(id)
     }
 
-    for (const { id, title, message, detail, level, timeout } of notifications) {
+    for (const { id, title, message, detail, level, timeout } of entries) {
       if (shownIds.current.has(id)) continue
       shownIds.current.add(id)
 
@@ -73,41 +78,30 @@ const NotificationSync = () => {
         priority: level === 'error' ? 'high' : 'low',
         data: { detail },
         onClose: () => {
-          // Already removed from the state when it is closed by the state
-          if (shownIds.current.delete(id)) removeNotification(id)
+          // Already removed from the store when it is closed by the store
+          if (shownIds.current.delete(id)) executeOperation(EditorOps.removeNotification, { id })
         },
       })
     }
-  }, [notifications])
+  }, [entries])
 
-  return null
-}
-
-/** Notifies errors in the code of the user while they occur in the preview */
-const PreviewErrorReporter = () => {
-  const { error } = usePreviewState()
-  const userCodeError = error instanceof UserCodeException ? error : null
-  const { type, entityId, paramName } = userCodeError?.location ?? {}
-  const message = userCodeError?.message
-
-  // Every drawing makes another error object, so the contents tell whether it is the same error
   useEffect(() => {
-    if (!type || !entityId) return
+    if (!userCodeException) {
+      if (shownIds.current.has(USER_CODE_EXCEPTION_ID)) {
+        executeOperation(EditorOps.removeNotification, { id: USER_CODE_EXCEPTION_ID })
+      }
+      return
+    }
 
-    const id = ['user-code-exception', type, entityId, paramName, message].join(':')
-    notify({
-      id,
-      title: t(t.k.userCodeError),
-      message: `In ${type}#${entityId.slice(0, 4)}`,
+    const { location, message } = userCodeException
+    executeOperation(EditorOps.notify, {
+      id: USER_CODE_EXCEPTION_ID,
+      title: t('notifications.userCodeError'),
+      message: `In ${location.type}#${location.entityId.slice(0, 4)}`,
       detail: message,
       level: 'error',
     })
-    return () => removeNotification(id)
-  }, [type, entityId, paramName, message])
-
-  useEffect(() => {
-    if (error && !userCodeError) console.error(error)
-  }, [error, userCodeError])
+  }, [userCodeException])
 
   return null
 }

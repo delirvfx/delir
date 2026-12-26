@@ -22,5 +22,13 @@
     }
   },
   "include": ["pkgs/*/src", "pkgs/*/*.ts", "pkgs/*/*/index.ts", "pkgs/delir", "scripts", "*.ts"],
-  "exclude": ["**/node_modules", "**/out", "**/release", "pkgs/web", "pkgs/unworked-plugins"]
+  "exclude": [
+    "**/node_modules",
+    "**/out",
+    "**/release",
+    "pkgs/web",
+    "pkgs/unworked-plugins",
+    "pkgs/core/lib",
+    "pkgs/core/plugin-example"
+  ]
 }

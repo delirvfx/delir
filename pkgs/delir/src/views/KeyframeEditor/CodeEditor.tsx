@@ -2,9 +2,14 @@ import * as monaco from 'monaco-editor'
 import { useEffect, useRef } from 'react'
 import { Button } from '@/components/Button'
 import type { ParameterTarget } from '@/domain/Editor/types'
+import { useTranslation } from '@/locales'
 import { useEventCallback } from '@/utils/hooks'
 import { activateLibrarySet, type LibrarySetName } from '@/utils/Monaco/Monaco'
-import t from './KeyframeEditor.i18n'
+
+export interface EditorResult {
+  code: string | null
+  target: ParameterTarget
+}
 
 /** Editor covering the keyframe graph, used for expressions and for parameters whose value is code */
 export const CodeEditor = ({
@@ -20,13 +25,14 @@ export const CodeEditor = ({
   language: string
   librarySet: LibrarySetName
   target: ParameterTarget
-  onClose: (code: string) => void
+  onClose: (result: EditorResult) => void
 }) => {
+  const t = useTranslation()
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
 
   const handleClose = useEventCallback(() => {
-    onClose(editorRef.current!.getValue())
+    onClose({ code: editorRef.current!.getValue(), target })
   })
 
   // Recreate only when the target changes, otherwise re-rendering of the parent discards the code being typed
@@ -37,8 +43,6 @@ export const CodeEditor = ({
       automaticLayout: true,
       theme: 'vs-dark',
       minimap: { enabled: false },
-      // It has no provider here, and throws when the editor is disposed
-      inlineSuggest: { enabled: false },
       value: code,
     })
     editorRef.current = editor
@@ -46,7 +50,7 @@ export const CodeEditor = ({
     const focusListener = editor.onDidFocusEditorText(() => activateLibrarySet(librarySet))
     editor.addAction({
       id: 'delir.save',
-      label: t(t.k.save),
+      label: t('keyframeEditor.save'),
       keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
       run: handleClose,
     })
@@ -54,7 +58,7 @@ export const CodeEditor = ({
 
     return () => {
       focusListener.dispose()
-      // The model is disposed together, because the editor created it from `value`
+      editor.getModel()?.dispose()
       editor.dispose()
     }
   }, [target.entityId, target.paramName])
@@ -64,7 +68,7 @@ export const CodeEditor = ({
       <div className="flex items-center gap-2 bg-background px-2 py-1">
         <span className="w-56 truncate">{title}</span>
         <Button $size="sm" className="h-6" onClick={handleClose}>
-          {t(t.k.save)}
+          {t('keyframeEditor.save')}
         </Button>
       </div>
       <div ref={containerRef} className="min-h-0 flex-1" />

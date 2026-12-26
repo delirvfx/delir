@@ -1,10 +1,10 @@
 import { Tabs } from '@base-ui/react/tabs'
-import { version as coreVersion } from '@delirvfx/core2/package.json'
+import { version as coreVersion } from '@delirvfx/core'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
 import { ExternalLink } from '@/components/ExternalLink'
+import { useTranslation } from '@/locales'
 import { useEventCallback } from '@/utils/hooks'
-import t from './AboutModal.i18n'
 import dependencies from './licenses.json'
 
 const TAB_CLASS_NAME =
@@ -12,6 +12,7 @@ const TAB_CLASS_NAME =
 const LINK_CLASS_NAME = 'text-link hover:underline'
 
 export const AboutModal = ({ onClose }: { onClose: () => void }) => {
+  const t = useTranslation()
   const handleOpenChange = useEventCallback((open: boolean) => {
     if (!open) onClose()
   })
@@ -60,12 +61,12 @@ export const AboutModal = ({ onClose }: { onClose: () => void }) => {
               <dd>
                 Electron: {electron} / Chromium: {chrome} / Node.js: {node}
                 <br />
-                @delirvfx/core2: {coreVersion}
+                @delirvfx/core: {coreVersion}
               </dd>
             </dl>
           </Tabs.Panel>
           <Tabs.Panel value="licenses">
-            <div className="mb-2">{t(t.k.licenses.title)}</div>
+            <div className="mb-2">{t('aboutModal.licenses.title')}</div>
             <div className="max-h-[30vh] columns-2 overflow-auto">
               {dependencies.map(({ name, url }) => (
                 <ExternalLink key={name} className={`block ${LINK_CLASS_NAME}`} href={url}>
@@ -77,7 +78,7 @@ export const AboutModal = ({ onClose }: { onClose: () => void }) => {
         </Tabs.Root>
         <div className="mt-6 flex justify-end">
           <Button $variant="secondary" $size="sm" onClick={onClose}>
-            {t(t.k.close)}
+            {t('aboutModal.close')}
           </Button>
         </div>
       </Dialog.Content>

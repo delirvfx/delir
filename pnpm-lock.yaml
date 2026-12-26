@@ -219,26 +219,17 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  pkgs/core-ui:
+  pkgs/core:
     dependencies:
-      '@delirvfx/core2':
-        specifier: workspace:*
-        version: link:../core2
-
-  pkgs/core2:
-    dependencies:
-      '@msgpack/msgpack':
-        specifier: ^3.1.3
-        version: 3.1.3
       bezier-easing:
         specifier: ^2.1.0
         version: 2.1.0
-      mediabunny:
-        specifier: ^1.66.8
-        version: 1.66.8
-      nanoid:
-        specifier: ^6.0.2
-        version: 6.0.2
+      lodash:
+        specifier: ^4.18.1
+        version: 4.18.1
+      node-timecodes:
+        specifier: ^2.5.0
+        version: 2.5.0
       p5:
         specifier: ^1.11.13
         version: 1.11.13
@@ -248,15 +239,22 @@ importers:
       sucrase:
         specifier: ^3.35.1
         version: 3.35.1
-      webgpu-utils:
-        specifier: ^2.0.2
-        version: 2.1.1
-      yjs:
-        specifier: ^13.6.33
-        version: 13.6.33
+      uuid:
+        specifier: ^14.0.3
+        version: 14.0.3
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      '@delirvfx/core-test-helper':
+        specifier: workspace:*
+        version: link:../core-test-helper
+
+  pkgs/core-test-helper:
+    dependencies:
+      '@delirvfx/core':
+        specifier: workspace:*
+        version: link:../core
 
   pkgs/delir:
     dependencies:
@@ -273,15 +271,21 @@ importers:
       '@base-ui/react':
         specifier: ^1.10.0
         version: 1.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@delirvfx/core-ui':
+      '@delirvfx/core':
         specifier: workspace:*
-        version: link:../core-ui
-      '@delirvfx/core2':
+        version: link:../core
+      '@delirvfx/core-test-helper':
         specifier: workspace:*
-        version: link:../core2
+        version: link:../core-test-helper
       '@dnd-kit/react':
         specifier: ^0.5.4
         version: 0.5.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@fleur/fleur':
+        specifier: ^3.1.0
+        version: 3.1.0
+      '@fleur/react':
+        specifier: ^5.0.3
+        version: 5.0.3(@fleur/fleur@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@msgpack/msgpack':
         specifier: ^3.1.3
         version: 3.1.3
@@ -369,9 +373,6 @@ importers:
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
-      valtio:
-        specifier: ^2.3.2
-        version: 2.3.2(@types/react@19.3.4)(react@19.3.1)
       vite:
         specifier: ^8.4.6
         version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
@@ -381,9 +382,9 @@ importers:
 
   pkgs/deream:
     dependencies:
-      '@delirvfx/core2':
+      '@delirvfx/core':
         specifier: workspace:*
-        version: link:../core2
+        version: link:../core
       '@mediabunny/aac-encoder':
         specifier: ^1.66.8
         version: 1.66.8(mediabunny@1.66.8)
@@ -393,15 +394,15 @@ importers:
 
   pkgs/experimental-plugins:
     dependencies:
-      '@delirvfx/core2':
+      '@delirvfx/core':
         specifier: workspace:*
-        version: link:../core2
+        version: link:../core
 
   pkgs/post-effect-plugins:
     dependencies:
-      '@delirvfx/core2':
+      '@delirvfx/core':
         specifier: workspace:*
-        version: link:../core2
+        version: link:../core
       lodash:
         specifier: ^4.18.1
         version: 4.18.1
@@ -415,6 +416,18 @@ importers:
       tooloud:
         specifier: 2.0.4
         version: 2.0.4
+
+  pkgs/web-example:
+    dependencies:
+      '@delirvfx/core':
+        specifier: workspace:*
+        version: link:../core
+      lodash:
+        specifier: ^4.18.1
+        version: 4.18.1
+      random-emoji:
+        specifier: 1.0.2
+        version: 1.0.2
 
 packages:
 
@@ -840,6 +853,16 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fleur/fleur@3.1.0':
+    resolution: {integrity: sha512-F0r9797uh7GL8b7bImR8KZqN2Fy7HVsQW7o6ebSDlYnqSCVVGRoamzv2oGmc7h/qkRZ5GWPSjnIjSNOPfLkwYw==}
+
+  '@fleur/react@5.0.3':
+    resolution: {integrity: sha512-vKbO+hcXdUzN9e5oF1K1Kz6NtbCuH6Z3S/c+CrSL2GeGsIsqO0jy9DKEOphh2C5HByDLcuKoWYsHja2nrltl2w==}
+    peerDependencies:
+      '@fleur/fleur': 3.x.x
+      react: '>= 16.8.x'
+      react-dom: '>= 16.8.x'
 
   '@floating-ui/core@1.8.1':
     resolution: {integrity: sha512-ICELHXRERaMRzWhB8/3NbOyS+2C/bCmb1xblaZnXoI8Uv5L1vRLtw7ZHKKWC3OXstsWfBxQQRYFWnJbE4pR1lA==}
@@ -2178,6 +2201,10 @@ packages:
     engines: {node: '>= 22.12.0'}
     hasBin: true
 
+  emoji-named-characters@1.0.2:
+    resolution: {integrity: sha512-F9uKjyRsj7qjqZh7yjgHYa7XCgJgGI+nHTUqxkq/TDGuq0wLFbUX0wNes3XC6OA2j2Uu8PaeZD6hvCu5eO3lTA==}
+    deprecated: This package is no longer maintained
+
   emoji-regex@8.0.0:
     resolution: {integrity: sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==}
 
@@ -2415,12 +2442,18 @@ packages:
   immer@11.2.26:
     resolution: {integrity: sha512-NHZ1azJ8XTJY0eShnZuSFlvWY+jwtmpx1J69sXHssT9Fl9teTT1en/Majtd/2Ya6JlQwdlwBgKXECybMjgPdqw==}
 
+  immer@9.0.21:
+    resolution: {integrity: sha512-bc4NBHqOqSfRW7POMkHd51LvClaeMXpm8dx0e8oE2GORbq5aRK7Bxl4FyzVLdGtLmvLKL7BTDBG5ACQm4HWjTA==}
+
   inflight@1.0.6:
     resolution: {integrity: sha512-k92I/b08q4wvFscXCLvqfsHCrjrF7yiXsQuIVvVE7N82W3+aqpzuUdBbfhWcy/FZR3/4IgflMgKLOsvPDrGCJA==}
     deprecated: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
 
   inherits@2.0.4:
     resolution: {integrity: sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==}
+
+  invariant@2.2.4:
+    resolution: {integrity: sha512-phJfQVBuaJM5raOpJjSfkiD6BpbCE4Ns//LaXl6wGYtUBY83nWS6Rf9tXm2e8VaK60JEjYldbPif/A2B1C2gNA==}
 
   is-alphabetical@2.0.1:
     resolution: {integrity: sha512-FWyyY60MeTNyeSRpkM2Iry0G9hpr7/9kD40mD/cGQEuilcZYS4okz8SN2Q6rLCJ8gbCt6fN+rC+6tMGS99LaxQ==}
@@ -2463,9 +2496,6 @@ packages:
   isexe@4.0.0:
     resolution: {integrity: sha512-FFUtZMpoZ8RqHS3XeXEmHWLA4thH+ZxCv2lOiPIn1Xc7CxrqhWzNSDzD+/chS/zbYezmiwWLdQC09JdQKmthOw==}
     engines: {node: '>=20'}
-
-  isomorphic.js@0.2.5:
-    resolution: {integrity: sha512-PIeMbHqMt4DnUP3MA/Flc0HElYjMXArsw1qwJZcm9sqR8mq3l8NYizFMty0pWwE/tzIGH3EKK5+jes5mAr85yw==}
 
   jake@10.9.4:
     resolution: {integrity: sha512-wpHYzhxiVQL+IV05BLE2Xn34zW1S223hvjtqk0+gsPrwd/8JNLXJgZZM/iPFsYc1xyphF+6M6EvdE5E9MBGkDA==}
@@ -2526,11 +2556,6 @@ packages:
   lazystream@1.0.1:
     resolution: {integrity: sha512-b94GiNHQNy6JNTrt5w6zNyffMrNkXZb3KTkCZJb2V1xaEGCk093vkZ2jk3tpaeP33/OiXC+WvK9AxUebnf5nbw==}
     engines: {node: '>= 0.6.3'}
-
-  lib0@0.2.121:
-    resolution: {integrity: sha512-w86wgI9XTeaTaqkl7SRAKE18in8zsPsYXmAEZZddCNj2LiqPk8x76w8ukr6Y4SroVdPJ35Bq2JqG+rJW3GR+tQ==}
-    engines: {node: '>=16'}
-    hasBin: true
 
   lightningcss-android-arm64@1.33.0:
     resolution: {integrity: sha512-gEpRTalKdosp4Bb8qWtc2iOgE5SeIHlpS1up9bFq2wAyYhl1UdTObYiHe98zEM9SQvSoqQZ1IQD0JNpg3Ml5pg==}
@@ -2614,8 +2639,15 @@ packages:
     engines: {node: '>=22.22.1'}
     hasBin: true
 
+  lodash.shuffle@4.2.0:
+    resolution: {integrity: sha512-V/rTAABKLFjoecTZjKSv+A1ZomG8hZg8hlgeG6wwQVD9AGv+10zqqSf6mFq2tVA703Zd5R0YhSuSlXA+E/Ei+Q==}
+
   lodash@4.18.1:
     resolution: {integrity: sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==}
+
+  loose-envify@1.4.0:
+    resolution: {integrity: sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==}
+    hasBin: true
 
   lowercase-keys@2.0.0:
     resolution: {integrity: sha512-tqNXrS78oMOE73NMxK4EMLQsQowWf8jKooH9g7xPavRT706R6bkQJ6DY2Te7QukaZsulxa30wQ7bk0pm4XiHmA==}
@@ -2724,11 +2756,6 @@ packages:
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
     hasBin: true
 
-  nanoid@6.0.2:
-    resolution: {integrity: sha512-hIvVOb9Qr1p/9CNNLOe0OlWvgx/ziTsVwKN/GDSsuArN2K0wDiafP3s0SWmsm7o2BdnyS8Z9Z64NFBUbn6ziBg==}
-    engines: {node: ^22 || ^24 || >=26}
-    hasBin: true
-
   napi-windows-process-start-time@0.1.0:
     resolution: {integrity: sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw==}
     engines: {node: '>=20'}
@@ -2753,6 +2780,11 @@ packages:
   node-releases@2.0.71:
     resolution: {integrity: sha512-cStaBkGexA4a3nKGgUOEwSMTmRkRtj6KQGFAPpa/erYWTA72Hkc63mAP1pAC+TA96cdXdGbX5mKDojzdqRR1Kg==}
     engines: {node: '>=18'}
+
+  node-timecodes@2.5.0:
+    resolution: {integrity: sha512-sn4Wh0PXJku30U5rEM5kmHgohpJjVPE5/Li5zgw2Wu4xg0rK9+OaFB6IAJgEUySpstLXC+iCD316Zwi8Vpps0w==}
+    engines: {node: '>=0.10.0'}
+    hasBin: true
 
   nopt@9.0.0:
     resolution: {integrity: sha512-Zhq3a+yFKrYwSBluL4H9XP3m3y5uvQkB/09CwDruCiRmR/UJYnn9W4R48ry0uGC70aeTPKLynBtscP9efFFcPw==}
@@ -2876,9 +2908,6 @@ packages:
   proper-lockfile@4.1.2:
     resolution: {integrity: sha512-TjNPblN4BwAWMXU8s9AEz4JmQxnD1NNL7bNOY/AKUzyamc379FWASUhc/K1pL2noVb+XmZKLL68cjzLsiOAMaA==}
 
-  proxy-compare@3.0.1:
-    resolution: {integrity: sha512-V9plBAt3qjMlS1+nC8771KNf6oJ12gExvaxnNzN/9yVRLdTv/lc+oJlnSzrdYDAvBfTStPCoiaCOTmTs0adv7Q==}
-
   pump@3.0.4:
     resolution: {integrity: sha512-VS7sjc6KR7e1ukRFhQSY5LM2uBWAUPiOPa/A3mkKmiMwSmRFUITt0xuj+/lesgnCv+dPIEYlkzrcyXgquIHMcA==}
 
@@ -2896,6 +2925,10 @@ packages:
   quick-lru@5.1.1:
     resolution: {integrity: sha512-WuyALRjWPDGtt/wzJiadO5AXY+8hZ80hVpe6MyivgraREW751X3SbhRvG3eLKOYN+8VEvqLcf3wdnt44Z4S4SA==}
     engines: {node: '>=10'}
+
+  random-emoji@1.0.2:
+    resolution: {integrity: sha512-eyk84bFq1aw/wzW4RwzmKgZ8iqtzoGmkAVtLZsPPwwdQnlj7DE/qfSezoJHmvZpNHhU5zw9mcXrUbGS+g8cgFg==}
+    deprecated: This package is no longer maintained
 
   react-dom@19.3.1:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
@@ -3251,18 +3284,6 @@ packages:
     resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
     hasBin: true
 
-  valtio@2.3.2:
-    resolution: {integrity: sha512-YXhWQei9IN/ZDce9rhL3trCq9+vVq8M1gWmKVdP3YSZ2gxsmmNWVbxXwf9yG6ffu/dAvAD91nevg8xirGr4Dhg==}
-    engines: {node: '>=12.20.0'}
-    peerDependencies:
-      '@types/react': '>=18.0.0'
-      react: '>=18.0.0'
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-      react:
-        optional: true
-
   vite@8.4.6:
     resolution: {integrity: sha512-b1z0zEJbkB03Zew5iB1JBhEDjfukt/W8pSMyfe+nkXt6H5Etws8QMNrupnu2+sbvy8zwHmW7He47DrYXSgpdAw==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -3354,9 +3375,6 @@ packages:
   webcrypto-core@1.9.2:
     resolution: {integrity: sha512-gsXecm82UQNlTBURJGuqOWy1Ww08S3kZUcr3aOJS02Pk0xLtkfeUAVC0u0xhgdonFme80edSJUIJyuvL/7250Q==}
 
-  webgpu-utils@2.1.1:
-    resolution: {integrity: sha512-/v5I3DHwDdmznmPdFQsFfjOMSYTTvrtoflKyPjOMeXo+ND4l3BfvdLmJcI3+TjzM/54cxO174NKEkJ/5549xyQ==}
-
   webidl-conversions@8.0.1:
     resolution: {integrity: sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==}
     engines: {node: '>=20'}
@@ -3433,10 +3451,6 @@ packages:
   yargs@17.7.3:
     resolution: {integrity: sha512-GZtjxm/J/4TSxuL3FNYjCmLktBTnIw/rVmKSIyKeYAZpmJB2ig9VauCC5xsa82GNKVKDAqpOn3KVzNt0zmrU0g==}
     engines: {node: '>=12'}
-
-  yjs@13.6.33:
-    resolution: {integrity: sha512-q/UYvr1gOk4XII+Cu1CW2dINjYqJJFifTzogEaIARznrvX7uOlHsdTEXcnOBMuIsrCGEEKdNxi74kyMLZlKVfw==}
-    engines: {node: '>=16.0.0', npm: '>=8.0.0'}
 
   yocto-queue@0.1.0:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
@@ -3872,6 +3886,17 @@ snapshots:
   '@exodus/bytes@1.16.0(@noble/hashes@1.8.2)':
     optionalDependencies:
       '@noble/hashes': 1.8.2
+
+  '@fleur/fleur@3.1.0':
+    dependencies:
+      immer: 9.0.21
+      invariant: 2.2.4
+
+  '@fleur/react@5.0.3(@fleur/fleur@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@fleur/fleur': 3.1.0
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/core@1.8.1':
     dependencies:
@@ -4969,6 +4994,8 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  emoji-named-characters@1.0.2: {}
+
   emoji-regex@8.0.0: {}
 
   end-of-stream@1.4.5:
@@ -5167,7 +5194,7 @@ snapshots:
       es6-error: 4.1.1
       matcher: 3.0.0
       roarr: 2.15.4
-      semver: 7.8.6
+      semver: 7.7.4
       serialize-error: 7.0.1
     optional: true
 
@@ -5249,12 +5276,18 @@ snapshots:
 
   immer@11.2.26: {}
 
+  immer@9.0.21: {}
+
   inflight@1.0.6:
     dependencies:
       once: 1.4.0
       wrappy: 1.0.2
 
   inherits@2.0.4: {}
+
+  invariant@2.2.4:
+    dependencies:
+      loose-envify: 1.4.0
 
   is-alphabetical@2.0.1: {}
 
@@ -5282,8 +5315,6 @@ snapshots:
   isexe@3.1.5: {}
 
   isexe@4.0.0: {}
-
-  isomorphic.js@0.2.5: {}
 
   jake@10.9.4:
     dependencies:
@@ -5354,10 +5385,6 @@ snapshots:
     dependencies:
       readable-stream: 2.3.8
 
-  lib0@0.2.121:
-    dependencies:
-      isomorphic.js: 0.2.5
-
   lightningcss-android-arm64@1.33.0:
     optional: true
 
@@ -5417,7 +5444,13 @@ snapshots:
     optionalDependencies:
       yaml: 2.9.1
 
+  lodash.shuffle@4.2.0: {}
+
   lodash@4.18.1: {}
+
+  loose-envify@1.4.0:
+    dependencies:
+      js-tokens: 4.0.0
 
   lowercase-keys@2.0.0: {}
 
@@ -5511,18 +5544,16 @@ snapshots:
 
   nanoid@3.3.20: {}
 
-  nanoid@6.0.2: {}
-
   napi-windows-process-start-time@0.1.0:
     optional: true
 
   node-abi@4.45.0:
     dependencies:
-      semver: 7.8.6
+      semver: 7.7.4
 
   node-api-version@0.2.1:
     dependencies:
-      semver: 7.8.6
+      semver: 7.7.4
 
   node-gyp@12.4.0:
     dependencies:
@@ -5531,7 +5562,7 @@ snapshots:
       graceful-fs: 4.2.12
       nopt: 9.0.0
       proc-log: 6.1.0
-      semver: 7.8.6
+      semver: 7.7.4
       tar: 7.5.24
       tinyglobby: 0.2.17
       undici: 6.29.2
@@ -5540,6 +5571,8 @@ snapshots:
   node-int64@0.4.0: {}
 
   node-releases@2.0.71: {}
+
+  node-timecodes@2.5.0: {}
 
   nopt@9.0.0:
     dependencies:
@@ -5683,8 +5716,6 @@ snapshots:
       retry: 0.12.0
       signal-exit: 3.0.7
 
-  proxy-compare@3.0.1: {}
-
   pump@3.0.4:
     dependencies:
       end-of-stream: 1.4.5
@@ -5699,6 +5730,11 @@ snapshots:
   pvutils@1.2.0: {}
 
   quick-lru@5.1.1: {}
+
+  random-emoji@1.0.2:
+    dependencies:
+      emoji-named-characters: 1.0.2
+      lodash.shuffle: 4.2.0
 
   react-dom@19.3.1(react@19.3.1):
     dependencies:
@@ -6107,13 +6143,6 @@ snapshots:
 
   uuid@14.0.3: {}
 
-  valtio@2.3.2(@types/react@19.3.4)(react@19.3.1):
-    dependencies:
-      proxy-compare: 3.0.1
-    optionalDependencies:
-      '@types/react': 19.3.4
-      react: 19.3.1
-
   vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
@@ -6162,8 +6191,6 @@ snapshots:
       '@peculiar/utils': 2.0.3
       asn1js: 3.1.0
       tslib: 2.9.1
-
-  webgpu-utils@2.1.1: {}
 
   webidl-conversions@8.0.1: {}
 
@@ -6227,10 +6254,6 @@ snapshots:
       string-width: 4.2.3
       y18n: 5.0.8
       yargs-parser: 21.1.1
-
-  yjs@13.6.33:
-    dependencies:
-      lib0: 0.2.121
 
   yocto-queue@0.1.0: {}
 

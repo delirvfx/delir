@@ -3,6 +3,6 @@
   "version": "0.0.0",
   "license": "MIT",
   "dependencies": {
-    "@delirvfx/core2": "workspace:*"
+    "@delirvfx/core": "workspace:*"
   }
 }

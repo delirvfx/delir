@@ -1,42 +1,48 @@
-import type { ClipId } from '@delirvfx/core2'
+import type * as Delir from '@delirvfx/core'
+import { useFleurContext } from '@fleur/react'
 import { ContextMenu } from '@/components/ContextMenu'
+import type { SpreadType } from '@/utils/Spread'
+import { AddEffectButton } from './AddEffectButton'
 import type { OpenedEditor } from './CurvePanel'
 import { EffectList } from './EffectList'
 import { EffectMenuItems } from './EffectMenuItems'
 import { ParamRow } from './ParamRow'
-import { listParams, type ParamEntry } from './params'
+import { getClipParams, getEffectParams, type ParamEntry } from './params'
 
 /** Parameters of the clip and its effects. Rows have to line up with `KeyframeTracks` */
 export const ClipParamList = ({
-  clipId,
+  clip,
   onOpenEditor,
 }: {
-  clipId: ClipId
+  clip: SpreadType<Delir.Entity.Clip>
   onOpenEditor: (editor: OpenedEditor | null) => void
 }) => {
+  const { getStore } = useFleurContext()
+
   const renderParam = (param: ParamEntry) => (
     <ParamRow
       key={`${param.target.entityId}-${param.target.paramName}`}
-      clipId={clipId}
+      clip={clip}
       param={param}
-      onOpenEditor={(type) => onOpenEditor({ type, clipId })}
+      onOpenEditor={(type) => onOpenEditor({ type, clipId: clip.id })}
     />
   )
 
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger className="bg-background-dark">
-        {listParams('clip', clipId).map(renderParam)}
+        {getClipParams(clip).map(renderParam)}
         <EffectList
-          clipId={clipId}
-          renderParams={(effectId) => listParams('effect', effectId).map(renderParam)}
+          clip={clip}
+          renderParams={(effect) => getEffectParams(getStore, effect).map(renderParam)}
           onRemove={() => onOpenEditor(null)}
         />
+        <AddEffectButton clipId={clip.id} />
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner>
           <ContextMenu.Popup>
-            <EffectMenuItems clipId={clipId} />
+            <EffectMenuItems clipId={clip.id} />
           </ContextMenu.Popup>
         </ContextMenu.Positioner>
       </ContextMenu.Portal>

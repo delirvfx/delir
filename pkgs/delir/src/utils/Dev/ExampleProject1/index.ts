@@ -1,116 +1,167 @@
-import type { CompositionId, Delir } from '@delirvfx/core2'
+import * as Delir from '@delirvfx/core'
 import audioUrl from './Dawn.mp3'
 import videoUrl from './big_buck_bunny.mp4'
 import imageUrl from './image.png'
 
-const FRAMERATE = 30
-const DURATION_FRAMES = FRAMERATE * 10
+const assign = <T>(dest: T, ...sources: Partial<T>[]): T => Object.assign(dest as any, ...sources)
 
-/** Replace the project with the example, and return its composition */
-export const loadExampleProject = (delir: Delir): CompositionId => {
-  const { assets, compositions, layers, clips, effects, keyframes, expressions } = delir.commands
-  delir.load()
+const fps = 30
+const durationFrames = fps * 10
+const project = new Delir.Entity.Project({})
 
-  const videoId = assets.add({ name: 'BigBuckBunny', fileType: 'mp4', path: new URL(videoUrl, location.href).href })
-  const audioId = assets.add({ name: 'Audio', fileType: 'mp3', path: new URL(audioUrl, location.href).href })
-  const imageId = assets.add({ name: 'Image', fileType: 'png', path: new URL(imageUrl, location.href).href })
+const videoAsset = new Delir.Entity.Asset({
+  name: 'BigBuckBunny',
+  fileType: 'mp4',
+  path: new URL(videoUrl, location.href).href,
+})
 
-  const compositionId = compositions.add({
-    name: 'Master Composition',
-    width: 1280,
-    height: 720,
-    framerate: FRAMERATE,
-    durationFrames: DURATION_FRAMES,
-    audioChannels: 2,
-    samplingRate: 48000,
-    backgroundColor: { type: 'rgb', r: 0, g: 188, b: 255 },
-  })
+const audioAsset = new Delir.Entity.Asset({
+  name: 'Audio',
+  fileType: 'mp3',
+  path: new URL(audioUrl, location.href).href,
+})
 
-  // From the front to the back
-  const [adjustmentLayerId, textLayerId, audioLayerId, sketchLayerId, videoLayerId, solidLayerId] = [
-    'Audio',
-    '🔥 FIRE 🔥',
-    'NYAN = ^ . ^ = CAT',
-    'GENERATIVE',
-    'VERY CUTE 🐰-CHAN',
-    'SOLID',
-  ].map((name) => layers.add({ compositionId, name, at: 'last' }))
+const imageAsset = new Delir.Entity.Asset({
+  name: 'Image',
+  fileType: 'png',
+  path: new URL(imageUrl, location.href).href,
+})
+;[videoAsset, audioAsset, imageAsset].forEach((asset) => project.addAsset(asset))
 
-  const adjustmentClipId = clips.add({
-    layerId: adjustmentLayerId,
-    renderer: 'adjustment',
-    placedFrame: 30,
-    durationFrames: 30,
-  })
-  effects.add(adjustmentClipId, { processor: '@delirvfx/posteffect-the-world' })
+// Maser Composition
+const composition = new Delir.Entity.Composition({
+  name: 'Master Composition',
+  width: 1280,
+  height: 720,
+  framerate: fps,
+  durationFrames: durationFrames,
+  audioChannels: 2,
+  samplingRate: 48000,
+  backgroundColor: new Delir.Values.ColorRGB(0, 188, 255),
+})
 
-  const textClipId = clips.add({
-    layerId: textLayerId,
+project.addComposition(composition)
+
+const layer1 = new Delir.Entity.Layer({
+  name: 'Audio',
+})
+
+const layer2 = new Delir.Entity.Layer({
+  name: '🔥 FIRE 🔥',
+})
+
+const layer3 = new Delir.Entity.Layer({
+  name: 'NYAN = ^ . ^ = CAT',
+})
+
+const layer4 = new Delir.Entity.Layer({
+  name: 'GENERATIVE',
+})
+const layer5 = new Delir.Entity.Layer({
+  name: 'VERY CUTE 🐰-CHAN',
+})
+
+const layer6 = new Delir.Entity.Layer({
+  name: 'SOLID',
+})
+;[layer6, layer5, layer4, layer3, layer2, layer1].forEach((layer) => {
+  composition.addLayer(layer)
+})
+
+//
+// Clips
+//
+
+const textClip = assign(
+  new Delir.Entity.Clip({
     renderer: 'text',
     placedFrame: 0,
-    durationFrames: DURATION_FRAMES,
-    params: { text: 'test', color: { type: 'rgba', r: 0, g: 0, b: 0, a: 1 } },
-  })
-  expressions.set('clips', textClipId, 'text', {
-    language: 'typescript',
-    code: '`time:${thisComp.time}\\nframe:${thisComp.frame}`',
-  })
+    durationFrames,
+  }),
+  {
+    keyframes: {
+      text: [new Delir.Entity.Keyframe({ value: 'test', frameOnClip: 0 })],
+      source: [
+        new Delir.Entity.Keyframe({
+          value: { assetId: videoAsset.id },
+          frameOnClip: 0,
+        }),
+      ],
+      loop: [new Delir.Entity.Keyframe({ value: true, frameOnClip: 0 })],
+      color: [
+        new Delir.Entity.Keyframe({
+          value: new Delir.Values.ColorRGBA(0, 0, 0, 1),
+          frameOnClip: 0,
+        }),
+      ],
+      // x: [
+      //     new Delir.Entity.Keyframe({value: 0, frameOnClip: 0, easeOutParam: [.4, .5]}),
+      //     new Delir.Entity.Keyframe({value: 300, frameOnClip: 600, easeInParam: [.6, .5]}),
+      // ],
+      // y: [
+      //     new Delir.Entity.Keyframe({value: 130, frameOnClip: 0, easeOutParam: [.4, .5]}),
+      // ],
+    },
+    expressions: {
+      text: new Delir.Values.Expression('typescript', '`time:${thisComp.time}\\nframe:${thisComp.frame}`'),
+    },
+  },
+)
 
-  const audioClipId = clips.add({
-    layerId: audioLayerId,
+const audioClip = assign(
+  new Delir.Entity.Clip({
     renderer: 'audio',
     placedFrame: 15,
-    durationFrames: DURATION_FRAMES,
-    params: { source: { type: 'asset', assetId: audioId }, startTime: 33, volume: 60 },
-  })
-  keyframes.set({ ownerId: audioClipId, paramName: 'volume', frameOnClip: 120 }, { value: 60 })
+    durationFrames,
+  }),
+  {
+    keyframes: {
+      source: [
+        new Delir.Entity.Keyframe({
+          value: { assetId: audioAsset.id },
+          frameOnClip: 0,
+        }),
+      ],
+      startTime: [
+        new Delir.Entity.Keyframe({
+          value: 33,
+          frameOnClip: 0,
+        }),
+      ],
+      volume: [
+        new Delir.Entity.Keyframe({
+          value: 60,
+          frameOnClip: 0,
+        }),
+        new Delir.Entity.Keyframe({
+          value: 60,
+          frameOnClip: 120,
+        }),
+      ],
+    },
+  },
+)
 
-  const sketchClipId = clips.add({
-    layerId: sketchLayerId,
+const adjustmentClip = new Delir.Entity.Clip({
+  renderer: 'adjustment',
+  placedFrame: 30,
+  durationFrames: 30,
+})
+
+const p5jsClip = assign(
+  new Delir.Entity.Clip({
     renderer: 'p5js',
     placedFrame: 0,
-    durationFrames: DURATION_FRAMES,
-    params: { sketch: { type: 'expression', language: 'javascript', code: createSketch(imageId) } },
-  })
-  effects.add(sketchClipId, {
-    processor: '@delirvfx/posteffect-chromakey',
-    params: { keyColor: { type: 'rgb', r: 255, g: 255, b: 255 } },
-  })
-  const colorId = effects.add(sketchClipId, {
-    processor: '@delirvfx/posteffect-color-slider',
-    referenceName: 'Color',
-    // `fill` of p5.js takes alpha from 0 to 255
-    params: { value: { type: 'rgba', r: 0, g: 0, b: 0, a: 255 } },
-  })
-  keyframes.set(
-    { ownerId: colorId, paramName: 'value', frameOnClip: 150 },
-    { value: { type: 'rgba', r: 255, g: 255, b: 255, a: 255 } },
-  )
-
-  const videoClipId = clips.add({
-    layerId: videoLayerId,
-    renderer: 'video',
-    placedFrame: 0,
-    durationFrames: DURATION_FRAMES,
-    params: { source: { type: 'asset', assetId: videoId } },
-  })
-  const x = { ownerId: videoClipId, paramName: 'x' }
-  keyframes.set({ ...x, frameOnClip: 0 }, { value: 0, curve: { type: 'bezier', points: [1, 0, 1, 1] } })
-  keyframes.set({ ...x, frameOnClip: 300 }, { value: 300 })
-
-  clips.add({
-    layerId: solidLayerId,
-    renderer: 'solid',
-    placedFrame: 100,
-    durationFrames: 120,
-    params: { color: { type: 'rgb', r: 100, g: 100, b: 100 } },
-  })
-
-  delir.history.clear()
-  return compositionId
-}
-
-const createSketch = (imageId: string) => `
+    durationFrames: 30 * 10,
+  }),
+  {
+    keyframes: {
+      sketch: [
+        new Delir.Entity.Keyframe({
+          frameOnClip: 0,
+          value: new Delir.Values.Expression(
+            'javascript',
+            `
 // Link: https://p5js.org/examples/simulate-snowflakes.html
 let snowflakes = []; // array to hold snowflake objects
 let img
@@ -119,7 +170,7 @@ function setup() {
     // createCanvas(400, 600);
     // fill(240);
     noStroke();
-    img = loadImage('delir:${imageId}')
+    img = loadImage('delir:${imageAsset.id}')
 }
 
 function draw() {
@@ -175,4 +226,133 @@ function snowflake() {
         ellipse(this.posX, this.posY, this.size);
     };
 }
-`
+`,
+          ),
+        }),
+      ],
+    },
+  },
+)
+
+const videoClip = assign(
+  new Delir.Entity.Clip({
+    renderer: 'video',
+    placedFrame: 0,
+    durationFrames: 30 * 10,
+  }),
+  {
+    keyframes: {
+      source: [
+        new Delir.Entity.Keyframe({
+          value: { assetId: videoAsset.id },
+          frameOnClip: 0,
+        }),
+      ],
+      x: [
+        new Delir.Entity.Keyframe({
+          value: 0,
+          frameOnClip: 0,
+          easeOutParam: [1, 0],
+        }),
+        new Delir.Entity.Keyframe({
+          value: 300,
+          frameOnClip: 300,
+          easeInParam: [1, 1],
+        }),
+      ],
+    },
+  },
+)
+
+const solidClip = assign(
+  new Delir.Entity.Clip({
+    renderer: 'solid',
+    placedFrame: 100,
+    durationFrames: 120,
+  }),
+  {
+    keyframes: {
+      color: [
+        new Delir.Entity.Keyframe({
+          value: new Delir.Values.ColorRGB(100, 100, 100),
+          frameOnClip: 0,
+        }),
+      ],
+    },
+  },
+)
+
+layer1.addClip(adjustmentClip)
+layer2.addClip(textClip)
+layer3.addClip(audioClip)
+layer4.addClip(p5jsClip)
+layer5.addClip(videoClip)
+layer6.addClip(solidClip)
+
+//
+// Effects
+//
+adjustmentClip.addEffect(
+  assign(
+    new Delir.Entity.Effect({
+      processor: '@delirvfx/posteffect-the-world',
+    }),
+    {
+      // keyframes: {
+      //     color: [
+      //         assign(new Delir.Entity.Keyframe(), {
+      //             frameOnClip: 40,
+      //             value: new Delir.Values.ColorRGBA(30, 170, 200, 1),
+      //         }),
+      //         assign(new Delir.Entity.Keyframe(), {
+      //             frameOnClip: 200,
+      //             value: new Delir.Values.ColorRGBA(200, 170, 30, 1),
+      //         }),
+      //     ]
+      // }
+    },
+  ),
+)
+
+p5jsClip.addEffect(
+  assign(
+    new Delir.Entity.Effect({
+      processor: '@delirvfx/posteffect-chromakey',
+    }),
+    {
+      keyframes: {
+        keyColor: [
+          new Delir.Entity.Keyframe({
+            frameOnClip: 0,
+            value: new Delir.Values.ColorRGBA(255, 255, 255, 1),
+          }),
+        ],
+      },
+    },
+  ),
+)
+
+p5jsClip.addEffect(
+  assign(
+    new Delir.Entity.Effect({
+      processor: '@delirvfx/posteffect-color-slider',
+      referenceName: 'Color',
+    }),
+    {
+      keyframes: {
+        value: [
+          new Delir.Entity.Keyframe({
+            frameOnClip: 0,
+            value: new Delir.Values.ColorRGBA(0, 0, 0, 255),
+          }),
+          new Delir.Entity.Keyframe({
+            frameOnClip: 150,
+            value: new Delir.Values.ColorRGBA(255, 255, 255, 255),
+          }),
+        ],
+      },
+    },
+  ),
+)
+
+export default project

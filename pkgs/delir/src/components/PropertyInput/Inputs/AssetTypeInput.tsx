@@ -1,33 +1,32 @@
-import type { AssetReference } from '@delirvfx/core2'
+import * as Delir from '@delirvfx/core'
 import { useEffect, useState } from 'react'
 import { SimpleSelect } from '@/components/SimpleSelect'
-import { useChildIds } from '@/hooks/useChildIds'
-import { useEntities } from '@/hooks/useEntities'
+import { useTranslation } from '@/locales'
 import { useEventCallback } from '@/utils/hooks'
-import t from './Inputs.i18n'
 
 interface Props {
-  value: AssetReference | null
+  value: Delir.Values.AssetPointer | null
+  assets: readonly Delir.Entity.Asset[]
   /** extensions without `.` prefix */
   accepts: string[]
-  onChange: (value: AssetReference | null) => void
+  onChange: (value: Delir.Values.AssetPointer | null) => void
 }
 
-export const AssetTypeInput = ({ value, accepts, onChange }: Props) => {
+export const AssetTypeInput = ({ assets, value, accepts, onChange }: Props) => {
+  const t = useTranslation()
   const assetId = value?.assetId ?? ''
   const [currentId, setId] = useState(assetId)
-  const assets = useEntities('assets', useChildIds('assets'))
   const acceptedAssets = assets.filter((asset) => accepts.includes(asset.fileType))
 
   useEffect(() => setId(assetId), [assetId])
 
   const handleChange = useEventCallback((id: string) => {
     setId(id)
-    onChange(id === '' ? null : { type: 'asset', assetId: id })
+    onChange(id === '' ? null : new Delir.Values.AssetPointer(id))
   })
 
   if (acceptedAssets.length === 0) {
-    return <SimpleSelect $size="xs" disabled value="" items={[{ label: t(t.k.noAssets), value: '' }]} />
+    return <SimpleSelect $size="xs" disabled value="" items={[{ label: t('propertyInput.noAssets'), value: '' }]} />
   }
 
   return (

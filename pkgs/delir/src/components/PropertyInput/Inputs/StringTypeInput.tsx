@@ -1,8 +1,8 @@
 import { type KeyboardEvent, useState } from 'react'
 import { Button } from '@/components/Button'
 import { Popover } from '@/components/Popover'
+import { useTranslation } from '@/locales'
 import { useEventCallback } from '@/utils/hooks'
-import t from './Inputs.i18n'
 
 interface Props {
   value: string
@@ -10,6 +10,7 @@ interface Props {
 }
 
 export const StringTypeInput = ({ value, onChange }: Props) => {
+  const t = useTranslation()
   const [currentValue, setValue] = useState(value)
   const [opened, setOpened] = useState(false)
 
@@ -54,10 +55,10 @@ export const StringTypeInput = ({ value, onChange }: Props) => {
         />
         <div className="mt-2 flex justify-end gap-2">
           <Button $variant="secondary" $size="sm" onClick={handleDiscard}>
-            {t(t.k.discard)}
+            {t('propertyInput.discard')}
           </Button>
           <Button $size="sm" onClick={handleConfirm}>
-            {t(t.k.okWithShortcutKey)}
+            {t('propertyInput.okWithShortcutKey')}
           </Button>
         </div>
       </Popover.Content>

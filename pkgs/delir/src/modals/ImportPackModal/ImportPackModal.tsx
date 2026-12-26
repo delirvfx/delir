@@ -3,8 +3,8 @@ import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
 import { FormSection } from '@/components/FormSection'
 import { PathInput } from '@/components/PathInput'
+import { useTranslation } from '@/locales'
 import { useEventCallback, useValidation } from '@/utils/hooks'
-import t from './ImportPackModal.i18n'
 
 export type ImportPackResponse =
   | { cancelled: true }
@@ -15,12 +15,13 @@ export type ImportPackResponse =
     }
 
 export const ImportPackModal = ({ onClose }: { onClose: (result: ImportPackResponse) => void }) => {
+  const t = useTranslation()
   const [src, setSrc] = useState<string | null>(null)
   const [dist, setDist] = useState<string | null>(null)
 
   const { errors, isValid } = useValidation((errors) => {
-    errors.src = src == null ? t(t.k.errors.requireImportFile) : null
-    errors.dist = dist == null ? t(t.k.errors.requireExportDir) : null
+    errors.src = src == null ? t('importPackModal.errors.requireImportFile') : null
+    errors.dist = dist == null ? t('importPackModal.errors.requireExportDir') : null
   })
 
   const handleClickSrc = useEventCallback(async () => {
@@ -48,24 +49,24 @@ export const ImportPackModal = ({ onClose }: { onClose: (result: ImportPackRespo
   return (
     <Dialog.Root open onOpenChange={handleOpenChange}>
       <Dialog.Content className="w-xl">
-        <Dialog.Title>{t(t.k.title)}</Dialog.Title>
+        <Dialog.Title>{t('importPackModal.title')}</Dialog.Title>
 
         <div className="flex flex-col gap-4">
-          <FormSection as="div" label={`${t(t.k.importing)} *`} error={errors.src}>
+          <FormSection as="div" label={`${t('importPackModal.importing')} *`} error={errors.src}>
             <PathInput value={src} onClick={handleClickSrc} />
           </FormSection>
 
-          <FormSection as="div" label={`${t(t.k.extracting)} *`} error={errors.dist}>
+          <FormSection as="div" label={`${t('importPackModal.extracting')} *`} error={errors.dist}>
             <PathInput value={dist} onClick={handleClickDist} />
           </FormSection>
         </div>
 
         <div className="mt-6 flex justify-end gap-2">
           <Button $variant="secondary" $size="sm" onClick={() => handleOpenChange(false)}>
-            {t(t.k.buttons.cancel)}
+            {t('importPackModal.buttons.cancel')}
           </Button>
           <Button $size="sm" onClick={handleClickSubmit}>
-            {t(t.k.buttons.continue)}
+            {t('importPackModal.buttons.continue')}
           </Button>
         </div>
       </Dialog.Content>

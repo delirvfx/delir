@@ -1,43 +1,55 @@
-import type { ClipId, TimelineView } from '@delirvfx/core2'
+import type * as Delir from '@delirvfx/core'
+import { useFleurContext } from '@fleur/react'
 import { memo } from 'react'
 import { ContextMenu } from '@/components/ContextMenu'
-import { delir } from '@/domain/delir'
-import { removeSelectedClips } from '@/domain/Editor/operations'
-import { useEntity } from '@/hooks/useEntity'
+import * as EditorOps from '@/domain/Editor/operations'
+import { getSelectedClipIds } from '@/domain/Editor/selectors'
+import * as ProjectOps from '@/domain/Project/operations'
+import { useTranslation } from '@/locales'
+import type { SpreadType } from '@/utils/Spread'
 import { twm } from '@/utils/tailwind'
-import t from './Clip.i18n'
 import { useClipDragContext } from './ClipDragContext'
-import { CLIP_APPEARANCES, useClipTitle } from './clipAppearance'
+import { CLIP_APPEARANCES } from './clipAppearance'
 import { LayerMenuItems } from './LayerMenuItems'
 
 export const Clip = memo(
   ({
-    clipId,
-    view,
-    top,
+    clip,
+    title,
+    layerId,
+    layerIndex,
     active,
+    postEffectPlugins,
+    width,
+    left,
+    top,
     hasError,
   }: {
-    clipId: ClipId
-    view: TimelineView
-    /** How far the clip is dragged vertically, in pixels */
+    clip: SpreadType<Delir.Entity.Clip>
+    title: string
+    layerId: string
+    layerIndex: number
     top: number
+    left: number
+    width: number
     active: boolean
+    postEffectPlugins: Delir.PluginSupport.Types.PluginSummary[]
     hasError: boolean
   }) => {
-    const clip = useEntity('clips', clipId)
-    const title = useClipTitle(clipId)
+    const t = useTranslation()
+    const { executeOperation, getStore } = useFleurContext()
     const { beginClipDrag, beginClipResize } = useClipDragContext()
-    if (!clip) return null
-
-    const { placedFrame, durationFrames, layerId } = clip
     const appearance = CLIP_APPEARANCES[clip.renderer]
-    const left = delir.timeline.framesToPixels(view, placedFrame)
-    const width = delir.timeline.framesToPixels(view, durationFrames)
+
+    const seekTo = (frame: number) => executeOperation(EditorOps.seekPreviewFrame, { frame })
 
     const removeClip = () => {
-      if (active) removeSelectedClips()
-      else delir.commands.clips.remove(clipId)
+      executeOperation(ProjectOps.removeClips, { clipIds: active ? getSelectedClipIds(getStore) : [clip.id] })
+    }
+
+    const addEffect = (processorId: string) => {
+      executeOperation(ProjectOps.addEffectIntoClip, { clipId: clip.id, processorId })
+      executeOperation(EditorOps.seekPreviewFrame, {})
     }
 
     return (
@@ -45,9 +57,9 @@ export const Clip = memo(
         <div
           className={twm('absolute top-0.5 h-5 min-w-0.5', active && 'z-1')}
           style={{ left, width, transform: top === 0 ? undefined : `translateY(${top}px)` }}
-          onMouseDown={(e) => beginClipDrag(clipId, e)}
+          onMouseDown={(e) => beginClipDrag(clip, e)}
           tabIndex={-1}
-          data-clip-id={clipId}
+          data-clip-id={clip.id}
         >
           <ContextMenu.Trigger
             className={twm(
@@ -69,7 +81,7 @@ export const Clip = memo(
               className={twm('absolute inset-y-0 w-1.5 cursor-ew-resize', edge === 'head' ? 'left-0' : 'right-0')}
               onMouseDown={(e) => {
                 e.stopPropagation()
-                beginClipResize(clipId, edge, e)
+                beginClipResize(clip, edge, e)
               }}
             />
           ))}
@@ -77,26 +89,32 @@ export const Clip = memo(
         <ContextMenu.Portal>
           <ContextMenu.Positioner>
             <ContextMenu.Popup>
-              <ContextMenu.Item onClick={() => delir.preview.seek(placedFrame)}>
-                {t(t.k.contextMenu.seekToHeadOfClip)}
+              <ContextMenu.Item onClick={() => seekTo(clip.placedFrame)}>
+                {t('clip.contextMenu.seekToHeadOfClip')}
               </ContextMenu.Item>
-              <ContextMenu.Item onClick={() => delir.preview.seek(placedFrame + durationFrames)}>
-                {t(t.k.contextMenu.seekToTailOfClip)}
+              <ContextMenu.Item onClick={() => seekTo(clip.placedFrame + clip.durationFrames)}>
+                {t('clip.contextMenu.seekToTailOfClip')}
               </ContextMenu.Item>
               <ContextMenu.SubmenuRoot>
-                <ContextMenu.SubmenuTrigger>{t(t.k.contextMenu.effect)}</ContextMenu.SubmenuTrigger>
+                <ContextMenu.SubmenuTrigger>{t('clip.contextMenu.effect')}</ContextMenu.SubmenuTrigger>
                 <ContextMenu.Portal>
                   <ContextMenu.Positioner>
                     <ContextMenu.Popup>
-                      <EffectPluginItems clipId={clipId} />
+                      {postEffectPlugins.length === 0 && (
+                        <ContextMenu.Item disabled>{t('clip.contextMenu.pluginUnavailable')}</ContextMenu.Item>
+                      )}
+                      {postEffectPlugins.map(({ id, name }) => (
+                        <ContextMenu.Item key={id} onClick={() => addEffect(id)}>
+                          {name}
+                        </ContextMenu.Item>
+                      ))}
                     </ContextMenu.Popup>
                   </ContextMenu.Positioner>
                 </ContextMenu.Portal>
               </ContextMenu.SubmenuRoot>
+              <ContextMenu.Item onClick={removeClip}>{t('clip.contextMenu.remove')}</ContextMenu.Item>
               <ContextMenu.Separator />
-              <ContextMenu.Item onClick={removeClip}>{t(t.k.contextMenu.remove)}</ContextMenu.Item>
-              <ContextMenu.Separator />
-              <LayerMenuItems layerId={layerId} />
+              <LayerMenuItems layerId={layerId} layerIndex={layerIndex} />
             </ContextMenu.Popup>
           </ContextMenu.Positioner>
         </ContextMenu.Portal>
@@ -104,15 +122,3 @@ export const Clip = memo(
     )
   },
 )
-
-/** Items to add an effect. Separated to read the plugins when the menu is opened. */
-const EffectPluginItems = ({ clipId }: { clipId: ClipId }) => {
-  const plugins = delir.getPlugins()
-  if (plugins.length === 0) return <ContextMenu.Item disabled>{t(t.k.contextMenu.pluginUnavailable)}</ContextMenu.Item>
-
-  return plugins.map(({ id, name }) => (
-    <ContextMenu.Item key={id} onClick={() => delir.commands.effects.add(clipId, { processor: id })}>
-      {name}
-    </ContextMenu.Item>
-  ))
-}

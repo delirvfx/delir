@@ -13,8 +13,8 @@ import { Dialog } from '@/components/Dialog'
 import { FormSection } from '@/components/FormSection'
 import { PathInput } from '@/components/PathInput'
 import { SimpleSelect } from '@/components/SimpleSelect'
+import { useTranslation } from '@/locales'
 import { useEventCallback, useObjectState, useValidation } from '@/utils/hooks'
-import t from './RenderingSettingModal.i18n'
 
 export interface RenderingOption {
   destination: string
@@ -71,6 +71,7 @@ const AUDIO_BITRATE_ITEMS = [
 ]
 
 export const RenderingSettingModal = ({ onClose }: Props) => {
+  const t = useTranslation()
   const [encoding, setEncoding] = useObjectState<EncodingOption>(PRESETS[0].option)
   const [{ destPath }, setState] = useObjectState({ destPath: '' })
 
@@ -78,7 +79,7 @@ export const RenderingSettingModal = ({ onClose }: Props) => {
   const codecs = CODECS_BY_FORMAT[format]
 
   const { errors, isValid } = useValidation((errors) => {
-    errors.destPath = destPath === '' ? t(t.k.errors.destRequired) : null
+    errors.destPath = destPath === '' ? t('renderingSettingModal.errors.destRequired') : null
   })
 
   const updateEncoding = useEventCallback((patch: Partial<EncodingOption>) => {
@@ -119,10 +120,10 @@ export const RenderingSettingModal = ({ onClose }: Props) => {
   return (
     <Dialog.Root open onOpenChange={handleOpenChange}>
       <Dialog.Content className="w-xl">
-        <Dialog.Title>{t(t.k.title)}</Dialog.Title>
+        <Dialog.Title>{t('renderingSettingModal.title')}</Dialog.Title>
 
         <div className="flex flex-col gap-4">
-          <FormSection as="div" label={t(t.k.encodingPreset)}>
+          <FormSection as="div" label={t('renderingSettingModal.encodingPreset')}>
             <SimpleSelect
               value={currentPreset?.value ?? null}
               items={PRESETS}
@@ -130,15 +131,19 @@ export const RenderingSettingModal = ({ onClose }: Props) => {
             />
           </FormSection>
 
-          <FormSection as="div" label={t(t.k.saveTo)} error={errors.destPath}>
-            <PathInput value={destPath} placeholder={t(t.k.saveToPlaceholder)} onClick={handleClickDestination} />
+          <FormSection as="div" label={t('renderingSettingModal.saveTo')} error={errors.destPath}>
+            <PathInput
+              value={destPath}
+              placeholder={t('renderingSettingModal.saveToPlaceholder')}
+              onClick={handleClickDestination}
+            />
           </FormSection>
         </div>
 
-        <h2 className="mt-6 mb-3 text-sm font-medium">{t(t.k.advancedOptions)}</h2>
+        <h2 className="mt-6 mb-3 text-sm font-medium">{t('renderingSettingModal.advancedOptions')}</h2>
 
         <div className="grid grid-cols-2 gap-4">
-          <FormSection as="div" className="col-span-2" label={t(t.k.format)}>
+          <FormSection as="div" className="col-span-2" label={t('renderingSettingModal.format')}>
             <SimpleSelect
               value={format}
               items={FORMAT_ITEMS}
@@ -146,14 +151,14 @@ export const RenderingSettingModal = ({ onClose }: Props) => {
             />
           </FormSection>
 
-          <FormSection as="div" label={t(t.k.videoCodec)}>
+          <FormSection as="div" label={t('renderingSettingModal.videoCodec')}>
             <SimpleSelect
               value={vCodec}
               items={codecs.video.map((value) => ({ value, label: VIDEO_CODEC_LABELS[value] }))}
               onValueChange={(value) => updateEncoding({ vCodec: value as VideoCodec })}
             />
           </FormSection>
-          <FormSection as="div" label={t(t.k.bitrate)}>
+          <FormSection as="div" label={t('renderingSettingModal.bitrate')}>
             <SimpleSelect
               value={String(vBitrate ?? '')}
               items={VIDEO_BITRATE_ITEMS}
@@ -167,17 +172,17 @@ export const RenderingSettingModal = ({ onClose }: Props) => {
               disabled={!canUseAlpha(encoding)}
               onCheckedChange={(checked) => updateEncoding({ useAlpha: checked })}
             />
-            {t(t.k.useAlpha)}
+            {t('renderingSettingModal.useAlpha')}
           </label>
 
-          <FormSection as="div" label={t(t.k.audioCodec)}>
+          <FormSection as="div" label={t('renderingSettingModal.audioCodec')}>
             <SimpleSelect
               value={aCodec}
               items={codecs.audio.map((value) => ({ value, label: AUDIO_CODEC_LABELS[value] }))}
               onValueChange={(value) => updateEncoding({ aCodec: value as AudioCodec })}
             />
           </FormSection>
-          <FormSection as="div" label={t(t.k.bitrate)}>
+          <FormSection as="div" label={t('renderingSettingModal.bitrate')}>
             <SimpleSelect
               value={aCodec.startsWith('pcm') ? '' : String(aBitrate ?? '')}
               items={AUDIO_BITRATE_ITEMS}
@@ -189,10 +194,10 @@ export const RenderingSettingModal = ({ onClose }: Props) => {
 
         <div className="mt-6 flex justify-end gap-2">
           <Button $variant="secondary" $size="sm" onClick={() => handleOpenChange(false)}>
-            {t(t.k.cancel)}
+            {t('renderingSettingModal.cancel')}
           </Button>
           <Button $size="sm" onClick={handleClickStart}>
-            {t(t.k.startRendering)}
+            {t('renderingSettingModal.startRendering')}
           </Button>
         </div>
       </Dialog.Content>

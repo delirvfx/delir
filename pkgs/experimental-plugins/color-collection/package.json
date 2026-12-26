@@ -5,11 +5,10 @@
   "license": "MIT",
   "main": "index.js",
   "engines": {
-    "@delirvfx/core2": "0.13.x"
+    "@delirvfx/core": "0.11.x"
   },
   "delir": {
     "name": "Color collection",
-    "type": "post-effect",
-    "runtime": "worker"
+    "type": "post-effect"
   }
 }

@@ -1,10 +1,11 @@
+import { useFleurContext, useStore } from '@fleur/react'
 import { useEffect, useState } from 'react'
-import { useSnapshot } from 'valtio'
 import { Dialog } from '@/components/Dialog'
 import { LiquidGlassFilter } from '@/components/LiquidGlassFilter'
 import { Resizable } from '@/components/Resizable'
-import { editorState } from '@/domain/Editor/editorState'
-import { autoSaveProject, changePreferenceOpenState } from '@/domain/Editor/operations'
+import EditorStore from '@/domain/Editor/EditorStore'
+import * as EditorOps from '@/domain/Editor/operations'
+import { useEventCallback } from '@/utils/hooks'
 import { AssetsView } from '../AssetsView/AssetsView'
 import { NavigationView } from '../NavigationView/NavigationView'
 import { Notifications } from '../Notifications/Notifications'
@@ -17,11 +18,14 @@ import { ShortcutHandler } from './ShortcutHandler'
 const AUTO_SAVE_INTERVAL_MS = 3 * 60 * 1000
 
 export const AppView = () => {
-  const { preferenceOpened } = useSnapshot(editorState)
+  const { executeOperation } = useFleurContext()
+  const { preferenceOpened } = useStore((getStore) => ({
+    preferenceOpened: getStore(EditorStore).getState().preferenceOpened,
+  }))
   const [initialTimelineHeight] = useState(() => Math.round(window.innerHeight / 2))
 
   useEffect(() => {
-    const timer = setInterval(autoSaveProject, AUTO_SAVE_INTERVAL_MS)
+    const timer = setInterval(() => executeOperation(EditorOps.autoSaveProject), AUTO_SAVE_INTERVAL_MS)
     return () => clearInterval(timer)
   }, [])
 
@@ -35,6 +39,10 @@ export const AppView = () => {
       for (const event of events) window.removeEventListener(event, prevent)
     }
   }, [])
+
+  const handlePreferenceOpenChange = useEventCallback((open: boolean) => {
+    executeOperation(EditorOps.changePreferenceOpenState, { open })
+  })
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -70,9 +78,9 @@ export const AppView = () => {
       </main>
       <Notifications />
       <RenderingWaiter />
-      <Dialog.Root open={preferenceOpened} onOpenChange={(open) => changePreferenceOpenState(open)}>
-        <Dialog.Content className="h-dvh max-h-none w-dvw max-w-none rounded-none border-0 p-0">
-          <Preference onClose={() => changePreferenceOpenState(false)} />
+      <Dialog.Root open={preferenceOpened} onOpenChange={handlePreferenceOpenChange}>
+        <Dialog.Content className="h-96 w-2xl overflow-hidden p-0">
+          <Preference onClose={() => handlePreferenceOpenChange(false)} />
         </Dialog.Content>
       </Dialog.Root>
     </div>

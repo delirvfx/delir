@@ -1,16 +1,16 @@
-import type { KeyframeId, LayerId } from '@delirvfx/core2'
+import { useFleurContext, useStore } from '@fleur/react'
 import { Magnet, Plus, Spline, ZoomIn } from 'lucide-react'
 import Mousetrap from 'mousetrap'
+import type * as Delir from '@delirvfx/core'
 import { type KeyboardEvent, type UIEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { IconButton } from '@/components/IconButton'
 import { Menu } from '@/components/Menu'
-import { delir } from '@/domain/delir'
-import { editorState } from '@/domain/Editor/editorState'
-import { copyClips, cutClips, notify, removeSelectedClips } from '@/domain/Editor/operations'
-import { addLayerWithAsset } from '@/domain/Project/operations'
-import { useActiveComposition } from '@/hooks/useActiveComposition'
-import { useEntity } from '@/hooks/useEntity'
-import { useSelectedClipIds } from '@/hooks/useSelectedClipIds'
+import EditorStore from '@/domain/Editor/EditorStore'
+import * as EditorOps from '@/domain/Editor/operations'
+import { getSelectedClipIds, getSelectedClips } from '@/domain/Editor/selectors'
+import * as ProjectOps from '@/domain/Project/operations'
+import RendererStore from '@/domain/Renderer/RendererStore'
+import { useTranslation } from '@/locales'
 import { useEventCallback } from '@/utils/hooks'
 import { Platform } from '@/utils/platform'
 import { GlobalEvent, GlobalEvents } from '../AppView/GlobalEvents'
@@ -20,17 +20,20 @@ import { KeyframeTracks } from '../KeyframeEditor/KeyframeTracks'
 import { ClipDragMediator } from './ClipDragMediator'
 import { Gradations } from './Gradations'
 import { LayerLabelList } from './LayerLabelList'
-import t from './Timeline.i18n'
+import { createTimelineScale } from './timelineScale'
 import { useSnapping } from './useSnapping'
 
 const SELECTABLE_SCALES = [50, 100, 300, 1000]
-/** Used while no composition is opened */
-const DEFAULT_FRAMERATE = 30
 
 export const Timeline = () => {
-  const composition = useActiveComposition()
-  const selectedClipIds = useSelectedClipIds()
-  const activeClip = useEntity('clips', selectedClipIds.length === 1 ? selectedClipIds[0] : null)
+  const t = useTranslation()
+  const { executeOperation, getStore } = useFleurContext()
+  const { activeComp, activeClips, currentPointFrame, previewPlaying } = useStore((getStore) => ({
+    activeComp: getStore(EditorStore).activeComp,
+    activeClips: getSelectedClips(getStore),
+    currentPointFrame: getStore(EditorStore).currentPointFrame,
+    previewPlaying: getStore(RendererStore).previewPlaying,
+  }))
 
   const [scroll, setScroll] = useState({ top: 0, left: 0 })
   const [zoom, setZoom] = useState(1)
@@ -39,12 +42,15 @@ export const Timeline = () => {
   const [paramsOpened, setParamsOpened] = useState(true)
   const [curveOpened, setCurveOpened] = useState(true)
   const [openedEditor, setOpenedEditor] = useState<OpenedEditor | null>(null)
-  const [activeKeyframeId, setActiveKeyframeId] = useState<KeyframeId | null>(null)
+  const [activeKeyframeId, setActiveKeyframeId] = useState<string | null>(null)
 
-  const framerate = composition?.framerate ?? DEFAULT_FRAMERATE
-  const view = useMemo(() => ({ framerate, scale: zoom }), [framerate, zoom])
-  const { snapping, snappedFrame } = useSnapping(snapEnabled)
+  const scale = useMemo(
+    () => createTimelineScale({ framerate: activeComp?.framerate ?? 30, zoom }),
+    [activeComp?.framerate, zoom],
+  )
+  const { snapping, snappedFrame } = useSnapping({ comp: activeComp, scale, enabled: snapEnabled })
 
+  const activeClip = activeClips.length === 1 ? activeClips[0] : null
   const activeEditor = openedEditor && openedEditor.clipId === activeClip?.id ? openedEditor : null
 
   const timelinePaneRef = useRef<HTMLDivElement | null>(null)
@@ -52,9 +58,13 @@ export const Timeline = () => {
   const labelContainerRef = useRef<HTMLDivElement | null>(null)
   const curvePanelRef = useRef<HTMLDivElement | null>(null)
 
-  const handleGlobalCopy = useEventCallback(() => copyClips())
+  const handleGlobalCopy = useEventCallback(() => {
+    executeOperation(EditorOps.copyClips)
+  })
 
-  const handleGlobalCut = useEventCallback(() => cutClips())
+  const handleGlobalCut = useEventCallback(() => {
+    executeOperation(EditorOps.cutClips)
+  })
 
   const registerClipboardHandlers = useEventCallback(() => {
     GlobalEvents.on(GlobalEvent.copyViaApplicationMenu, handleGlobalCopy)
@@ -64,7 +74,7 @@ export const Timeline = () => {
   const handleShortcutDelete = useEventCallback((e: globalThis.KeyboardEvent) => {
     // Keyframes handle the key by themselves
     if ((e.target as HTMLElement).closest('[data-keyframe-tracks]')) return
-    removeSelectedClips()
+    executeOperation(ProjectOps.removeClips, { clipIds: getSelectedClipIds(getStore) })
   })
 
   const handleScrollLayerLabel = useEventCallback(({ currentTarget }: UIEvent<HTMLDivElement>) => {
@@ -92,8 +102,21 @@ export const Timeline = () => {
 
   const toggleParams = useEventCallback(() => setParamsOpened((opened) => !opened))
 
+  const handleSelectLayer = useEventCallback((layerId: string) => {
+    executeOperation(EditorOps.changeActiveLayer, layerId)
+  })
+
+  const handleSortLayer = useEventCallback((layerId: string, newIndex: number) => {
+    executeOperation(ProjectOps.moveLayerOrder, { layerId, newIndex })
+  })
+
   const handleAddLayer = useEventCallback(() => {
-    if (composition) delir.commands.layers.add({ compositionId: composition.id })
+    if (!activeComp) return
+    executeOperation(ProjectOps.addLayer, { targetCompositionId: activeComp.id })
+  })
+
+  const handleRemoveLayer = useEventCallback((layerId: string) => {
+    executeOperation(ProjectOps.removeLayer, { layerId })
   })
 
   const handleKeydownTimeline = useEventCallback((e: KeyboardEvent<HTMLDivElement>) => {
@@ -104,9 +127,9 @@ export const Timeline = () => {
   })
 
   const handleDropAsset = useEventCallback(() => {
-    if (!composition) {
-      notify({
-        message: t(t.k.errors.compositionNotSelected),
+    if (!activeComp) {
+      executeOperation(EditorOps.notify, {
+        message: t('timeline.errors.compositionNotSelected'),
         title: 'Woops',
         level: 'info',
         timeout: 4000,
@@ -114,8 +137,17 @@ export const Timeline = () => {
       return
     }
 
-    const { dragEntity } = editorState
-    if (dragEntity) addLayerWithAsset({ compositionId: composition.id, assetId: dragEntity.assetId })
+    const { dragEntity } = getStore(EditorStore)
+    if (dragEntity?.type !== 'asset') return
+
+    executeOperation(ProjectOps.addLayerWithAsset, {
+      targetComposition: activeComp,
+      asset: dragEntity.asset,
+    })
+  })
+
+  const handleSeek = useEventCallback((frame: number) => {
+    executeOperation(EditorOps.seekPreviewFrame, { frame })
   })
 
   useEffect(() => {
@@ -165,14 +197,15 @@ export const Timeline = () => {
     if (hiddenHeight > 0) container.scrollTop += Math.max(0, Math.min(hiddenHeight, spaceAboveLayer))
   }, [activeClip?.id, paramsOpened, curveOpened])
 
-  const isExpanded = (layerId: LayerId) => paramsOpened && layerId === activeClip?.layerId
+  const isExpanded = (layer: Delir.Entity.Layer) =>
+    paramsOpened && layer.clips.some((clip) => clip.id === activeClip?.id)
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col text-xs" tabIndex={-1}>
       <div className="flex min-h-0 flex-1" onDrop={handleDropAsset}>
         <div className="flex w-70 flex-none flex-col border-r border-border">
           <div className="flex h-[30px] w-full flex-none items-center gap-1 border-b border-foreground/40 px-1">
-            <span>{t(t.k.layers)}</span>
+            <span>{t('timeline.layers')}</span>
             <IconButton $variant="ghost" $size="xs" className="mr-auto" aria-label="Add layer" onClick={handleAddLayer}>
               <Plus size={12} />
             </IconButton>
@@ -180,8 +213,8 @@ export const Timeline = () => {
               $variant="ghost"
               $size="xs"
               $pressed={snapEnabled}
-              aria-label={t(t.k.snapping)}
-              title={t(t.k.snapping)}
+              aria-label={t('timeline.snapping')}
+              title={t('timeline.snapping')}
               onClick={() => setSnapEnabled(!snapEnabled)}
             >
               <Magnet size={12} />
@@ -190,8 +223,8 @@ export const Timeline = () => {
               $variant="ghost"
               $size="xs"
               $pressed={curveOpened}
-              aria-label={t(t.k.curve)}
-              title={t(t.k.curve)}
+              aria-label={t('timeline.curve')}
+              title={t('timeline.curve')}
               onClick={() => setCurveOpened(!curveOpened)}
             >
               <Spline size={12} />
@@ -220,15 +253,20 @@ export const Timeline = () => {
             className="min-h-0 flex-1 overflow-auto pb-5 [scrollbar-width:thin]"
             onScroll={handleScrollLayerLabel}
           >
-            {composition && (
+            {activeComp && (
               <LayerLabelList
-                compositionId={composition.id}
-                openableLayerId={activeClip?.layerId ?? null}
+                layers={activeComp.layers}
+                openableLayerId={
+                  activeComp.layers.find((layer) => layer.clips.some((clip) => clip.id === activeClip?.id))?.id ?? null
+                }
                 opened={paramsOpened}
-                renderBelowLayer={(layerId) =>
-                  isExpanded(layerId) && <ClipParamList clipId={activeClip!.id} onOpenEditor={setOpenedEditor} />
+                renderBelowLayer={(layer) =>
+                  isExpanded(layer) && <ClipParamList clip={activeClip!} onOpenEditor={setOpenedEditor} />
                 }
                 onToggle={toggleParams}
+                onLayerSort={handleSortLayer}
+                onLayerSelect={handleSelectLayer}
+                onLayerRemove={handleRemoveLayer}
               />
             )}
           </div>
@@ -236,10 +274,12 @@ export const Timeline = () => {
 
         <div ref={timelinePaneRef} className="flex min-w-0 flex-1 flex-col">
           <Gradations
-            durationFrames={composition?.durationFrames ?? null}
+            previewPlaying={previewPlaying}
+            currentFrame={currentPointFrame}
             cursorHeight={cursorHeight}
-            view={view}
+            scale={scale}
             scrollLeft={scroll.left}
+            onSeeked={handleSeek}
           />
 
           <div
@@ -247,22 +287,23 @@ export const Timeline = () => {
             className="min-h-0 flex-1 overflow-auto [scrollbar-width:thin]"
             onScroll={handleScrollTimeline}
           >
-            {composition && (
+            {activeComp && (
               <div
                 className="relative min-h-full min-w-full"
                 // Leave a margin of 2 seconds after the end of the composition
-                style={{ width: delir.timeline.framesToPixels(view, composition.durationFrames + framerate * 2) }}
+                style={{ width: scale.framesToPx(activeComp.durationFrames + activeComp.framerate * 2) }}
                 onKeyDown={handleKeydownTimeline}
               >
                 <ClipDragMediator
-                  compositionId={composition.id}
-                  view={view}
+                  comp={activeComp}
+                  scale={scale}
                   snapping={snapping}
-                  renderBelowLayer={(layerId) =>
-                    isExpanded(layerId) && (
+                  renderBelowLayer={(layer) =>
+                    isExpanded(layer) && (
                       <KeyframeTracks
-                        clipId={activeClip!.id}
-                        view={view}
+                        clip={activeClip!}
+                        layerId={layer.id}
+                        scale={scale}
                         snapping={snapping}
                         activeKeyframeId={activeKeyframeId}
                         onSelectKeyframe={setActiveKeyframeId}
@@ -272,12 +313,12 @@ export const Timeline = () => {
                 />
                 <div
                   className="pointer-events-none absolute inset-y-0 right-0 z-2 border-l border-timeline-end/60 bg-background-dark/70"
-                  style={{ left: delir.timeline.framesToPixels(view, composition.durationFrames) }}
+                  style={{ left: scale.framesToPx(activeComp.durationFrames) }}
                 />
                 {snappedFrame != null && (
                   <div
                     className="pointer-events-none absolute inset-y-0 z-3 border-l border-dashed border-warn"
-                    style={{ left: delir.timeline.framesToPixels(view, snappedFrame) }}
+                    style={{ left: scale.framesToPx(snappedFrame) }}
                   />
                 )}
               </div>
@@ -289,8 +330,8 @@ export const Timeline = () => {
       <div ref={curvePanelRef} className="flex-none">
         {activeClip && (curveOpened || activeEditor) && (
           <CurvePanel
-            clipId={activeClip.id}
-            view={view}
+            clip={activeClip}
+            scale={scale}
             scrollLeft={scroll.left}
             snapping={snapping}
             activeKeyframeId={activeKeyframeId}

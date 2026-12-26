@@ -1,35 +1,40 @@
-import {
-  type ClipId,
-  calcValueAt,
-  type Keyframe,
-  type KeyframeId,
-  type RGB,
-  type RGBA,
-  type TimelineView,
-} from '@delirvfx/core2'
+import * as Delir from '@delirvfx/core'
+import { useFleurContext, useStore } from '@fleur/react'
 import { type KeyboardEvent, type MouseEvent, useState } from 'react'
-import { toCssColor } from '@/components/PropertyInput/toCssColor'
-import { delir } from '@/domain/delir'
-import { useEntity } from '@/hooks/useEntity'
-import { usePreviewFrame } from '@/hooks/usePreviewFrame'
+import * as EditorOps from '@/domain/Editor/operations'
+import { getCurrentPreviewFrame } from '@/domain/Editor/selectors'
 import { trackMouseDrag } from '@/utils/mouseDrag'
+import type { SpreadType } from '@/utils/Spread'
 import { twm } from '@/utils/tailwind'
+import type { TimelineScale } from '../Timeline/timelineScale'
 import type { Snapping } from '../Timeline/useSnapping'
-import {
-  type BezierPoints,
-  buildCurvePath,
-  type HandleType,
-  moveHandle,
-  type Point,
-  toGrabbablePoints,
-  toHandlePosition,
-} from './keyframeCurve'
 import type { ParamEntry } from './params'
 import { useKeyframeDrag } from './useKeyframeDrag'
+import { useKeyframeOperations } from './useKeyframeOperations'
 
-interface ValueRange {
-  min: number
-  max: number
+type Keyframe = Delir.Entity.Keyframe
+
+interface Point {
+  x: number
+  y: number
+}
+
+/** Curve from a keyframe to the next one, controlled by handles */
+interface Transition {
+  begin: Point
+  end: Point
+  /** Control points of the curve */
+  controls: { easeOut: Point; easeIn: Point }
+  /** Where to grab the control points */
+  easeOutHandle: Point
+  easeInHandle: Point
+}
+
+interface EasingDrag {
+  type: 'ease-in' | 'ease-out'
+  /** Keyframe that the transition begins from */
+  keyframeId: string
+  movement: Point
 }
 
 const EASING_HANDLE_RADIUS = 4
@@ -38,84 +43,87 @@ const KEYFRAME_SIZE = 8
 const GRAPH_PADDING = 16
 
 export const KeyframeGraph = ({
-  clipId,
-  param: { descriptor },
+  clip,
+  param: { target, descriptor },
   keyframes,
   width,
   height,
-  view,
+  scale,
   scrollLeft,
   snapping,
   activeKeyframeId,
   onSelectKeyframe,
 }: {
-  clipId: ClipId
+  clip: SpreadType<Delir.Entity.Clip>
   param: ParamEntry
   /** Ordered by frame */
   keyframes: readonly Keyframe[]
   width: number
   height: number
-  view: TimelineView
+  scale: TimelineScale
   scrollLeft: number
   snapping: Snapping
-  activeKeyframeId: KeyframeId | null
-  onSelectKeyframe: (keyframeId: KeyframeId | null) => void
+  activeKeyframeId: string | null
+  onSelectKeyframe: (keyframeId: string | null) => void
 }) => {
-  const placedFrame = useEntity('clips', clipId)?.placedFrame ?? 0
-  const beginKeyframeDrag = useKeyframeDrag({ view, snapping })
-  /** The range is fixed while a handle is dragged, so that the graph doesn't move under the pointer */
-  const [fixedRange, setFixedRange] = useState<ValueRange | null>(null)
+  const { executeOperation } = useFleurContext()
+  const currentPreviewFrame = useStore((getStore) => getCurrentPreviewFrame(getStore))
+  const { modifyKeyframes, removeKeyframe } = useKeyframeOperations(clip.id)
+  const { beginKeyframeDrag, getDisplayFrame } = useKeyframeDrag({ clip, scale, snapping })
+  const [easingDrag, setEasingDrag] = useState<EasingDrag | null>(null)
 
-  const getX = ({ frameOnClip }: Keyframe) =>
-    delir.timeline.framesToPixels(view, placedFrame + frameOnClip) - scrollLeft
+  const frameToX = (frame: number) => scale.framesToPx(frame) - scrollLeft
+  const getX = (keyframe: Keyframe) => frameToX(clip.placedFrame + getDisplayFrame(keyframe))
 
   const isNumeric = descriptor.type === 'NUMBER' || descriptor.type === 'FLOAT'
 
   const handleKeyDown = (e: KeyboardEvent<SVGElement>) => {
     if ((e.key !== 'Delete' && e.key !== 'Backspace') || !activeKeyframeId) return
-    delir.commands.keyframes.remove(activeKeyframeId)
+    removeKeyframe(target, activeKeyframeId)
     onSelectKeyframe(null)
   }
 
-  const beginHandleDrag = (
-    type: HandleType,
-    keyframeId: KeyframeId,
-    points: BezierPoints,
-    { begin, end }: { begin: Point; end: Point },
+  const beginEasingDrag = (
+    type: EasingDrag['type'],
+    index: number,
+    { begin, end, easeOutHandle, easeInHandle }: Transition,
     e: MouseEvent,
   ) => {
     if (e.button !== 0) return
 
-    // Only the grabbed point is taken from where it is shown
-    const [x1, y1, x2, y2] = toGrabbablePoints(points)
-    const initial: BezierPoints = type === 'begin' ? [x1, y1, points[2], points[3]] : [points[0], points[1], x2, y2]
-    const createCurve = (movement: Point) => ({
-      type: 'bezier' as const,
-      points: moveHandle(initial, type, movement, begin, end),
-    })
+    const keyframeId = keyframes[index].id
+    const handle = type === 'ease-in' ? easeInHandle : easeOutHandle
+    const rect = { width: end.x - begin.x, height: end.y - begin.y }
 
     onSelectKeyframe(keyframeId)
-    setFixedRange(calcValueRange(keyframes))
     trackMouseDrag(e, {
-      onMove: (movement) => {
-        delir.preview.setOverrides({ keyframes: [{ keyframeId, patch: { curve: createCurve(movement) } }] })
-      },
+      onMove: (movement) => setEasingDrag({ type, keyframeId, movement }),
       onEnd: (movement) => {
-        delir.commands.keyframes.update(keyframeId, { curve: createCurve(movement) })
-        delir.preview.clearOverrides()
-        setFixedRange(null)
+        setEasingDrag(null)
+
+        const easeParam: [number, number] = [
+          (handle.x + movement.x - begin.x) / rect.width,
+          // guard from division by 0
+          rect.height === 0 ? 0 : (handle.y + movement.y - begin.y) / rect.height,
+        ]
+        modifyKeyframes(target, [
+          type === 'ease-in'
+            ? { keyframeId: keyframes[index + 1].id, patch: { easeInParam: easeParam } }
+            : { keyframeId, patch: { easeOutParam: easeParam } },
+        ])
       },
-      onClick: () => setFixedRange(null),
     })
   }
 
   const renderKeyframe = (keyframe: Keyframe, { x, y }: Point, fill?: string) => (
     <g
       transform={`translate(${x} ${y})`}
-      onDoubleClick={() => delir.preview.seek(placedFrame + keyframe.frameOnClip)}
+      onDoubleClick={() =>
+        executeOperation(EditorOps.seekPreviewFrame, { frame: clip.placedFrame + keyframe.frameOnClip })
+      }
       onMouseDown={(e) => {
         onSelectKeyframe(keyframe.id)
-        beginKeyframeDrag(keyframe.id, e)
+        beginKeyframeDrag(target, keyframe, e)
       }}
     >
       <rect
@@ -135,12 +143,19 @@ export const KeyframeGraph = ({
   )
 
   const renderNumberKeyframes = () => {
-    const { min, max } = fixedRange ?? calcValueRange(keyframes)
+    const { min, max } = calcValueRange(keyframes)
     const valueToY = (value: number) =>
       height - GRAPH_PADDING - ((height - GRAPH_PADDING * 2) * (value - min)) / (max - min)
     const toPoint = (keyframe: Keyframe): Point => ({ x: getX(keyframe), y: valueToY(keyframe.value as number) })
 
     const values = keyframes.map((keyframe) => keyframe.value as number)
+    const currentValue = Delir.KeyframeCalcurator.calcKeyframeAt(
+      currentPreviewFrame,
+      clip.placedFrame,
+      descriptor,
+      keyframes,
+    ) as number
+
     return (
       <>
         {[...new Set([Math.min(...values), Math.max(...values)])].map((value) => (
@@ -152,11 +167,21 @@ export const KeyframeGraph = ({
           </g>
         ))}
         {keyframes.slice(0, -1).map((keyframe, idx) => {
-          const { id, curve } = keyframe
-          const transition = { begin: toPoint(keyframe), end: toPoint(keyframes[idx + 1]) }
-          const { begin, end } = transition
-          const path = buildCurvePath(curve, begin, end)
-          const handles = curve.type === 'bezier' && toGrabbablePoints(curve.points)
+          const transition = buildTransition(
+            keyframe,
+            keyframes[idx + 1],
+            toPoint(keyframe),
+            toPoint(keyframes[idx + 1]),
+          )
+          const { begin, end, controls } = transition
+          const activeDrag = easingDrag?.keyframeId === keyframe.id ? easingDrag : null
+          const easeOutDrag = activeDrag?.type === 'ease-out' && activeDrag.movement
+          const easeInDrag = activeDrag?.type === 'ease-in' && activeDrag.movement
+          const easeOutHandle = movePoint(transition.easeOutHandle, easeOutDrag)
+          const easeInHandle = movePoint(transition.easeInHandle, easeInDrag)
+          const easeOut = easeOutDrag ? easeOutHandle : controls.easeOut
+          const easeIn = easeInDrag ? easeInHandle : controls.easeIn
+          const curve = `M ${begin.x} ${begin.y} C ${easeOut.x} ${easeOut.y} ${easeIn.x} ${easeIn.y} ${end.x} ${end.y}`
 
           return (
             <g key={keyframe.id}>
@@ -165,7 +190,7 @@ export const KeyframeGraph = ({
                 className="stroke-transparent"
                 fill="none"
                 strokeWidth="10"
-                d={path}
+                d={curve}
                 onMouseDown={() => onSelectKeyframe(keyframe.id)}
               />
               <path
@@ -175,49 +200,40 @@ export const KeyframeGraph = ({
                 )}
                 fill="none"
                 strokeWidth="1.5"
-                d={path}
+                d={curve}
               />
-              {handles &&
-                (
-                  [
-                    ['end', end, handles[2], handles[3]],
-                    ['begin', begin, handles[0], handles[1]],
-                  ] as const
-                ).map(([type, origin, rateX, rateY]) => {
-                  const { x, y } = toHandlePosition(rateX, rateY, begin, end)
-                  return (
-                    <g key={type}>
-                      <line
-                        className="pointer-events-none stroke-foreground/30"
-                        x1={origin.x}
-                        y1={origin.y}
-                        x2={x}
-                        y2={y}
-                      />
-                      <circle
-                        cx={x}
-                        cy={y}
-                        className="fill-keyframe-handle stroke-foreground"
-                        r={EASING_HANDLE_RADIUS}
-                        onMouseDown={(e) => beginHandleDrag(type, id, curve.points, transition, e)}
-                        data-easing-handle={type}
-                      />
-                    </g>
-                  )
-                })}
+              <path
+                className="pointer-events-none stroke-foreground/30"
+                fill="none"
+                d={`M ${begin.x} ${begin.y} L ${easeOutHandle.x} ${easeOutHandle.y} M ${end.x} ${end.y} L ${easeInHandle.x} ${easeInHandle.y}`}
+              />
+              <circle
+                cx={easeInHandle.x}
+                cy={easeInHandle.y}
+                className="fill-keyframe-handle stroke-foreground"
+                r={EASING_HANDLE_RADIUS}
+                onMouseDown={(e) => beginEasingDrag('ease-in', idx, transition, e)}
+                data-easing-handle="ease-in"
+              />
+              <circle
+                cx={easeOutHandle.x}
+                cy={easeOutHandle.y}
+                className="fill-keyframe-handle stroke-foreground"
+                r={EASING_HANDLE_RADIUS}
+                onMouseDown={(e) => beginEasingDrag('ease-out', idx, transition, e)}
+                data-easing-handle="ease-out"
+              />
             </g>
           )
         })}
         {keyframes.map((keyframe) => (
           <g key={keyframe.id}>{renderKeyframe(keyframe, toPoint(keyframe))}</g>
         ))}
-        <CurrentValueDot
-          descriptor={descriptor}
-          keyframes={keyframes}
-          placedFrame={placedFrame}
-          view={view}
-          scrollLeft={scrollLeft}
-          valueToY={valueToY}
+        <circle
+          className="pointer-events-none fill-playhead"
+          cx={frameToX(currentPreviewFrame)}
+          cy={valueToY(currentValue)}
+          r={3}
         />
       </>
     )
@@ -239,7 +255,7 @@ export const KeyframeGraph = ({
             keyframe,
             { x: getX(keyframe), y: height / 2 },
             descriptor.type === 'COLOR_RGB' || descriptor.type === 'COLOR_RGBA'
-              ? toCssColor(keyframe.value as RGB | RGBA)
+              ? (keyframe.value as Delir.Values.ColorRGBA).toString()
               : undefined,
           )}
         </g>
@@ -261,44 +277,36 @@ export const KeyframeGraph = ({
   )
 }
 
-/** Value at the shown frame. Separated from the graph because it moves on every frame. */
-const CurrentValueDot = ({
-  descriptor,
-  keyframes,
-  placedFrame,
-  view,
-  scrollLeft,
-  valueToY,
-}: {
-  descriptor: ParamEntry['descriptor']
-  keyframes: readonly Keyframe[]
-  placedFrame: number
-  view: TimelineView
-  scrollLeft: number
-  valueToY: (value: number) => number
-}) => {
-  const frame = usePreviewFrame()
+const movePoint = (point: Point, movement: Point | false | undefined): Point =>
+  movement ? { x: point.x + movement.x, y: point.y + movement.y } : point
 
-  return (
-    <circle
-      className="pointer-events-none fill-playhead"
-      cx={delir.timeline.framesToPixels(view, frame) - scrollLeft}
-      cy={valueToY(calcValueAt(descriptor, keyframes, frame - placedFrame) as number)}
-      r={3}
-    />
-  )
+const buildTransition = (from: Keyframe, to: Keyframe, begin: Point, end: Point): Transition => {
+  const toPoint = ([x, y]: [number, number]): Point => ({
+    x: (end.x - begin.x) * x + begin.x,
+    y: (end.y - begin.y) * y + begin.y,
+  })
+  const [outX, outY] = from.easeOutParam
+  const [inX, inY] = to.easeInParam
+
+  return {
+    begin,
+    end,
+    controls: { easeOut: toPoint(from.easeOutParam), easeIn: toPoint(to.easeInParam) },
+    // Controls on a keyframe can't be grabbed, so their handles are put on the straight line to the other keyframe
+    easeOutHandle: toPoint(outX === 0 && outY === 0 ? [1 / 3, 1 / 3] : from.easeOutParam),
+    easeInHandle: toPoint(inX === 1 && inY === 1 ? [2 / 3, 2 / 3] : to.easeInParam),
+  }
 }
 
 /** Range of values including the handles, which can go past the values of keyframes */
-const calcValueRange = (keyframes: readonly Keyframe[]): ValueRange => {
+const calcValueRange = (keyframes: readonly Keyframe[]) => {
   const values = keyframes.flatMap((keyframe, idx) => {
     const from = keyframe.value as number
     const next = keyframes.at(idx + 1)
-    if (!next || keyframe.curve.type !== 'bezier') return [from]
+    if (!next) return [from]
 
     const difference = (next.value as number) - from
-    const [, y1, , y2] = keyframe.curve.points
-    return [from, from + difference * y1, from + difference * y2]
+    return [from, from + difference * keyframe.easeOutParam[1], from + difference * next.easeInParam[1]]
   })
   const min = Math.min(...values)
   const max = Math.max(...values)

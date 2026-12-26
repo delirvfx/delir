@@ -1,0 +1,189 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Project/models > Should migrate from old effect id to next id 1`] = `
+Project {
+  "assets": [],
+  "compositions": [
+    Composition {
+      "audioChannels": 2,
+      "backgroundColor": {
+        "blue": 0,
+        "green": 0,
+        "red": 0,
+      },
+      "durationFrames": 100,
+      "framerate": 30,
+      "height": 100,
+      "id": "comp1",
+      "layers": [
+        Layer {
+          "clips": [
+            Clip {
+              "durationFrames": 0,
+              "effects": [
+                Effect {
+                  "expressions": {},
+                  "id": "layer0",
+                  "keyframes": {},
+                  "processor": "@delirvfx/posteffect-color-slider",
+                  "referenceName": null,
+                },
+                Effect {
+                  "expressions": {},
+                  "id": "layer1",
+                  "keyframes": {},
+                  "processor": "@delirvfx/posteffect-numeric-slider",
+                  "referenceName": null,
+                },
+                Effect {
+                  "expressions": {},
+                  "id": "layer2",
+                  "keyframes": {},
+                  "processor": "@delirvfx/posteffect-the-world",
+                  "referenceName": null,
+                },
+              ],
+              "expressions": {},
+              "id": "clip-\${idx}",
+              "keyframes": {},
+              "placedFrame": 0,
+              "renderer": "video",
+            },
+            Clip {
+              "durationFrames": 0,
+              "effects": [
+                Effect {
+                  "expressions": {},
+                  "id": "layer0",
+                  "keyframes": {},
+                  "processor": "@delirvfx/posteffect-color-slider",
+                  "referenceName": null,
+                },
+                Effect {
+                  "expressions": {},
+                  "id": "layer1",
+                  "keyframes": {},
+                  "processor": "@delirvfx/posteffect-numeric-slider",
+                  "referenceName": null,
+                },
+                Effect {
+                  "expressions": {},
+                  "id": "layer2",
+                  "keyframes": {},
+                  "processor": "@delirvfx/posteffect-the-world",
+                  "referenceName": null,
+                },
+              ],
+              "expressions": {},
+              "id": "clip-\${idx}",
+              "keyframes": {},
+              "placedFrame": 0,
+              "renderer": "video",
+            },
+          ],
+          "id": " layerId",
+          "name": "mocked-layer",
+        },
+      ],
+      "name": "mocked-composition",
+      "samplingRate": 48000,
+      "width": 100,
+    },
+  ],
+  "formatVersion": "2019052601",
+}
+`;
+
+exports[`Project/models Should migrate from old effect id to next id 1`] = `
+Project {
+  "assets": Array [],
+  "compositions": Array [
+    Composition {
+      "audioChannels": 2,
+      "backgroundColor": Object {
+        "blue": 0,
+        "green": 0,
+        "red": 0,
+      },
+      "durationFrames": 100,
+      "framerate": 30,
+      "height": 100,
+      "id": "comp1",
+      "layers": Array [
+        Layer {
+          "clips": Array [
+            Clip {
+              "durationFrames": 0,
+              "effects": Array [
+                Effect {
+                  "expressions": Object {},
+                  "id": "layer0",
+                  "keyframes": Object {},
+                  "processor": "@delirvfx/posteffect-color-slider",
+                  "referenceName": null,
+                },
+                Effect {
+                  "expressions": Object {},
+                  "id": "layer1",
+                  "keyframes": Object {},
+                  "processor": "@delirvfx/posteffect-numeric-slider",
+                  "referenceName": null,
+                },
+                Effect {
+                  "expressions": Object {},
+                  "id": "layer2",
+                  "keyframes": Object {},
+                  "processor": "@delirvfx/posteffect-the-world",
+                  "referenceName": null,
+                },
+              ],
+              "expressions": Object {},
+              "id": "clip-\${idx}",
+              "keyframes": Object {},
+              "placedFrame": 0,
+              "renderer": "video",
+            },
+            Clip {
+              "durationFrames": 0,
+              "effects": Array [
+                Effect {
+                  "expressions": Object {},
+                  "id": "layer0",
+                  "keyframes": Object {},
+                  "processor": "@delirvfx/posteffect-color-slider",
+                  "referenceName": null,
+                },
+                Effect {
+                  "expressions": Object {},
+                  "id": "layer1",
+                  "keyframes": Object {},
+                  "processor": "@delirvfx/posteffect-numeric-slider",
+                  "referenceName": null,
+                },
+                Effect {
+                  "expressions": Object {},
+                  "id": "layer2",
+                  "keyframes": Object {},
+                  "processor": "@delirvfx/posteffect-the-world",
+                  "referenceName": null,
+                },
+              ],
+              "expressions": Object {},
+              "id": "clip-\${idx}",
+              "keyframes": Object {},
+              "placedFrame": 0,
+              "renderer": "video",
+            },
+          ],
+          "id": " layerId",
+          "name": "mocked-layer",
+        },
+      ],
+      "name": "mocked-composition",
+      "samplingRate": 48000,
+      "width": 100,
+    },
+  ],
+  "formatVersion": "2019052601",
+}
+`;

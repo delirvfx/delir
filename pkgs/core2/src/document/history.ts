@@ -61,6 +61,11 @@ export class History {
     return group
   }
 
+  public clear() {
+    this.closeGroup()
+    this.undoManager.clear()
+  }
+
   public destroy() {
     this.undoManager.destroy()
     this.listeners.clear()

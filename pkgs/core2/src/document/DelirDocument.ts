@@ -173,8 +173,10 @@ export class DelirDocument implements DocumentReader {
     this.ydoc.destroy()
   }
 
-  private load(data: ProjectData) {
+  /** Replace all entities. This isn't recorded in the undo history. */
+  public load(data: ProjectData) {
     this.ydoc.transact(() => {
+      for (const map of Object.values(this.tables)) map.clear()
       for (const table of TABLE_NAMES) {
         for (const entity of data[table]) this.write(table, entity.id, entity)
       }

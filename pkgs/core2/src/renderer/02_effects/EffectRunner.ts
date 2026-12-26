@@ -1,0 +1,157 @@
+import type { EvaluatedClip, EvaluatedEffect } from '../../evaluator/FrameScene'
+import { EffectPluginMissingException } from '../../exceptions'
+import type { GPUEffectBase } from '../../plugin/effects'
+import type { PluginRegistry } from '../../plugin/PluginRegistry'
+import type { Compositor } from '../00_gpu/Compositor'
+import type { FrameRecorder } from '../00_gpu/FrameRecorder'
+import type { Gpu } from '../00_gpu/Gpu'
+import type { HostBridge } from '../HostBridge'
+import { CanvasBridge } from './CanvasBridge'
+import { CanvasEffects } from './CanvasEffects'
+import { createEffectInfo } from './createEffectInfo'
+
+export interface EffectOptions {
+  /** Skip effects whose plugin is missing, instead of failing */
+  ignoreMissingEffect: boolean
+}
+
+/** Pictures at other frames that the effects of a clip require, by the index of the effect */
+export type RequiredPictures = ReadonlyMap<number, ReadonlyMap<number, GPUTexture>>
+
+/** Applies the effects of clips */
+export class EffectRunner {
+  private readonly instances = new Map<string, GPUEffectBase>()
+  private readonly bridge: CanvasBridge
+  private readonly canvasEffects: CanvasEffects
+
+  constructor(
+    private readonly gpu: Gpu,
+    compositor: Compositor,
+    private readonly plugins: PluginRegistry,
+    private readonly host: HostBridge,
+  ) {
+    this.bridge = new CanvasBridge(gpu, compositor)
+    this.canvasEffects = new CanvasEffects(plugins)
+  }
+
+  /** Whether the effects can be applied without waiting */
+  public isSynchronous(effects: readonly EvaluatedEffect[]): boolean {
+    return effects.every(({ processor }) => (this.plugins.get(processor)?.runtime ?? 'webgpu') === 'webgpu')
+  }
+
+  /** Frames on the clip that an effect requires, except for the current one */
+  public getRequiredFrames(clip: EvaluatedClip, index: number): number[] {
+    const { effectId, processor, params } = clip.effects[index]
+    if (this.plugins.get(processor)?.runtime !== 'webgpu') return []
+    const effect = this.getInstance(effectId, processor)
+    const { framerate } = clip.expressionSource.composition
+    const frames = effect.requiredFrames?.({ frameOnClip: clip.frameOnClip, framerate, parameters: params }) ?? []
+    return frames.filter((frame) => frame !== clip.frameOnClip)
+  }
+
+  /**
+   * Apply effects in order and return the resulting texture, which the caller has to release.
+   * `source` is only read. It is returned as is when nothing is drawn.
+   */
+  public async apply(
+    source: GPUTexture,
+    clip: EvaluatedClip,
+    effects: readonly EvaluatedEffect[],
+    recorder: FrameRecorder,
+    requiredPictures: RequiredPictures,
+    { ignoreMissingEffect }: EffectOptions,
+  ): Promise<GPUTexture> {
+    let current = source
+    for (const [index, effect] of effects.entries()) {
+      const plugin = this.plugins.get(effect.processor)
+      if (!plugin) {
+        if (ignoreMissingEffect) continue
+        throw new EffectPluginMissingException(`Missing effect plugin ${effect.processor}`)
+      }
+
+      let next: GPUTexture | null
+      if (plugin.runtime === 'webgpu') {
+        next = this.applyOnGpu(current, clip, effect, recorder, requiredPictures.get(index) ?? new Map())
+      } else {
+        recorder.submit()
+        next =
+          plugin.runtime === 'worker'
+            ? await this.applyOnCanvas(current, clip, effect)
+            : await this.applyOnHost(current, clip, effect)
+      }
+      if (!next) continue
+      if (current !== source) this.gpu.textures.release(current)
+      current = next
+    }
+    return current
+  }
+
+  /** Recreate effects, because their plugins were replaced */
+  public clear() {
+    this.instances.clear()
+    this.canvasEffects.clear()
+  }
+
+  private applyOnGpu(
+    source: GPUTexture,
+    clip: EvaluatedClip,
+    evaluated: EvaluatedEffect,
+    recorder: FrameRecorder,
+    pictures: ReadonlyMap<number, GPUTexture>,
+  ): GPUTexture | null {
+    const effect = this.getInstance(evaluated.effectId, evaluated.processor)
+    if (!effect.render) return null
+
+    const { device, textures, uniforms } = this.gpu
+    const target = textures.acquire(source.width, source.height)
+    effect.render({
+      ...createEffectInfo(clip, evaluated),
+      device,
+      encoder: recorder.encoder,
+      source,
+      target,
+      frames: new Map(pictures).set(clip.frameOnClip, source),
+      createUniform: (data) => uniforms.write(data),
+      createTexture: (width, height) => {
+        const texture = textures.acquire(width, height)
+        recorder.closeOnFinish({ close: () => textures.release(texture) })
+        return texture
+      },
+    })
+    return target
+  }
+
+  private async applyOnCanvas(source: GPUTexture, clip: EvaluatedClip, effect: EvaluatedEffect): Promise<GPUTexture> {
+    const canvas = this.bridge.toCanvas(source)
+    await this.canvasEffects.apply(canvas, clip, effect)
+    const target = this.gpu.textures.acquire(source.width, source.height)
+    this.gpu.upload(canvas, target)
+    return target
+  }
+
+  private async applyOnHost(
+    source: GPUTexture,
+    clip: EvaluatedClip,
+    { effectId }: EvaluatedEffect,
+  ): Promise<GPUTexture> {
+    const { composition, frame } = clip.expressionSource
+    const image = await this.host.applyEffect(
+      { compositionId: composition.id, clipId: clip.clipId, effectId, frame },
+      this.bridge.toImageBitmap(source),
+    )
+    const target = this.gpu.textures.acquire(source.width, source.height)
+    this.gpu.upload(image, target)
+    image.close()
+    return target
+  }
+
+  private getInstance(effectId: string, processor: string): GPUEffectBase {
+    const existing = this.instances.get(effectId)
+    if (existing) return existing
+
+    const effect = new (this.plugins.get(processor)!.class)() as GPUEffectBase
+    effect.initialize?.({ device: this.gpu.device, format: this.gpu.format })
+    this.instances.set(effectId, effect)
+    return effect
+  }
+}

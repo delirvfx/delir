@@ -1,5 +1,5 @@
 import type { DocumentReader } from '../document/DelirDocument'
-import type { CompositionId } from '../document/schema'
+import type { Clip, CompositionId } from '../document/schema'
 import type { AssetResolver } from '../params/values'
 import type { AnyParameterTypeDescriptor } from '../params/TypeDescriptor'
 import { CLIP_TYPES } from '../params/clipTypes'
@@ -69,6 +69,8 @@ export class DocumentEvaluatorStack {
     compositionId: CompositionId,
     frame: number,
     audioBuffer: Float32Array[] | null = null,
+    /** Evaluate only the clips that match */
+    filter: (clip: Clip) => boolean = () => true,
   ): FrameScene | null {
     const document = this.getDocument()
     const composition = document.get('compositions', compositionId)
@@ -81,7 +83,7 @@ export class DocumentEvaluatorStack {
         .getChildIds('layers', compositionId)
         .toReversed()
         .flatMap((layerId) => document.findClipsAt(layerId, frame))
-        .filter(({ renderer }) => Object.hasOwn(CLIP_TYPES, renderer))
+        .filter((clip) => Object.hasOwn(CLIP_TYPES, clip.renderer) && filter(clip))
         .map(({ id, renderer, placedFrame }) => ({
           clipId: id,
           renderer,

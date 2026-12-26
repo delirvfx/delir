@@ -2,8 +2,14 @@ import type { DocumentReader } from '../document/DelirDocument'
 import { getParentId, sortSiblings } from '../document/DocumentIndex'
 import type { Clip, Entity, Keyframe, TableName } from '../document/schema'
 
+export interface EntityOverride {
+  table: TableName
+  id: string
+  entity: Entity | null
+}
+
 /** Entities to show instead, by `getOverrideKey` */
-export type EntityOverrides = ReadonlyMap<string, { table: TableName; id: string; entity: Entity | null }>
+export type EntityOverrides = ReadonlyMap<string, EntityOverride>
 
 export const getOverrideKey = (table: TableName, id: string) => `${table}/${id}`
 

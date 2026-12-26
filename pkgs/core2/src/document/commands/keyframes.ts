@@ -1,4 +1,4 @@
-import type { DelirDocument } from '../DelirDocument'
+import type { DelirDocument, DocumentReader } from '../DelirDocument'
 import { createId } from '../id'
 import type { ClipId, EffectId, Keyframe, KeyframeId, ParamValue } from '../schema'
 import { getEntity } from './helpers'
@@ -39,20 +39,17 @@ export const createKeyframeCommands = (document: DelirDocument) => ({
 })
 
 /**
- * Change the value shown at the frame.
+ * Get the keyframe that changes the value shown at the frame.
  * A parameter without animation keeps being constant instead of getting a keyframe at the frame.
  */
-export const setValueAt = (
-  document: DelirDocument,
+export const resolveValueChange = (
+  document: Pick<DocumentReader, 'getTrack'>,
   { ownerId, paramName, frameOnClip, value }: KeyframeTarget & { value: ParamValue },
-) => {
+): Keyframe => {
   const track = document.getTrack(ownerId, paramName)
   const frame = track.length > 1 ? normalizeFrame(frameOnClip) : (track.at(0)?.frameOnClip ?? 0)
   const existing = track.find((keyframe) => keyframe.frameOnClip === frame)
-  document.put(
-    'keyframes',
-    existing ? { ...existing, value } : createKeyframe({ ownerId, paramName, frameOnClip: frame, value }),
-  )
+  return existing ? { ...existing, value } : createKeyframe({ ownerId, paramName, frameOnClip: frame, value })
 }
 
 export const createKeyframe = (props: KeyframeTarget & KeyframePatch & { value: ParamValue }): Keyframe =>

@@ -4,7 +4,7 @@ import { createOrderSequence } from '../order'
 import type { Clip, ClipId, Effect, Keyframe, LayerId, ParamValue, RendererId } from '../schema'
 import { removeEffect } from './effects'
 import { getEntity } from './helpers'
-import { createKeyframe, removeKeyframesOf, setValueAt } from './keyframes'
+import { createKeyframe, removeKeyframesOf, resolveValueChange } from './keyframes'
 
 /** Copied clips, which can be pasted after the originals were changed or removed */
 export interface ClipSnapshot {
@@ -63,7 +63,7 @@ export const createClipCommands = (document: DelirDocument) => ({
     document.transact(() => {
       for (const { clipId, paramName, frameOnClip, value } of changes) {
         getEntity(document, 'clips', clipId)
-        setValueAt(document, { ownerId: clipId, paramName, frameOnClip, value })
+        document.put('keyframes', resolveValueChange(document, { ownerId: clipId, paramName, frameOnClip, value }))
       }
     }),
 

@@ -4,6 +4,7 @@ import path from 'pathe'
 import { v4 as uuid } from 'uuid'
 import { ref } from 'valtio'
 import { delir, delirUI } from '@/domain/delir'
+import { isAssetAccessible } from '@/domain/Project/isAssetAccessible'
 import { renderingState } from '@/domain/Renderer/renderingState'
 import { appPaths } from '@/infra/appPaths'
 import { assetFile } from '@/infra/assetFile'
@@ -96,7 +97,7 @@ const notifyMissingAssets = async () => {
   removeNotification(MISSING_ASSETS_NOTIFICATION_ID)
 
   const assets = delir.entities.getChildIds('assets').map((id) => delir.entities.get('assets', id)!)
-  const accessibilities = await Promise.all(assets.map(({ path }) => isAccessible(assetFile.resolveUrl(path))))
+  const accessibilities = await Promise.all(assets.map(({ path }) => isAssetAccessible(path)))
   const missingAssets = assets.filter((_, index) => !accessibilities[index])
   if (missingAssets.length === 0) return
 
@@ -108,13 +109,6 @@ const notifyMissingAssets = async () => {
     level: 'error',
   })
 }
-
-const isAccessible = (url: string) =>
-  // Media can be large, so only the first byte is read
-  fetch(url, { headers: { Range: 'bytes=0-0' } }).then(
-    (response) => response.ok,
-    () => false,
-  )
 
 export const newProject = (data?: ProjectData) => {
   delir.load(data)

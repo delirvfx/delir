@@ -156,6 +156,7 @@ export const ja = {
       title: 'ファイル',
       namePlaceHolder: '名称未設定ファイル',
       empty: 'ファイルをここにドロップして追加',
+      missing: 'ファイルを読み込めません',
       contextMenu: {
         rename: '名前を変更',
         replace: 'ファイルを変更',

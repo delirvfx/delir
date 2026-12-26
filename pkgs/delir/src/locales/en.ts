@@ -156,6 +156,7 @@ export const en = {
       title: 'Assets',
       namePlaceHolder: 'Unnamed file',
       empty: 'Drop files here to add them',
+      missing: 'The file could not be loaded',
       contextMenu: {
         rename: 'Rename',
         replace: 'Change file',

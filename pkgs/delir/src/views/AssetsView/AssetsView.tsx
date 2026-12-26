@@ -1,5 +1,5 @@
 import type { PublicEntity } from '@delirvfx/core2'
-import { File, FileAudio, FileImage, FileVideo, Film, type LucideIcon, Plus } from 'lucide-react'
+import { Film, Plus } from 'lucide-react'
 import { type ChangeEvent, type DragEvent, useState } from 'react'
 import { ContextMenu } from '@/components/ContextMenu'
 import { Droppable } from '@/components/Droppable'
@@ -20,24 +20,13 @@ import { useTranslation } from '@/locales'
 import { getDroppedMedia } from '@/utils/droppedFiles'
 import { useEventCallback } from '@/utils/hooks'
 import { twm } from '@/utils/tailwind'
+import { AssetIcon } from './AssetIcon'
 
 const HEADER_CLASS_NAME =
   'flex h-7 flex-none items-center justify-between pr-1 pl-2.5 text-[11px] font-semibold text-muted-foreground/70'
 const ROW_CLASS_NAME = 'flex h-6 items-center gap-2 rounded-sm px-1.5 hover:bg-foreground/5'
 /** Supplementary information at the end of a row */
 const DETAIL_CLASS_NAME = 'flex-none text-[10px] text-muted-foreground/50'
-
-const ASSET_ICONS: Record<string, LucideIcon> = {
-  mp4: FileVideo,
-  webm: FileVideo,
-  webp: FileImage,
-  png: FileImage,
-  gif: FileImage,
-  jpg: FileImage,
-  jpeg: FileImage,
-  mp3: FileAudio,
-  wav: FileAudio,
-}
 
 export const AssetsView = () => (
   <div className="flex size-full min-h-0 flex-col text-xs" tabIndex={-1}>
@@ -199,7 +188,7 @@ const AssetList = () => {
               onDragStart={() => setDragEntity({ type: 'asset', assetId: asset.id })}
               onDragEnd={() => setDragEntity(null)}
             >
-              <AssetIcon fileType={asset.fileType} />
+              <AssetIcon asset={asset} />
               <div className="min-w-0 flex-1 truncate">
                 {asset.id === renamingId ? (
                   <FakeInput
@@ -254,8 +243,3 @@ const pickFile = (accept: string) =>
     input.oncancel = () => resolve(null)
     input.click()
   })
-
-const AssetIcon = ({ fileType }: { fileType: string }) => {
-  const Icon = ASSET_ICONS[fileType] ?? File
-  return <Icon size={14} className="flex-none opacity-60" />
-}

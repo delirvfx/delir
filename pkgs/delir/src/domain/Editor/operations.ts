@@ -39,6 +39,16 @@ export const changeActiveComposition = (compositionId: CompositionId) => {
   changeSelectClip([])
 }
 
+/** Bars overlap the top and the bottom of the preview */
+const PREVIEW_MARGIN = 40
+
+/** Open the composition with the scale that shows the whole of it */
+export const showWholeComposition = (compositionId: CompositionId) => {
+  changeActiveComposition(compositionId)
+  const { width, height } = delir.entities.get('compositions', compositionId)!
+  delirUI.view.fit({ width, height }, PREVIEW_MARGIN)
+}
+
 export const changeActiveLayer = (layerId: LayerId) => {
   editorState.activeLayerId = layerId
 }
@@ -86,7 +96,7 @@ const resetEditor = (projectPath: string | null) => {
 const showOpenedProject = async (projectPath: string | null) => {
   resetEditor(projectPath)
   const compositionId = delir.entities.getChildIds('compositions').at(0)
-  if (compositionId) changeActiveComposition(compositionId as CompositionId)
+  if (compositionId) showWholeComposition(compositionId as CompositionId)
   await notifyMissingAssets()
 }
 

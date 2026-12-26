@@ -3,7 +3,7 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { ModalOwner } from '@/components/ModalOwner'
 import { delir, initializeDelir } from '@/domain/delir'
-import { changeActiveComposition, newProject } from '@/domain/Editor/operations'
+import { newProject, showWholeComposition } from '@/domain/Editor/operations'
 import { restoreApplicationPreference } from '@/domain/Preference/operations'
 import { loadPlugins, watchDevelopmentPlugins } from '@/domain/Renderer/operations'
 import { isElectron } from '@/infra/runtime'
@@ -22,7 +22,7 @@ const start = async () => {
 
   if (process.env.NODE_ENV === 'development') {
     const { loadExampleProject } = await import('@/utils/Dev/ExampleProject1')
-    changeActiveComposition(loadExampleProject(delir))
+    showWholeComposition(loadExampleProject(delir))
   }
 }
 

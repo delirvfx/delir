@@ -1,6 +1,7 @@
 import {
   centerViewport,
   type Delir,
+  fitViewport,
   panViewport,
   type Point,
   type Size,
@@ -46,6 +47,8 @@ export class View {
   private image: VideoFrame | null = null
   private mounted: Mounted | null = null
   private drawRequest: number | null = null
+  /** Margin to fit with, when it was requested before the size of the canvas is known */
+  private pendingFitMargin: number | null = null
 
   constructor(
     private readonly delir: Delir,
@@ -106,6 +109,13 @@ export class View {
     if (this.composition) this.setViewport(centerViewport(this.composition, this.size, scale))
   }
 
+  /** Show the whole composition on the center with a margin, without enlarging it. It may not be drawn yet. */
+  public fit(composition: Size, margin: number) {
+    this.composition = composition
+    if (this.size.width === 0) this.pendingFitMargin = margin
+    else this.setViewport(fitViewport(composition, this.size, margin))
+  }
+
   public destroy() {
     this.unmount()
     for (const unsubscribe of this.unsubscribes) unsubscribe()
@@ -144,7 +154,10 @@ export class View {
     const isFirst = this.size.width === 0
     const movement = { x: (width - this.size.width) / 2, y: (height - this.size.height) / 2 }
     this.size = { width, height }
-    if (isFirst) this.setScale(this.viewport.scale)
+    if (isFirst && this.composition && this.pendingFitMargin !== null) {
+      this.fit(this.composition, this.pendingFitMargin)
+      this.pendingFitMargin = null
+    } else if (isFirst) this.setScale(this.viewport.scale)
     // Keep what is on the center
     else this.setViewport(panViewport(this.viewport, movement))
     // Changing the size erased the canvas

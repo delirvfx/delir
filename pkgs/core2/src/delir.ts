@@ -4,6 +4,7 @@ import { History } from './document/history'
 import { type CompositionId, createEmptyProjectData, type ProjectData } from './document/schema'
 import { RenderingFailedException } from './exceptions'
 import { EntityStore } from './host/EntityStore'
+import { MediaPreview } from './host/MediaPreview'
 import { MovieFrames } from './host/MovieFrames'
 import { Preview } from './host/Preview'
 import { RenderSession } from './host/RenderSession'
@@ -33,6 +34,7 @@ export class Delir {
   public readonly preview: Preview
   public readonly spatial: Spatial
   public readonly timeline: Timeline
+  public readonly mediaPreview: MediaPreview
   private readonly document = new DelirDocument()
   private readonly plugins = new PluginRegistry()
   private readonly pluginSources = new Map<string, PluginSource>()
@@ -60,6 +62,11 @@ export class Delir {
     this.preview = new Preview(this.document, this.session, this.entities)
     this.spatial = new Spatial(this.document, this.preview)
     this.timeline = new Timeline(this.document, this.preview)
+    this.mediaPreview = new MediaPreview(
+      () => this.session.evaluators.getDocument(),
+      this.session.resolveAsset,
+      this.preview,
+    )
 
     this.saveWorker = new WorkerClient(
       new Worker(new URL('./worker/save.worker.ts', import.meta.url), { type: 'module' }),
@@ -78,6 +85,7 @@ export class Delir {
     this.preview.setComposition(null)
     this.document.load(data)
     this.history.clear()
+    this.mediaPreview.clear()
   }
 
   /** Open a saved project, including the ones of older versions */
@@ -122,6 +130,7 @@ export class Delir {
   /** Release workers and resources of the GPU */
   public destroy() {
     this.preview.destroy()
+    this.mediaPreview.destroy()
     this.session.destroy()
     this.saveWorker.destroy()
     this.history.destroy()

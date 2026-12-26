@@ -9,6 +9,7 @@ import { delir } from '@/domain/delir'
 import { editorState } from '@/domain/Editor/editorState'
 import { changeActiveLayer } from '@/domain/Editor/operations'
 import { useEntity } from '@/hooks/useEntity'
+import { useHasMediaClip } from '@/hooks/useHasMediaClip'
 import { useTranslation } from '@/locales'
 import { useEventCallback } from '@/utils/hooks'
 import { twm } from '@/utils/tailwind'
@@ -30,6 +31,7 @@ export const LayerLabel = ({
 }) => {
   const t = useTranslation()
   const layer = useEntity('layers', layerId)
+  const hasMediaClip = useHasMediaClip(layerId)
   const { activeLayerId } = useSnapshot(editorState)
   const { ref, handleRef } = useSortable({ id: layerId, index: layerIndex })
   const [isRenaming, setIsRenaming] = useState(false)
@@ -49,7 +51,9 @@ export const LayerLabel = ({
       <ContextMenu.Root>
         <ContextMenu.Trigger
           className={twm(
-            'flex h-[25px] w-full items-center gap-1 border-b border-foreground/10 px-1',
+            // The same height as `Layer`, including the border
+            'flex w-full items-center gap-1 border-b border-foreground/10 px-1',
+            hasMediaClip ? 'h-[49px]' : 'h-[25px]',
             layerId === activeLayerId && 'bg-foreground/10',
           )}
           onClick={() => changeActiveLayer(layerId)}

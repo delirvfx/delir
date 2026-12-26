@@ -54,3 +54,15 @@ export type FromSaveWorker =
   | { type: 'encoded'; requestId: number; bytes: Uint8Array<ArrayBuffer> }
   | { type: 'decoded'; requestId: number; file: ProjectFile }
   | { type: 'error'; requestId: number; error: SerializedError }
+
+export type ToMediaPreviewWorker =
+  | { type: 'collectPeaks'; requestId: number; url: string }
+  /** `interval` is how far the frame can be from the time, in seconds */
+  | { type: 'createThumbnail'; requestId: number; url: string; time: number; interval: number }
+
+export type FromMediaPreviewWorker =
+  /** Continuation of the peaks reported before */
+  | { type: 'peaks'; url: string; sampleRate: number; peaks: Int8Array<ArrayBuffer> }
+  | { type: 'peaksCompleted'; requestId: number }
+  | { type: 'thumbnail'; requestId: number; image: ImageBitmap; duration: number }
+  | { type: 'error'; requestId: number; error: SerializedError }

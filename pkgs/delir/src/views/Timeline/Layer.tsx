@@ -8,6 +8,7 @@ import { changeActiveLayer, changeSelectClip, pasteClipsIntoLayer, setDragEntity
 import { addClipsWithFiles, addClipWithAsset } from '@/domain/Project/operations'
 import { hasErrorInClip } from '@/domain/Renderer/models'
 import { useChildIds } from '@/hooks/useChildIds'
+import { useHasMediaClip } from '@/hooks/useHasMediaClip'
 import { useSelectedClipIds } from '@/hooks/useSelectedClipIds'
 import { getDroppedMedia } from '@/utils/droppedFiles'
 import { useEventCallback } from '@/utils/hooks'
@@ -27,6 +28,7 @@ interface LayerProps {
 export const Layer = memo(({ layerId, view, lift, error }: LayerProps) => {
   const [dragovered, setDragovered] = useState(false)
   const clipIds = useChildIds('clips', layerId)
+  const hasMediaClip = useHasMediaClip(layerId)
   const selectedClipIds = useSelectedClipIds()
   const { activeLayerId } = useSnapshot(editorState)
 
@@ -89,7 +91,7 @@ export const Layer = memo(({ layerId, view, lift, error }: LayerProps) => {
         data-layer-id={layerId}
         data-timeline-layer
       >
-        <div className="relative h-6">
+        <div className={twm('relative', hasMediaClip ? 'h-12' : 'h-6')}>
           {/* `clipIds` is in order of time. Moving an element restarts its appearing animation,
               so keep the order of elements while clips pass each other. */}
           {clipIds.toSorted().map((clipId) => (

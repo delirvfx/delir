@@ -7,6 +7,7 @@ import { useEntity } from '@/hooks/useEntity'
 import { useTranslation } from '@/locales'
 import { twm } from '@/utils/tailwind'
 import { useClipDragContext } from './ClipDragContext'
+import { ClipMediaPreview } from './ClipMediaPreview'
 import { CLIP_APPEARANCES, useClipTitle } from './clipAppearance'
 import { LayerMenuItems } from './LayerMenuItems'
 
@@ -33,6 +34,7 @@ export const Clip = memo(
 
     const { placedFrame, durationFrames, layerId } = clip
     const appearance = CLIP_APPEARANCES[clip.renderer]
+    const hasMedia = clip.renderer === 'audio' || clip.renderer === 'video'
     const left = delir.timeline.framesToPixels(view, placedFrame)
     const width = delir.timeline.framesToPixels(view, durationFrames)
 
@@ -44,7 +46,7 @@ export const Clip = memo(
     return (
       <ContextMenu.Root>
         <div
-          className={twm('absolute top-0.5 h-5 min-w-0.5', active && 'z-1')}
+          className={twm('absolute top-0.5 min-w-0.5', hasMedia ? 'h-11' : 'h-5', active && 'z-1')}
           style={{ left, width, transform: top === 0 ? undefined : `translateY(${top}px)` }}
           onMouseDown={(e) => beginClipDrag(clipId, e)}
           tabIndex={-1}
@@ -52,7 +54,7 @@ export const Clip = memo(
         >
           <ContextMenu.Trigger
             className={twm(
-              'relative flex size-full origin-left items-center gap-1 overflow-hidden rounded-xs px-1.5 text-media-foreground',
+              'relative flex size-full origin-left flex-col overflow-hidden rounded-xs text-media-foreground',
               'transition-[background-color,scale] duration-[100ms,300ms] starting:scale-x-0',
               active ? appearance.active : appearance.normal,
             )}
@@ -61,8 +63,20 @@ export const Clip = memo(
             {hasError && (
               <span className="absolute top-0 left-0 size-2 bg-danger [clip-path:polygon(0_0,100%_0,0_100%)]" />
             )}
-            <appearance.icon size={11} className="flex-none opacity-70" />
-            <span className="truncate">{title}</span>
+            <div className={twm('flex flex-none items-center gap-1 px-1.5', hasMedia ? 'h-4' : 'h-5')}>
+              <appearance.icon size={11} className="flex-none opacity-70" />
+              <span className="truncate">{title}</span>
+            </div>
+            {hasMedia && (
+              <div className="relative min-h-0 flex-1">
+                <ClipMediaPreview
+                  clipId={clipId}
+                  view={view}
+                  placedFrame={placedFrame}
+                  durationFrames={durationFrames}
+                />
+              </div>
+            )}
           </ContextMenu.Trigger>
           {(['head', 'tail'] as const).map((edge) => (
             <span

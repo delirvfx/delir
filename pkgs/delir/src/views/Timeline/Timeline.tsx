@@ -259,6 +259,7 @@ export const Timeline = () => {
 
           <div
             ref={timelineContainerRef}
+            data-timeline-scroll
             className="min-h-0 flex-1 overflow-auto [scrollbar-width:thin]"
             onScroll={handleScrollTimeline}
           >

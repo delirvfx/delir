@@ -40,6 +40,7 @@ export {
   type Viewport,
   zoomViewport,
 } from './geometry/viewport'
+export type { ClipRange, ClipThumbnail } from './host/MediaPreview'
 export type { MovieFrames } from './host/MovieFrames'
 export type { PreviewOverrides, PreviewState } from './host/Preview'
 export type { ClipOutline } from './host/Spatial'

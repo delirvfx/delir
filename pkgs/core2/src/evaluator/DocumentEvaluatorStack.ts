@@ -90,7 +90,14 @@ export class DocumentEvaluatorStack {
           frameOnClip: frame - placedFrame,
           params: {},
           effects: [],
-          expressionSource: { composition, frame, audioBuffer, clipParams: {}, effectParams: {} },
+          expressionSource: {
+            composition,
+            frame,
+            frameOnClip: frame - placedFrame,
+            audioBuffer,
+            clipParams: {},
+            effectParams: {},
+          },
         })),
     }
     const { resolveAsset, getEffectParameters } = this

@@ -110,9 +110,9 @@ declare const thisComp: {
 }
 
 declare const thisClip: {
-  /** Seconds from the beginning of the composition */
+  /** Seconds from the beginning of the clip */
   readonly time: number
-  /** Frames from the beginning of the composition */
+  /** Frames from the beginning of the clip */
   readonly frame: number
   /** Values before applying expressions */
   readonly params: ClipParams

@@ -114,12 +114,12 @@ describe('DocumentEvaluatorStack', () => {
     const set = (table: 'clips' | 'effects', id: string, paramName: string, code: string) =>
       commands.expressions.set(table, id, paramName, { language: 'typescript', code })
 
-    set('clips', clipId, 'text', '`${thisComp.frame}:${thisComp.time as number}`')
+    set('clips', clipId, 'text', '`${thisComp.frame}:${thisComp.time as number}:${thisClip.frame}`')
     set('clips', clipId, 'x', 'currentValue + thisClip.effect("fx").params.value')
     set('effects', effectId, 'value', 'thisClip.params.x * 2')
 
     const [clip] = stack.evaluate(compositionId, 15)!.clips
-    expect(clip).toMatchObject({ frameOnClip: 5, params: { text: '15:0.5', x: 11 } })
+    expect(clip).toMatchObject({ frameOnClip: 5, params: { text: '15:0.5:5', x: 11 } })
     expect(clip.effects.map(({ processor, params }) => [processor, params])).toEqual([
       ['known', { value: 8 }],
       ['missing', {}],

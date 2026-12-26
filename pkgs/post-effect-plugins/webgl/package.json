@@ -1,7 +1,7 @@
 {
   "name": "@delirvfx/posteffect-webgl",
   "version": "0.1.0",
-  "author": "ragg (https://twitter.com/@_ragg_)",
+  "author": "Hanakla <hanakla.dev@gmail.com>",
   "license": "MIT",
   "main": "index.js",
   "engines": {

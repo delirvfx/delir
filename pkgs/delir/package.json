@@ -3,7 +3,7 @@
   "version": "0.8.0-yawn.1",
   "description": "Web Technology driven VFX Application",
   "homepage": "https://delir.hanak.la",
-  "author": "Ragg <ragg.devpr@gmail.com>",
+  "author": "Hanakla <hanakla.dev@gmail.com>",
   "main": "dist-electron/main.js",
   "license": "MIT",
   "private": true,

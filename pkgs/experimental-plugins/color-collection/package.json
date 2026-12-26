@@ -1,7 +1,7 @@
 {
   "name": "@delirvfx/posteffect-color-collection",
   "version": "0.1.0",
-  "author": "Hanakla (https://twitter.com/@_ragg_)",
+  "author": "Hanakla <hanakla.dev@gmail.com>",
   "license": "MIT",
   "main": "index.js",
   "engines": {

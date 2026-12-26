@@ -7,7 +7,7 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "author": "Ragg <ragg.devpr@gmail.com>",
+  "author": "Hanakla <hanakla.dev@gmail.com>",
   "license": "MIT",
   "dependencies": {
     "@delirvfx/core2": "workspace:*"

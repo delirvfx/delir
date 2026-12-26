@@ -95,7 +95,8 @@ pnpm run package
     - **src/modals** -- Modal windows
     - **src/utils** -- View utilities non relate some domain
     - **src/views** -- View components
-  - **core** -- Core module codes called `@delirvfx/core2` (Project structure, engine, calculation, renderer)
+  - **core2** -- Core module codes called `@delirvfx/core2` (Project structure, engine, calculation, renderer)
+  - **core-ui** -- Preview canvas with selecting and transforming clips
   - **deream** -- Movie exporter using WebCodecs
   - **post-effect-plugins** -- Built-in Delir plugins
 

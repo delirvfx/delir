@@ -1,14 +1,11 @@
 import { useFleurContext, useStore } from '@fleur/react'
-import { Clapperboard, Pause, Play, Volume2 } from 'lucide-react'
+import { Clapperboard, Pause, Play } from 'lucide-react'
 import { parse } from 'pathe'
 import { type MouseEvent, useEffect } from 'react'
 import { IconButton } from '@/components/IconButton'
 import { useModalMounter } from '@/components/ModalOwner'
-import { Slider } from '@/components/Slider'
 import { Tooltip } from '@/components/Tooltip'
 import EditorStore from '@/domain/Editor/EditorStore'
-import * as PreferenceOps from '@/domain/Preference/operations'
-import { getAudioVolume } from '@/domain/Preference/selectors'
 import * as RendererOps from '@/domain/Renderer/operations'
 import RendererStore from '@/domain/Renderer/RendererStore'
 import { type RenderingOption, RenderingSettingModal } from '@/modals/RenderingSettingModal/RenderingSettingModal'
@@ -20,7 +17,7 @@ export const NavigationView = () => {
   const { executeOperation } = useFleurContext()
   const { mountModal } = useModalMounter()
 
-  const { audioVolume, previewPlaying, activeComp, project, projectPath } = useStore((getStore) => {
+  const { previewPlaying, activeComp, project, projectPath } = useStore((getStore) => {
     const { activeComp, project, projectPath } = getStore(EditorStore).getState()
 
     return {
@@ -28,7 +25,6 @@ export const NavigationView = () => {
       project,
       projectPath,
       previewPlaying: getStore(RendererStore).previewPlaying,
-      audioVolume: getAudioVolume(getStore),
     }
   })
 
@@ -61,10 +57,6 @@ export const NavigationView = () => {
     })
   })
 
-  const handleChangeVolume = useEventCallback((volume: number) => {
-    executeOperation(PreferenceOps.setAudioVolume, volume)
-  })
-
   const handleDoubleClick = useEventCallback((e: MouseEvent<HTMLElement>) => {
     if (e.target === e.currentTarget) native.window.toggleMaximize()
   })
@@ -88,10 +80,6 @@ export const NavigationView = () => {
             <Clapperboard size={16} />
           </IconButton>
         </Tooltip>
-        <Volume2 size={16} className="ml-2 flex-none" />
-        <div className="w-24">
-          <Slider aria-label="Volume" value={audioVolume} min={0} max={100} onValueChange={handleChangeVolume} />
-        </div>
       </div>
     </header>
   )

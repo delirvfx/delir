@@ -9,6 +9,7 @@ import RendererStore from '@/domain/Renderer/RendererStore'
 import { useEventCallback, useObjectState } from '@/utils/hooks'
 import { Platform } from '@/utils/platform'
 import { frameToTimeCode } from '@/utils/Timecode'
+import { VolumeControl } from './VolumeControl'
 
 const SCALE_PERCENTAGES = [50, 100, 150, 200, 250, 300]
 
@@ -103,6 +104,9 @@ export const PreviewView = () => {
           {activeComp ? frameToTimeCode(currentFrame, activeComp.framerate) : '--:--:--:--'}
         </div>
         {framePreviewWaiting && <Spinner $size="sm" />}
+        <div className="ml-auto">
+          <VolumeControl />
+        </div>
       </div>
     </div>
   )

@@ -219,43 +219,6 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  pkgs/core:
-    dependencies:
-      bezier-easing:
-        specifier: ^2.1.0
-        version: 2.1.0
-      lodash:
-        specifier: ^4.18.1
-        version: 4.18.1
-      node-timecodes:
-        specifier: ^2.5.0
-        version: 2.5.0
-      p5:
-        specifier: ^1.11.13
-        version: 1.11.13
-      semver:
-        specifier: ^7.8.6
-        version: 7.8.6
-      sucrase:
-        specifier: ^3.35.1
-        version: 3.35.1
-      uuid:
-        specifier: ^14.0.3
-        version: 14.0.3
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@delirvfx/core-test-helper':
-        specifier: workspace:*
-        version: link:../core-test-helper
-
-  pkgs/core-test-helper:
-    dependencies:
-      '@delirvfx/core':
-        specifier: workspace:*
-        version: link:../core
-
   pkgs/core-ui:
     dependencies:
       '@delirvfx/core2':
@@ -433,9 +396,9 @@ importers:
 
   pkgs/experimental-plugins:
     dependencies:
-      '@delirvfx/core':
+      '@delirvfx/core2':
         specifier: workspace:*
-        version: link:../core
+        version: link:../core2
 
   pkgs/post-effect-plugins:
     dependencies:
@@ -455,18 +418,6 @@ importers:
       tooloud:
         specifier: 2.0.4
         version: 2.0.4
-
-  pkgs/web-example:
-    dependencies:
-      '@delirvfx/core':
-        specifier: workspace:*
-        version: link:../core
-      lodash:
-        specifier: ^4.18.1
-        version: 4.18.1
-      random-emoji:
-        specifier: 1.0.2
-        version: 1.0.2
 
 packages:
 
@@ -2230,10 +2181,6 @@ packages:
     engines: {node: '>= 22.12.0'}
     hasBin: true
 
-  emoji-named-characters@1.0.2:
-    resolution: {integrity: sha512-F9uKjyRsj7qjqZh7yjgHYa7XCgJgGI+nHTUqxkq/TDGuq0wLFbUX0wNes3XC6OA2j2Uu8PaeZD6hvCu5eO3lTA==}
-    deprecated: This package is no longer maintained
-
   emoji-regex@8.0.0:
     resolution: {integrity: sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==}
 
@@ -2670,9 +2617,6 @@ packages:
     engines: {node: '>=22.22.1'}
     hasBin: true
 
-  lodash.shuffle@4.2.0:
-    resolution: {integrity: sha512-V/rTAABKLFjoecTZjKSv+A1ZomG8hZg8hlgeG6wwQVD9AGv+10zqqSf6mFq2tVA703Zd5R0YhSuSlXA+E/Ei+Q==}
-
   lodash@4.18.1:
     resolution: {integrity: sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==}
 
@@ -2816,11 +2760,6 @@ packages:
   node-releases@2.0.71:
     resolution: {integrity: sha512-cStaBkGexA4a3nKGgUOEwSMTmRkRtj6KQGFAPpa/erYWTA72Hkc63mAP1pAC+TA96cdXdGbX5mKDojzdqRR1Kg==}
     engines: {node: '>=18'}
-
-  node-timecodes@2.5.0:
-    resolution: {integrity: sha512-sn4Wh0PXJku30U5rEM5kmHgohpJjVPE5/Li5zgw2Wu4xg0rK9+OaFB6IAJgEUySpstLXC+iCD316Zwi8Vpps0w==}
-    engines: {node: '>=0.10.0'}
-    hasBin: true
 
   nopt@9.0.0:
     resolution: {integrity: sha512-Zhq3a+yFKrYwSBluL4H9XP3m3y5uvQkB/09CwDruCiRmR/UJYnn9W4R48ry0uGC70aeTPKLynBtscP9efFFcPw==}
@@ -2967,10 +2906,6 @@ packages:
   quick-lru@5.1.1:
     resolution: {integrity: sha512-WuyALRjWPDGtt/wzJiadO5AXY+8hZ80hVpe6MyivgraREW751X3SbhRvG3eLKOYN+8VEvqLcf3wdnt44Z4S4SA==}
     engines: {node: '>=10'}
-
-  random-emoji@1.0.2:
-    resolution: {integrity: sha512-eyk84bFq1aw/wzW4RwzmKgZ8iqtzoGmkAVtLZsPPwwdQnlj7DE/qfSezoJHmvZpNHhU5zw9mcXrUbGS+g8cgFg==}
-    deprecated: This package is no longer maintained
 
   re-resizable@6.11.3:
     resolution: {integrity: sha512-d+qk4HArT379/lWe7jll6szNISobvEDlQ+ktQAFoZuaQaequDSyDY8LPZ/OS4/rAk0Mki19zBAUlObeo8vJJXQ==}
@@ -5059,8 +4994,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  emoji-named-characters@1.0.2: {}
-
   emoji-regex@8.0.0: {}
 
   end-of-stream@1.4.5:
@@ -5509,8 +5442,6 @@ snapshots:
     optionalDependencies:
       yaml: 2.9.1
 
-  lodash.shuffle@4.2.0: {}
-
   lodash@4.18.1: {}
 
   loose-envify@1.4.0:
@@ -5638,8 +5569,6 @@ snapshots:
   node-int64@0.4.0: {}
 
   node-releases@2.0.71: {}
-
-  node-timecodes@2.5.0: {}
 
   nopt@9.0.0:
     dependencies:
@@ -5805,11 +5734,6 @@ snapshots:
   pvutils@1.2.0: {}
 
   quick-lru@5.1.1: {}
-
-  random-emoji@1.0.2:
-    dependencies:
-      emoji-named-characters: 1.0.2
-      lodash.shuffle: 4.2.0
 
   re-resizable@6.11.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:

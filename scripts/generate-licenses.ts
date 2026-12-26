@@ -14,7 +14,9 @@ const readJson = async (path: string): Promise<PackageJson> => JSON.parse(await 
 
 const urls = new Map<string, string>()
 
-for await (const file of glob('{.,pkgs/{core,delir,deream,post-effect-plugins}}/package.json', { cwd: root })) {
+for await (const file of glob('{.,pkgs/{core2,core-ui,delir,deream,post-effect-plugins}}/package.json', {
+  cwd: root,
+})) {
   const packageDir = join(root, file, '..')
   const { dependencies, devDependencies } = await readJson(join(root, file))
 

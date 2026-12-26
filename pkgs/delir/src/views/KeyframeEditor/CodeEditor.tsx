@@ -37,6 +37,8 @@ export const CodeEditor = ({
       automaticLayout: true,
       theme: 'vs-dark',
       minimap: { enabled: false },
+      // It has no provider here, and throws when the editor is disposed
+      inlineSuggest: { enabled: false },
       value: code,
     })
     editorRef.current = editor
@@ -52,10 +54,8 @@ export const CodeEditor = ({
 
     return () => {
       focusListener.dispose()
-      // The editor still reads its model while it is being disposed
-      const model = editor.getModel()
+      // The model is disposed together, because the editor created it from `value`
       editor.dispose()
-      model?.dispose()
     }
   }, [target.entityId, target.paramName])
 

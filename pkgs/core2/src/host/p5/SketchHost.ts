@@ -72,7 +72,7 @@ export class SketchHost {
         running = { sketch: new P5Sketch(this.resolveAsset), code, lastFrame: -1 }
         this.running.set(clipId, running)
         const { expressionSource } = evaluate(beginFrame)
-        running.sketch.setup(code, expressionSource.composition, createExpressionContext(expressionSource))
+        await running.sketch.setup(code, expressionSource.composition, createExpressionContext(expressionSource))
       }
       while (running.lastFrame < frameOnClip) {
         const next = running.lastFrame + 1

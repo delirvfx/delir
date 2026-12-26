@@ -11,3 +11,6 @@ allowBuilds:
   electron: true
   electron-winstaller: false
   esbuild: true
+
+patchedDependencies:
+  p5@2.4.0: patches/p5@2.4.0.patch

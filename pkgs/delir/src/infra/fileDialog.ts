@@ -8,6 +8,8 @@ export interface FileType {
   extensions: string[]
 }
 
+export const PROJECT_FILE_TYPE: FileType = { name: 'Delir Project File', extensions: ['delir'] }
+
 /** Every function resolves to null when cancelled */
 export interface FileDialog {
   pickFile: (options: { title?: string; type: FileType }) => Promise<string | null>

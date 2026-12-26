@@ -6,6 +6,7 @@ import { Resizable } from '@/components/Resizable'
 import { editorState } from '@/domain/Editor/editorState'
 import { autoSaveProject, changePreferenceOpenState } from '@/domain/Editor/operations'
 import { AssetsView } from '../AssetsView/AssetsView'
+import { HomeView } from '../HomeView/HomeView'
 import { NavigationView } from '../NavigationView/NavigationView'
 import { Notifications } from '../Notifications/Notifications'
 import { Preference } from '../Preference/Preference'
@@ -72,6 +73,7 @@ export const AppView = () => {
       </main>
       <Notifications />
       <RenderingWaiter />
+      <HomeView />
       <Dialog.Root open={preferenceOpened} onOpenChange={(open) => changePreferenceOpenState(open)}>
         <Dialog.Content className="h-96 w-2xl overflow-hidden p-0">
           <Preference onClose={() => changePreferenceOpenState(false)} />

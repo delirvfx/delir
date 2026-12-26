@@ -82,6 +82,7 @@ export const en = {
   },
   menu: {
     appMenu: {
+      home: 'Show home',
       about: 'About Delir',
       preference: 'Preference',
       openPluginDir: 'Open plugins directory',
@@ -293,5 +294,10 @@ export const en = {
       remove: 'Remove',
       pluginUnavailable: 'No available post-effect',
     },
+  },
+  home: {
+    create: 'Create',
+    open: 'Open',
+    close: 'Close',
   },
 }

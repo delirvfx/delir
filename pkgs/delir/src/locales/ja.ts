@@ -82,6 +82,7 @@ export const ja = {
   },
   menu: {
     appMenu: {
+      home: 'ホームを表示',
       about: 'Delirについて',
       preference: '環境設定',
       openPluginDir: 'プラグインディレクトリを開く',
@@ -293,5 +294,10 @@ export const ja = {
       remove: '削除',
       pluginUnavailable: '利用可能なポストエフェクトがありません',
     },
+  },
+  home: {
+    create: '作る',
+    open: '開く',
+    close: '閉じる',
   },
 }

@@ -7,6 +7,7 @@ import {
   FilePlus,
   FolderCog,
   FolderOpen,
+  House,
   Info,
   LogOut,
   type LucideIcon,
@@ -32,7 +33,7 @@ import * as RendererOps from '@/domain/Renderer/operations'
 import { usePreviewState } from '@/hooks/usePreviewState'
 import { type AppMenuItem, appMenu } from '@/infra/appMenu'
 import { quitApp, subscribeDevToolsFocused, toggleDevTools } from '@/infra/appWindow'
-import { fileDialog } from '@/infra/fileDialog'
+import { fileDialog, PROJECT_FILE_TYPE } from '@/infra/fileDialog'
 import { openUserPluginsDirectory } from '@/infra/pluginDirectory'
 import { isElectron } from '@/infra/runtime'
 import { useTranslation } from '@/locales'
@@ -49,8 +50,6 @@ import {
   uiActionUndo,
 } from '@/utils/UIActions'
 import { useProjectOpener } from '../AppView/useProjectOpener'
-
-const PROJECT_FILE_TYPE = { name: 'Delir Project File', extensions: ['delir'] }
 
 interface MenuItem {
   label: string
@@ -77,7 +76,7 @@ interface Menu {
 export const AppMenu = () => {
   const t = useTranslation()
   const { mountModal } = useModalMounter()
-  const { confirmDiscardProject, openProjectFile, openProjectPack } = useProjectOpener()
+  const { confirmDiscardProject, createProject, pickProjectFile, openProjectPack } = useProjectOpener()
   const [devToolsFocused, setDevToolsFocused] = useState(false)
   const { compositionId, isPlaying } = usePreviewState()
   const hasActiveComposition = compositionId !== null
@@ -102,18 +101,11 @@ export const AppMenu = () => {
   })
 
   const handleNewProject = useEventCallback(async () => {
-    if (!(await confirmDiscardProject('newProject'))) return
-    EditorOps.newProject()
+    if (await confirmDiscardProject('newProject')) await createProject()
   })
 
   const handleOpenProject = useEventCallback(async () => {
-    if (!(await confirmDiscardProject('openProject'))) return
-
-    const path = await fileDialog.pickFile({
-      title: t('menu.modals.openProject.title'),
-      type: PROJECT_FILE_TYPE,
-    })
-    if (path) await openProjectFile(path)
+    if (await confirmDiscardProject('openProject')) await pickProjectFile()
   })
 
   const handleSaveAs = useEventCallback(async () => {
@@ -162,6 +154,7 @@ export const AppMenu = () => {
       {
         label: 'Delir',
         groups: [
+          [{ label: t('menu.appMenu.home'), icon: House, click: () => EditorOps.changeHomeOpenState(true) }],
           [{ label: t('menu.appMenu.about'), icon: Info, click: handleOpenAbout }],
           [
             {

@@ -11,6 +11,7 @@ interface EditorState {
   /** Kept as is by `ref`, because entities must stay plain data to be written into the document */
   clipboard: ClipSnapshot | null
   preferenceOpened: boolean
+  homeOpened: boolean
   notifications: NotificationEntry[]
 }
 
@@ -22,5 +23,6 @@ export const editorState = proxy<EditorState>({
   dragEntity: null,
   clipboard: null,
   preferenceOpened: false,
+  homeOpened: true,
   notifications: [],
 })

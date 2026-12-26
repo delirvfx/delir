@@ -30,6 +30,10 @@ export const changePreferenceOpenState = (open: boolean) => {
   editorState.preferenceOpened = open
 }
 
+export const changeHomeOpenState = (open: boolean) => {
+  editorState.homeOpened = open
+}
+
 //
 // Change active element
 //
@@ -95,6 +99,8 @@ const resetEditor = (projectPath: string | null) => {
 /** Show the project that was just opened. Its first composition is opened, to not leave the views empty. */
 const showOpenedProject = async (projectPath: string | null) => {
   resetEditor(projectPath)
+  // The project can be opened without the home screen, such as by dropping its file
+  changeHomeOpenState(false)
   const compositionId = delir.entities.getChildIds('compositions').at(0)
   if (compositionId) showWholeComposition(compositionId as CompositionId)
   await notifyMissingAssets()

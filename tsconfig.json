@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "target": "ES2025",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "jsx": "react-jsx",
+    "strict": false,
+    "strictNullChecks": true,
+    "noImplicitAny": true,
+    "noImplicitThis": true,
+    // Entities and stores declare fields that are assigned by their base class or by `Object.assign`
+    "useDefineForClassFields": false,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node", "vite/client", "vitest/globals"],
+    "paths": {
+      "@/*": ["./pkgs/delir/src/*"]
+    }
+  },
+  "include": ["pkgs/*/src", "pkgs/*/*.ts", "pkgs/*/*/index.ts", "pkgs/delir", "scripts", "*.ts"],
+  "exclude": [
+    "**/node_modules",
+    "**/out",
+    "**/release",
+    "pkgs/web",
+    "pkgs/unworked-plugins",
+    "pkgs/core/lib",
+    "pkgs/core/plugin-example"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "private": true,
+  "name": "delir_root",
+  "productName": "delir",
+  "description": "Video production with JavaScript",
+  "version": "0.7.0",
+  "author": "Ragg <ragg.devpr@gmail.com>",
+  "license": "MIT",
+  "scripts": {
+    "dev": "pnpm build:plugins && pnpm --filter delir dev",
+    "build": "pnpm build:plugins && pnpm --filter delir build",
+    "build:plugins": "node scripts/build-plugins.ts",
+    "package": "pnpm run build && pnpm --filter delir run package",
+    "storybook": "pnpm --filter delir storybook",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "lint": "biome lint",
+    "format": "prettier --write 'pkgs/**/*.{ts,tsx,css,json}'",
+    "prepare": "husky",
+    "licenses:update": "node scripts/generate-licenses.ts",
+    "pub:publish": "./scripts/publish-public.sh",
+    "pub:pull": "./scripts/pull-public.sh"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/lodash": "^4.17.28",
+    "@types/node": "^26.6.12",
+    "@types/semver": "^7.8.0",
+    "husky": "^9.1.7",
+    "jsdom": "^31.3.0",
+    "lint-staged": "^17.7.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "prettier --write",
+      "biome lint --write --no-errors-on-unmatched"
+    ],
+    "*.{json,css}": [
+      "prettier --write"
+    ]
+  },
+  "collective": {
+    "type": "opencollective",
+    "url": "https://opencollective.com/delirvfx"
+  },
+  "volta": {
+    "node": "26.12.1",
+    "pnpm": "12.31.0"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "type": "module"
+}

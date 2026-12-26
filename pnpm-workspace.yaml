@@ -1,0 +1,14 @@
+packages:
+  - pkgs/core
+  - pkgs/core-test-helper
+  - pkgs/delir
+  - pkgs/deream
+  - pkgs/experimental-plugins
+  - pkgs/post-effect-plugins
+  - pkgs/unworked-plugins
+  - pkgs/web-example
+
+allowBuilds:
+  electron: true
+  electron-winstaller: false
+  esbuild: true

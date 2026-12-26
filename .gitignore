@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
+out/
+/release
+/pkgs/core/lib
+/.vscode/extensions.json
+.serena/
+.claude/worktrees/
+storybook.lock

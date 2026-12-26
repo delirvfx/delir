@@ -1,0 +1,13 @@
+{
+  "name": "@ragg/delir-post-effect-plugins",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@delirvfx/core": "workspace:*",
+    "lodash": "^4.18.1"
+  },
+  "devDependencies": {
+    "semver": "^7.8.6"
+  }
+}

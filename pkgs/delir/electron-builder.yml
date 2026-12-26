@@ -1,0 +1,21 @@
+appId: studio.delir
+productName: Delir
+copyright: © 2017 Ragg
+directories:
+  output: ../../release
+  buildResources: ../../build-assets
+files:
+  - out/**
+asarUnpack:
+  - out/plugins/**
+mac:
+  target: dir
+  category: public.app-category.video
+  icon: ../../build-assets/icon.png
+win:
+  target: dir
+  icon: ../../build-assets/icon.png
+linux:
+  target: [AppImage, deb]
+  category: Video
+  icon: ../../build-assets/icon.png

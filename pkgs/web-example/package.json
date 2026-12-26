@@ -1,0 +1,15 @@
+{
+  "name": "web-example",
+  "version": "0.0.0",
+  "author": "Mitsuka Hanakura",
+  "license": "MIT",
+  "scripts": {
+    "start": "vite"
+  },
+  "dependencies": {
+    "@delirvfx/core": "workspace:*",
+    "lodash": "^4.18.1",
+    "random-emoji": "1.0.2"
+  },
+  "type": "module"
+}

@@ -1,0 +1,187 @@
+@import 'tailwindcss';
+
+@custom-variant platform-mac (&:where(.platform-mac *));
+@custom-variant platform-win (&:where(.platform-win *));
+@custom-variant platform-linux (&:where(.platform-linux *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-border-dim: var(--border-dim);
+  --color-border-active: var(--border-active);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-active: var(--accent-active);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-strong: var(--accent-strong);
+
+  --color-muted: var(--muted);
+  --color-muted-hover: var(--muted-hover);
+  --color-muted-active: var(--muted-active);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-active: var(--danger-active);
+  --color-danger-foreground: var(--danger-foreground);
+
+  --color-warn: var(--warn);
+  --color-warn-hover: var(--warn-hover);
+  --color-warn-active: var(--warn-active);
+  --color-warn-foreground: var(--warn-foreground);
+
+  --color-success: var(--success);
+
+  --animate-overlay-in: overlay-in 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@layer theme {
+  :root {
+    color-scheme: dark;
+
+    --background: var(--color-zinc-900);
+    --foreground: var(--color-zinc-100);
+    --border: var(--color-zinc-600);
+    --border-dim: color-mix(in srgb, var(--color-zinc-600) 80%, transparent);
+    --border-active: var(--color-zinc-500);
+
+    --accent: var(--color-zinc-300);
+    --accent-hover: var(--color-zinc-200);
+    --accent-active: var(--color-zinc-100);
+    --accent-foreground: var(--color-black);
+    --accent-strong: var(--color-zinc-300);
+
+    --muted: var(--color-zinc-700);
+    --muted-hover: color-mix(in srgb, var(--color-zinc-200) 15%, transparent);
+    --muted-active: color-mix(in srgb, var(--color-zinc-200) 15%, transparent);
+    --muted-foreground: var(--color-zinc-200);
+
+    --danger: var(--color-red-700);
+    --danger-hover: var(--color-red-800);
+    --danger-active: var(--color-red-900);
+    --danger-foreground: var(--color-white);
+
+    --warn: var(--color-yellow-400);
+    --warn-hover: var(--color-yellow-500);
+    --warn-active: var(--color-yellow-600);
+    --warn-foreground: var(--color-black);
+
+    --success: var(--color-green-600);
+
+    --backdrop-brightness: 0.4;
+  }
+}
+
+@utility backdrop-liquid {
+  & {
+    backdrop-filter: blur(20px) saturate(180%) brightness(var(--backdrop-brightness)) url(#liquid-glass-frosted);
+  }
+}
+
+/* Type scale for panel text, one utility per role. Sizes differ by at least
+   one step and weights split title/section from label/value, so each role
+   stays distinguishable from its neighbour. */
+@utility type-panel-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+@utility type-section {
+  font-size: 0.625rem;
+  font-weight: 600;
+}
+
+@utility type-label {
+  font-size: 0.6875rem;
+  font-weight: 400;
+}
+
+@utility type-value {
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+@utility app-drag {
+  -webkit-app-region: drag;
+}
+
+@utility app-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+html,
+body,
+#root {
+  @apply bg-background text-foreground;
+
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: default;
+}
+
+/* Set below html, because Tailwind's spacing is based on the root font size */
+body {
+  font-size: 14px;
+}
+
+/* Keeps the popups that Base UI portals into body above the app */
+#root {
+  isolation: isolate;
+}
+
+:not(input, textarea, select, button, [data-selectable], [data-selectable] *) {
+  user-select: none;
+}
+
+.spinner {
+  display: inline-block;
+  position: relative;
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+  flex: none;
+}
+
+.spinner-bar {
+  position: absolute;
+  top: 5%;
+  left: 45%;
+  width: 10%;
+  height: 30%;
+  border-radius: 9999px;
+  background: var(--foreground);
+  transform: rotate(calc(var(--spinner-index) * 45deg));
+  transform-origin: 50% 150%;
+  animation: spinner-fade 1.2s linear infinite;
+  animation-delay: calc(var(--spinner-index) * 0.15s - 1.2s);
+}
+
+@keyframes spinner-fade {
+  0% {
+    opacity: 1;
+  }
+  12.5% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.15;
+  }
+}
+
+/* viselect accepts only a single class name for its rectangle */
+.selection-area {
+  @apply z-4000 border border-white/60 bg-white/30;
+}

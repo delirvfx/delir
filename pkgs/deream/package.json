@@ -1,0 +1,28 @@
+{
+  "name": "@ragg/deream",
+  "version": "0.1.0",
+  "description": "Encode Delir compositions to movie files with WebCodecs",
+  "main": "index.ts",
+  "typings": "index.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ragg-/deream-stream.git"
+  },
+  "keywords": [
+    "webcodecs",
+    "movie"
+  ],
+  "author": "ragg <ragg.devpr@gmail.com>",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/Ragg-/deream-stream/issues"
+  },
+  "homepage": "https://github.com/Ragg-/deream-stream#readme",
+  "dependencies": {
+    "@delirvfx/core": "workspace:*",
+    "@mediabunny/aac-encoder": "^1.66.8",
+    "mediabunny": "^1.66.8"
+  },
+  "type": "module",
+  "sideEffects": false
+}

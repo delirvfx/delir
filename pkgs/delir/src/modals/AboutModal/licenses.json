@@ -1,0 +1,218 @@
+[
+  {
+    "name": "@base-ui/react",
+    "url": "https://base-ui.com"
+  },
+  {
+    "name": "@biomejs/biome",
+    "url": "https://biomejs.dev"
+  },
+  {
+    "name": "@dnd-kit/react",
+    "url": "https://www.npmjs.com/package/@dnd-kit/react"
+  },
+  {
+    "name": "@fleur/fleur",
+    "url": "https://github.com/fleur-js/fleur/tree/master/packages/fleur"
+  },
+  {
+    "name": "@fleur/react",
+    "url": "https://www.npmjs.com/package/@fleur/react"
+  },
+  {
+    "name": "@mediabunny/aac-encoder",
+    "url": "https://mediabunny.dev/guide/extensions/aac-encoder"
+  },
+  {
+    "name": "@msgpack/msgpack",
+    "url": "https://msgpack.org/"
+  },
+  {
+    "name": "@storybook/react-vite",
+    "url": "https://github.com/storybookjs/storybook/tree/next/code/frameworks/react-vite"
+  },
+  {
+    "name": "@tailwindcss/vite",
+    "url": "https://tailwindcss.com"
+  },
+  {
+    "name": "@types/archiver",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/archiver"
+  },
+  {
+    "name": "@types/lodash",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/lodash"
+  },
+  {
+    "name": "@types/mousetrap",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/mousetrap"
+  },
+  {
+    "name": "@types/node",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node"
+  },
+  {
+    "name": "@types/react",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react"
+  },
+  {
+    "name": "@types/react-dom",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-dom"
+  },
+  {
+    "name": "@types/semver",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/semver"
+  },
+  {
+    "name": "@types/unzipper",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/unzipper"
+  },
+  {
+    "name": "@viselect/react",
+    "url": "https://github.com/simonwep/viselect#readme"
+  },
+  {
+    "name": "@vitejs/plugin-react",
+    "url": "https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#readme"
+  },
+  {
+    "name": "archiver",
+    "url": "https://github.com/archiverjs/node-archiver"
+  },
+  {
+    "name": "bezier-easing",
+    "url": "https://www.npmjs.com/package/bezier-easing"
+  },
+  {
+    "name": "chokidar",
+    "url": "https://github.com/paulmillr/chokidar"
+  },
+  {
+    "name": "electron",
+    "url": "https://www.npmjs.com/package/electron"
+  },
+  {
+    "name": "electron-builder",
+    "url": "https://github.com/electron-userland/electron-builder"
+  },
+  {
+    "name": "electron-vite",
+    "url": "https://electron-vite.org"
+  },
+  {
+    "name": "husky",
+    "url": "https://www.npmjs.com/package/husky"
+  },
+  {
+    "name": "immer",
+    "url": "https://github.com/immerjs/immer#readme"
+  },
+  {
+    "name": "jsdom",
+    "url": "https://www.npmjs.com/package/jsdom"
+  },
+  {
+    "name": "lint-staged",
+    "url": "https://github.com/lint-staged/lint-staged#readme"
+  },
+  {
+    "name": "lodash",
+    "url": "https://lodash.com/"
+  },
+  {
+    "name": "lucide-react",
+    "url": "https://lucide.dev"
+  },
+  {
+    "name": "mediabunny",
+    "url": "https://mediabunny.dev/"
+  },
+  {
+    "name": "monaco-editor",
+    "url": "https://github.com/microsoft/monaco-editor"
+  },
+  {
+    "name": "mousetrap",
+    "url": "https://www.npmjs.com/package/mousetrap"
+  },
+  {
+    "name": "node-timecodes",
+    "url": "https://www.npmjs.com/package/node-timecodes"
+  },
+  {
+    "name": "p5",
+    "url": "https://github.com/processing/p5.js#readme"
+  },
+  {
+    "name": "pathe",
+    "url": "https://www.npmjs.com/package/pathe"
+  },
+  {
+    "name": "prettier",
+    "url": "https://prettier.io"
+  },
+  {
+    "name": "react",
+    "url": "https://react.dev/"
+  },
+  {
+    "name": "react-dom",
+    "url": "https://react.dev/"
+  },
+  {
+    "name": "react-rnd",
+    "url": "https://github.com/bokuweb/react-rnd"
+  },
+  {
+    "name": "semver",
+    "url": "https://www.npmjs.com/package/semver"
+  },
+  {
+    "name": "storybook",
+    "url": "https://storybook.js.org"
+  },
+  {
+    "name": "sucrase",
+    "url": "https://www.npmjs.com/package/sucrase"
+  },
+  {
+    "name": "tailwind-merge",
+    "url": "https://github.com/dcastil/tailwind-merge"
+  },
+  {
+    "name": "tailwind-variants",
+    "url": "https://www.npmjs.com/package/tailwind-variants"
+  },
+  {
+    "name": "tailwindcss",
+    "url": "https://tailwindcss.com"
+  },
+  {
+    "name": "typescript",
+    "url": "https://www.typescriptlang.org/"
+  },
+  {
+    "name": "unzipper",
+    "url": "https://www.npmjs.com/package/unzipper"
+  },
+  {
+    "name": "use-immer",
+    "url": "https://github.com/mweststrate/use-immer#readme"
+  },
+  {
+    "name": "uuid",
+    "url": "https://www.npmjs.com/package/uuid"
+  },
+  {
+    "name": "vite",
+    "url": "https://vite.dev"
+  },
+  {
+    "name": "vitest",
+    "url": "https://vitest.dev"
+  },
+  {
+    "name": "zod",
+    "url": "https://zod.dev"
+  }
+]

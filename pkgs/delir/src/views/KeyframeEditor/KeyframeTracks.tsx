@@ -59,8 +59,6 @@ export const KeyframeTracks = ({
       onKeyDown={handleKeyDown}
       tabIndex={-1}
       data-keyframe-tracks
-      data-timeline-layer
-      data-layer-id={clip.layerId}
     >
       <div
         className={twm('pointer-events-none absolute inset-y-0', CLIP_APPEARANCES[clip.renderer].tint)}

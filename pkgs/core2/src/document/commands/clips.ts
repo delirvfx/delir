@@ -117,7 +117,7 @@ const normalizePlacement = ({ placedFrame, durationFrames }: Omit<ClipPlacement,
   durationFrames: Math.max(1, Math.round(durationFrames)),
 })
 
-const resolveDestinations = (
+export const resolveDestinations = (
   document: DelirDocument,
   clipIds: readonly ClipId[],
   { baseClipId, layerId }: { baseClipId: ClipId; layerId: LayerId },

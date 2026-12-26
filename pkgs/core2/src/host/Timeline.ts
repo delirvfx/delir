@@ -1,6 +1,6 @@
-import type { ClipPlacement } from '../document/commands/clips'
+import { type ClipPlacement, resolveDestinations } from '../document/commands/clips'
 import type { DelirDocument } from '../document/DelirDocument'
-import type { ClipId, KeyframeId } from '../document/schema'
+import type { ClipId, KeyframeId, LayerId } from '../document/schema'
 import {
   type ClipEdge,
   createRulerTicks,
@@ -47,6 +47,14 @@ export class Timeline {
     const clips = this.getClips(clipIds)
     const { movement, snappedFrame } = this.calcMovement(drag, getClipEdges(clips), clipIds)
     return { placements: moveClips(clips, movement), snappedFrame }
+  }
+
+  /** Layers that `moveToLayer` with the same arguments moves the clips to. Empty when they stay. */
+  public getDestinationLayerIds(
+    clipIds: readonly ClipId[],
+    destination: { baseClipId: ClipId; layerId: LayerId },
+  ): ReadonlyMap<ClipId, LayerId> {
+    return new Map(resolveDestinations(this.document, clipIds, destination))
   }
 
   /** Drag an edge of the base clip. The same edge of the other clips follows it. */

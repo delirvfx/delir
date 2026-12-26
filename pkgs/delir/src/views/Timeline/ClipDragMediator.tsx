@@ -16,15 +16,22 @@ import type { Snapping } from './useSnapping'
 // A click is handled by Layer and Clip, only dragging is a range selection
 const SELECTION_FEATURES = { singleTap: { allow: false } }
 
-/** Clips being dragged, and their vertical movement in pixels */
-export interface ClipLift {
-  clipIds: readonly ClipId[]
-  y: number
-}
+/** How far the clips being dragged are shown from their own layers, in pixels */
+export type ClipOffsets = ReadonlyMap<ClipId, number>
 
-const findLayerIdAt = ({ clientX, clientY }: globalThis.MouseEvent): LayerId | undefined =>
-  document.elementsFromPoint(clientX, clientY).find((el): el is HTMLElement => el.matches('[data-timeline-layer]'))
-    ?.dataset.layerId
+const measureLayerTops = () =>
+  new Map(
+    [...document.querySelectorAll<HTMLElement>('[data-timeline-layer]')].map((el) => [
+      el.dataset.layerId!,
+      el.getBoundingClientRect().top,
+    ]),
+  )
+
+/** Find the layer at the height of the pointer. Out of the layers, it is the closest one above, or the first one. */
+const findLayerIdAt = ({ clientY }: globalThis.MouseEvent): LayerId | undefined => {
+  const layers = [...measureLayerTops()]
+  return (layers.findLast(([, top]) => top <= clientY) ?? layers.at(0))?.[0]
+}
 
 const selectClickedClip = (clipId: ClipId, { shiftKey }: globalThis.MouseEvent) => {
   if (shiftKey) delirUI.selection.toggle([clipId])
@@ -44,7 +51,7 @@ export const ClipDragMediator = ({
 }) => {
   const layerIds = useChildIds('layers', compositionId)
   const { error } = usePreviewState()
-  const [lift, setLift] = useState<ClipLift | null>(null)
+  const [clipOffsets, setClipOffsets] = useState<ClipOffsets | null>(null)
 
   const createDrag = (pixels: number, event: globalThis.MouseEvent): TimelineDrag => ({
     view,
@@ -52,16 +59,29 @@ export const ClipDragMediator = ({
     snap: snapping.isEnabled(event),
   })
 
+  /** Place the clips on the layers that they are moved to when they are dropped now */
+  const calcClipOffsets = (clipIds: readonly ClipId[], baseClipId: ClipId, layerId: LayerId): ClipOffsets => {
+    const layerTops = measureLayerTops()
+    const destinations = delir.timeline.getDestinationLayerIds(clipIds, { baseClipId, layerId })
+    return new Map(
+      [...destinations].map(([id, destinationId]) => [
+        id,
+        layerTops.get(destinationId)! - layerTops.get(delir.entities.get('clips', id)!.layerId)!,
+      ]),
+    )
+  }
+
   const beginClipDrag = useEventCallback((clipId: ClipId, e: MouseEvent) => {
     if (e.button !== 0) return
     const clipIds = delir.timeline.getDraggedClipIds(clipId, delirUI.selection.getClipIds())
 
     trackMouseDrag(e, {
-      onMove: ({ x, y }, event) => {
+      onMove: ({ x }, event) => {
         const { placements, snappedFrame } = delir.timeline.dragClips(clipIds, createDrag(x, event))
         delir.preview.setOverrides({ placements })
         snapping.showGuide(snappedFrame)
-        setLift({ clipIds, y })
+        const layerId = findLayerIdAt(event)
+        if (layerId) setClipOffsets(calcClipOffsets(clipIds, clipId, layerId))
       },
       onEnd: ({ x }, event) => {
         const { placements } = delir.timeline.dragClips(clipIds, createDrag(x, event))
@@ -80,7 +100,7 @@ export const ClipDragMediator = ({
         delir.preview.setOverrides({ placements })
         delir.preview.clearOverrides()
         snapping.showGuide(null)
-        setLift(null)
+        setClipOffsets(null)
 
         changeSelectClip(clipIds)
         if (layerId) changeActiveLayer(layerId)
@@ -142,7 +162,7 @@ export const ClipDragMediator = ({
       >
         {layerIds.map((layerId) => (
           <Fragment key={layerId}>
-            <Layer layerId={layerId} view={view} lift={lift} error={error} />
+            <Layer layerId={layerId} view={view} clipOffsets={clipOffsets} error={error} />
             {renderBelowLayer(layerId)}
           </Fragment>
         ))}

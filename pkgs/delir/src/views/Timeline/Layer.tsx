@@ -16,17 +16,17 @@ import { useEventCallback } from '@/utils/hooks'
 import { twm } from '@/utils/tailwind'
 import { GlobalEvent, GlobalEvents } from '../AppView/GlobalEvents'
 import { Clip } from './Clip'
-import type { ClipLift } from './ClipDragMediator'
+import type { ClipOffsets } from './ClipDragMediator'
 import { LayerMenuItems } from './LayerMenuItems'
 
 interface LayerProps {
   layerId: LayerId
   view: TimelineView
-  lift: ClipLift | null
+  clipOffsets: ClipOffsets | null
   error: Error | null
 }
 
-export const Layer = memo(({ layerId, view, lift, error }: LayerProps) => {
+export const Layer = memo(({ layerId, view, clipOffsets, error }: LayerProps) => {
   const [dragovered, setDragovered] = useState(false)
   const clipIds = useChildIds('clips', layerId)
   const hasMediaClip = useHasMediaClip(layerId)
@@ -100,7 +100,7 @@ export const Layer = memo(({ layerId, view, lift, error }: LayerProps) => {
               key={clipId}
               clipId={clipId}
               view={view}
-              top={lift?.clipIds.includes(clipId) ? lift.y : 0}
+              top={clipOffsets?.get(clipId) ?? 0}
               active={selectedClipIds.includes(clipId)}
               hasError={hasErrorInClip(clipId, error)}
             />

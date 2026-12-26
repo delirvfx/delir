@@ -22,7 +22,7 @@ export const Clip = memo(
   }: {
     clipId: ClipId
     view: TimelineView
-    /** How far the clip is dragged vertically, in pixels */
+    /** How far the clip is shown from its own layer, in pixels */
     top: number
     active: boolean
     hasError: boolean
@@ -47,7 +47,7 @@ export const Clip = memo(
     return (
       <ContextMenu.Root>
         <div
-          className={twm('absolute top-0.5 min-w-0.5', hasMedia ? 'h-11' : 'h-5', active && 'z-1')}
+          className={twm('absolute top-0.5 min-w-0.5', hasMedia ? 'h-11' : 'h-5', (active || top !== 0) && 'z-1')}
           style={{ left, width, transform: top === 0 ? undefined : `translateY(${top}px)` }}
           onMouseDown={(e) => beginClipDrag(clipId, e)}
           tabIndex={-1}

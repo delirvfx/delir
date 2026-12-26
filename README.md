@@ -13,7 +13,7 @@ The code before the move to the current technology stack is kept in [hanakla/del
 - **Movie Production with Programming**
   - First class `p5.js` support for video production
   - Can be make custom post processing plugin with HTML5 Canvas and WebGL
-- Standalone engine (`@delirvfx/core`) for makes your VFX app
+- Standalone engine (`@delirvfx/core2`) for makes your VFX app
   - Modern and simple software architecture
 - Works on Web technology for rapid development (Fully TypeScript, HTML5, Canvas and WebGL)
 
@@ -95,7 +95,7 @@ pnpm run package
     - **src/modals** -- Modal windows
     - **src/utils** -- View utilities non relate some domain
     - **src/views** -- View components
-  - **core** -- Core module codes called `@delirvfx/core` (Project structure, engine, calculation, renderer)
+  - **core** -- Core module codes called `@delirvfx/core2` (Project structure, engine, calculation, renderer)
   - **deream** -- Movie exporter using WebCodecs
   - **post-effect-plugins** -- Built-in Delir plugins
 

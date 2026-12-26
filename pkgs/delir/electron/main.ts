@@ -33,7 +33,7 @@ if (args.version) {
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
   {
-    scheme: 'delir-asset',
+    scheme: 'local-file',
     privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
   },
 ])

@@ -22,11 +22,11 @@ const MIME_TYPES: Record<string, string> = {
 const CORS_HEADERS = { 'Access-Control-Allow-Origin': '*' }
 
 /**
- * Serve media files referred by projects as `delir-asset://local/<path>`.
+ * Serve media files referred by projects as `local-file://local/<path>`.
  * `file://` can't be fetched from the origin of the app.
  */
 export const handleAssetProtocol = () => {
-  protocol.handle('delir-asset', async (request) => {
+  protocol.handle('local-file', async (request) => {
     const path = fileURLToPath(`file://${new URL(request.url).pathname}`)
     const mimeType = MIME_TYPES[extname(path).toLowerCase()]
     if (!mimeType) return new Response(null, { status: 403, headers: CORS_HEADERS })

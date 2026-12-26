@@ -120,8 +120,8 @@ export const exportProjectPack = async (destPath: string) => {
   const sources: { from: string; tmpName: string }[] = []
   const fileNames = new Set<string>()
   for (const id of delir.entities.getChildIds('assets')) {
-    const from = /^file:\/\/(.*)$/.exec(delir.entities.get('assets', id)!.path)?.[1]
-    if (!from) continue
+    const from = assetFile.toFilePath(delir.entities.get('assets', id)!.path)
+    if (from === null) continue
 
     const { name, ext } = path.parse(from)
     let fileName = `${name}${ext}`
@@ -160,7 +160,7 @@ export const importProjectPack = async ({ src, dist }: { src: string; dist: stri
   )
   await delir.open(bytes, {
     assetPaths: Object.fromEntries(
-      packedAssets.map(([id, { fileName }]) => [id, `file://${path.join(distDir, fileName)}`]),
+      packedAssets.map(([id, { fileName }]) => [id, assetFile.toSavedPath(path.join(distDir, fileName))]),
     ),
   })
   await fileSystem.remove(tmpDir)

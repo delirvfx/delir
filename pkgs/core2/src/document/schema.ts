@@ -44,7 +44,7 @@ export interface Asset {
   name: string
   /** File extension without `.` */
   fileType: string
-  /** URL of the file, such as `file:///path/to/asset.mp4` */
+  /** Where the file is, such as `file:///path/to/asset.mp4`. The app decides how to load it. */
   path: string
 }
 

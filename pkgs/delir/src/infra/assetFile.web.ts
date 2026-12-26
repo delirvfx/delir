@@ -1,20 +1,32 @@
 import { v4 as uuid } from 'uuid'
-import { encodeAssetPath } from '@/utils/assetPath'
+import { encodeFilePath } from '@/utils/encodeFilePath'
 import type { AssetFile } from './assetFile'
 import { writeBlob } from './fileSystem.web'
 
-const createDirectoryPath = () => `/assets/${uuid()}`
+/** Paths saved in projects tell that the file is in the storage of the browser, not in the one of the computer */
+const SCHEME = 'delir-assets://'
+const ROOT = '/assets/'
+
+const createDirectoryPath = () => `${ROOT}${uuid()}`
+const toSavedPath = (filePath: string) => `${SCHEME}${filePath.slice(ROOT.length)}`
+const toFilePath = (savedPath: string) =>
+  savedPath.startsWith(SCHEME) ? `${ROOT}${savedPath.slice(SCHEME.length)}` : null
 
 export const webAssetFile: AssetFile = {
   // Copied into the private storage, because access to picked files is lost on reload
   importFile: async (file) => {
     const path = `${createDirectoryPath()}/${file.name}`
     await writeBlob(path, file)
-    return `file://${path}`
+    return toSavedPath(path)
   },
   createDirectoryPath,
+  toSavedPath,
+  toFilePath,
   // Served by the service worker
-  resolveUrl: (path) => (path.startsWith('file://') ? `${location.origin}/__files/${encodeAssetPath(path)}` : path),
+  resolveUrl: (savedPath) => {
+    const filePath = toFilePath(savedPath)
+    return filePath === null ? savedPath : `${location.origin}/__files/${encodeFilePath(filePath)}`
+  },
 }
 
 /** Start serving the private storage. Requests before this fail. */

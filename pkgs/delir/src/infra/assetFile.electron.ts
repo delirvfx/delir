@@ -1,9 +1,19 @@
-import { encodeAssetPath } from '@/utils/assetPath'
+import { encodeFilePath } from '@/utils/encodeFilePath'
 import type { AssetFile } from './assetFile'
 
+const SCHEME = 'file://'
+
+const toSavedPath = (filePath: string) => `${SCHEME}${filePath}`
+const toFilePath = (savedPath: string) => (savedPath.startsWith(SCHEME) ? savedPath.slice(SCHEME.length) : null)
+
 export const electronAssetFile: AssetFile = {
-  importFile: async (file) => `file://${native.fs.getPathForFile(file)}`,
+  importFile: async (file) => toSavedPath(native.fs.getPathForFile(file)),
   createDirectoryPath: () => null,
+  toSavedPath,
+  toFilePath,
   // Served by the main process
-  resolveUrl: (path) => (path.startsWith('file://') ? `delir-asset://local/${encodeAssetPath(path)}` : path),
+  resolveUrl: (savedPath) => {
+    const filePath = toFilePath(savedPath)
+    return filePath === null ? savedPath : `local-file://local/${encodeFilePath(filePath)}`
+  },
 }

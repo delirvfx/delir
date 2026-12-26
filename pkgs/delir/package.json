@@ -6,9 +6,10 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "dev": "node ../../scripts/dev-electron.ts",
-    "dev:web": "next dev --port 5180",
-    "build": "next build && node ../../scripts/build-electron.ts",
+    "dev": "pnpm build:plugins && node ../../scripts/dev-electron.ts",
+    "dev:web": "pnpm build:plugins && next dev --port 5180",
+    "build": "pnpm build:plugins && next build && node ../../scripts/build-electron.ts",
+    "build:plugins": "node ../../scripts/build-plugins.ts",
     "package": "electron-builder --publish never",
     "storybook": "storybook dev -p 6123 --no-open",
     "build-storybook": "storybook build"

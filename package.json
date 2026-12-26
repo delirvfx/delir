@@ -7,10 +7,9 @@
   "author": "Ragg <ragg.devpr@gmail.com>",
   "license": "MIT",
   "scripts": {
-    "dev": "pnpm build:plugins && pnpm --filter delir dev",
-    "dev:web": "pnpm build:plugins && pnpm --filter delir dev:web",
-    "build": "pnpm build:plugins && pnpm --filter delir build",
-    "build:plugins": "node scripts/build-plugins.ts",
+    "dev": "pnpm --filter delir dev",
+    "dev:web": "pnpm --filter delir dev:web",
+    "build": "pnpm --filter delir build",
     "package": "pnpm run build && pnpm --filter delir run package",
     "storybook": "pnpm --filter delir storybook",
     "typecheck": "tsc --noEmit -p tsconfig.json",

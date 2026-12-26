@@ -17,6 +17,13 @@ describe('resolveUrl', () => {
   })
 })
 
+describe('Files of the other environment', () => {
+  it('Should be requested to the file server, to be told that they are missing', () => {
+    expect(webAssetFile.resolveUrl('file:///Users/me/a.mp4')).toBe(`${location.origin}/__files/Users/me/a.mp4`)
+    expect(electronAssetFile.resolveUrl('delir-assets://1/a.mp4')).toBe('local-file://local/1/a.mp4')
+  })
+})
+
 describe('Saved paths', () => {
   it.each([
     ['Electron', electronAssetFile, '/Users/me/a b#.mp4', 'file:///Users/me/a b#.mp4'],

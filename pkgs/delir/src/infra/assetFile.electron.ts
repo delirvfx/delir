@@ -1,4 +1,5 @@
 import { encodeFilePath } from '@/utils/encodeFilePath'
+import { isLocalPath, removeScheme } from '@/utils/savedPath'
 import type { AssetFile } from './assetFile'
 
 const SCHEME = 'file://'
@@ -12,8 +13,6 @@ export const electronAssetFile: AssetFile = {
   toSavedPath,
   toFilePath,
   // Served by the main process
-  resolveUrl: (savedPath) => {
-    const filePath = toFilePath(savedPath)
-    return filePath === null ? savedPath : `local-file://local/${encodeFilePath(filePath)}`
-  },
+  resolveUrl: (savedPath) =>
+    isLocalPath(savedPath) ? `local-file://local/${encodeFilePath(removeScheme(savedPath))}` : savedPath,
 }

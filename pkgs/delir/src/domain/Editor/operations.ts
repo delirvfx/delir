@@ -81,6 +81,41 @@ const resetEditor = (projectPath: string | null) => {
   delirUI.selection.set([])
 }
 
+/** Show the project that was just opened. Its first composition is opened, to not leave the views empty. */
+const showOpenedProject = async (projectPath: string | null) => {
+  resetEditor(projectPath)
+  const compositionId = delir.entities.getChildIds('compositions').at(0)
+  if (compositionId) changeActiveComposition(compositionId as CompositionId)
+  await notifyMissingAssets()
+}
+
+const MISSING_ASSETS_NOTIFICATION_ID = 'missing-assets'
+
+/** Tell which media can't be read, because they are just missing in the preview */
+const notifyMissingAssets = async () => {
+  removeNotification(MISSING_ASSETS_NOTIFICATION_ID)
+
+  const assets = delir.entities.getChildIds('assets').map((id) => delir.entities.get('assets', id)!)
+  const accessibilities = await Promise.all(assets.map(({ path }) => isAccessible(assetFile.resolveUrl(path))))
+  const missingAssets = assets.filter((_, index) => !accessibilities[index])
+  if (missingAssets.length === 0) return
+
+  notify({
+    id: MISSING_ASSETS_NOTIFICATION_ID,
+    title: translate('editor.missingAssets.title', { count: missingAssets.length }),
+    message: translate('editor.missingAssets.message'),
+    detail: missingAssets.map(({ name, path }) => `${name}\n  ${path}`).join('\n'),
+    level: 'error',
+  })
+}
+
+const isAccessible = (url: string) =>
+  // Media can be large, so only the first byte is read
+  fetch(url, { headers: { Range: 'bytes=0-0' } }).then(
+    (response) => response.ok,
+    () => false,
+  )
+
 export const newProject = (data?: ProjectData) => {
   delir.load(data)
   resetEditor(null)
@@ -88,7 +123,7 @@ export const newProject = (data?: ProjectData) => {
 
 export const openProject = async (projectPath: string) => {
   await delir.open(await fileSystem.readFile(projectPath))
-  resetEditor(projectPath)
+  await showOpenedProject(projectPath)
 }
 
 export const saveProject = async (projectPath: string) => {
@@ -173,11 +208,11 @@ export const importProjectPack = async ({ src, dist }: { src: string; dist: stri
   await fileSystem.remove(tmpDir)
 
   // Without a directory chosen by the user, the project has to be saved to a place that can be found again
-  if (dist === null) return resetEditor(null)
+  if (dist === null) return showOpenedProject(null)
 
   const projectPath = path.join(distDir, `${path.parse(src).name}.delir`)
   await fileSystem.writeFile(projectPath, await delir.encode())
-  resetEditor(projectPath)
+  await showOpenedProject(projectPath)
 }
 
 //

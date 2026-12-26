@@ -13,6 +13,10 @@ export const ja = {
     autoSaved: 'プロジェクトを自動保存しました ({{fileName}})',
     packageExporting: 'プロジェクトパッケージを作成中です',
     packageExportCompleted: 'プロジェクトパッケージを保存しました',
+    missingAssets: {
+      title: '読み込めない素材が{{count}}個あります',
+      message: '「ファイル」の一覧で素材を右クリックし、「ファイルを変更」で選び直してください',
+    },
   },
   renderer: {
     renderingFailed: {

@@ -13,6 +13,10 @@ export const en = {
     autoSaved: 'Project auto saved. ({{fileName}})',
     packageExporting: 'Project package saving now in progressing',
     packageExportCompleted: 'Project package saving completed',
+    missingAssets: {
+      title: '{{count}} assets could not be loaded',
+      message: 'Right-click them in the list of assets, and choose the files again with "Change file"',
+    },
   },
   renderer: {
     renderingFailed: {

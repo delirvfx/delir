@@ -1,5 +1,6 @@
 import { v4 as uuid } from 'uuid'
 import { encodeFilePath } from '@/utils/encodeFilePath'
+import { isLocalPath, removeScheme } from '@/utils/savedPath'
 import type { AssetFile } from './assetFile'
 import { writeBlob } from './fileSystem.web'
 
@@ -23,10 +24,10 @@ export const webAssetFile: AssetFile = {
   toSavedPath,
   toFilePath,
   // Served by the service worker
-  resolveUrl: (savedPath) => {
-    const filePath = toFilePath(savedPath)
-    return filePath === null ? savedPath : `${location.origin}/__files/${encodeFilePath(filePath)}`
-  },
+  resolveUrl: (savedPath) =>
+    isLocalPath(savedPath)
+      ? `${location.origin}/__files/${encodeFilePath(toFilePath(savedPath) ?? removeScheme(savedPath))}`
+      : savedPath,
 }
 
 /** Start serving the private storage. Requests before this fail. */

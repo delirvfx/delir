@@ -76,6 +76,10 @@
     "url": "https://www.npmjs.com/package/bezier-easing"
   },
   {
+    "name": "cborg",
+    "url": "https://www.npmjs.com/package/cborg"
+  },
+  {
     "name": "chokidar",
     "url": "https://github.com/paulmillr/chokidar"
   },

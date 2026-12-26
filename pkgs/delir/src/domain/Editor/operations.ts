@@ -112,6 +112,10 @@ export const autoSaveProject = async () => {
   notify({ message: translate('editor.autoSaved', { fileName }), level: 'info', timeout: NotificationTimeouts.verbose })
 }
 
+const PACKED_PROJECT_NAME = 'project.cbor'
+/** Name in the packages made before CBOR was adopted */
+const LEGACY_PACKED_PROJECT_NAME = 'project.msgpack'
+
 export const exportProjectPack = async (destPath: string) => {
   notify({ level: 'info', timeout: NotificationTimeouts.verbose, message: translate('editor.packageExporting') })
 
@@ -139,7 +143,7 @@ export const exportProjectPack = async (destPath: string) => {
   const tmpDir = path.join(appPaths.temp, `delirpp-export-${uuid()}`)
   await fileSystem.createDirectory(tmpDir)
   await Promise.all(sources.map(({ from, tmpName }) => fileSystem.copyFile(from, path.join(tmpDir, tmpName))))
-  await fileSystem.writeFile(path.join(tmpDir, 'project.msgpack'), project)
+  await fileSystem.writeFile(path.join(tmpDir, PACKED_PROJECT_NAME), project)
   await fileSystem.zipDirectory(tmpDir, destPath)
   await fileSystem.remove(tmpDir)
   notify({ level: 'info', timeout: NotificationTimeouts.verbose, message: translate('editor.packageExportCompleted') })
@@ -151,7 +155,10 @@ export const importProjectPack = async ({ src, dist }: { src: string; dist: stri
   await fileSystem.createDirectory(tmpDir)
   await fileSystem.unzip(src, tmpDir)
 
-  const bytes = await fileSystem.readFile(path.join(tmpDir, 'project.msgpack'))
+  const projectFilePath = path.join(tmpDir, PACKED_PROJECT_NAME)
+  const bytes = await fileSystem.readFile(
+    (await fileSystem.exists(projectFilePath)) ? projectFilePath : path.join(tmpDir, LEGACY_PACKED_PROJECT_NAME),
+  )
   const packedAssets = Object.entries((await delir.readPackedAssets(bytes)) ?? {})
   await Promise.all(
     packedAssets.map(([, { fileName, tmpName }]) =>

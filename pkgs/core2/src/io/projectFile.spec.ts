@@ -1,4 +1,5 @@
 import { encode } from '@msgpack/msgpack'
+import { decode as decodeCbor } from 'cborg'
 import { DelirDocument } from '../document/DelirDocument'
 import fixture2017 from './legacy/fixtures/2017091401.delir.json'
 import fixture2019 from './legacy/fixtures/2019052601.delir.json'
@@ -68,6 +69,19 @@ describe('decodeProjectFile', () => {
     const packed = decodeProjectFile(encodeProjectFile(data, { assetPaths: { [id]: 'file:///new' }, packedAssets }))
     expect(packed.data.assets[0].path).toBe('file:///new')
     expect(packed.packedAssets).toEqual(packedAssets)
+  })
+
+  it('Should save as CBOR that other tools can recognize', () => {
+    const { data } = decodeProjectFile(encode({ project: fixture2017 }))
+    const bytes = encodeProjectFile(data)
+    expect([...bytes.subarray(0, 3)]).toEqual([0xd9, 0xd9, 0xf7])
+    expect(decodeCbor(bytes.subarray(3))).toMatchObject({ format: 'delir-project', schemaVersion: 1 })
+  })
+
+  it('Should open the current schema saved as MessagePack', () => {
+    const { data } = decodeProjectFile(encode({ project: fixture2017 }))
+    const bytes = encode({ format: 'delir-project', schemaVersion: 1, project: data, assets: null })
+    expect(decodeProjectFile(bytes)).toEqual({ data, packedAssets: null })
   })
 
   it('Should refuse files of newer versions and other formats', () => {

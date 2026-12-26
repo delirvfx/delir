@@ -349,7 +349,8 @@ export const AppMenu = () => {
               {items.map(({ label, icon: Icon, accelerator, enabled = true, click }) => (
                 <Menubar.Item
                   key={label}
-                  onClick={click}
+                  // The event must not be passed on, because functions of `native` can't receive it
+                  onClick={() => click()}
                   disabled={!enabled}
                   shortcut={accelerator && formatAccelerator(accelerator)}
                 >

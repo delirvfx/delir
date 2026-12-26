@@ -1,7 +1,20 @@
-import { GPUEffectBase, Type, Values } from '@delirvfx/core2/plugin'
+import {
+  type EffectPreRenderContext,
+  type EffectRenderContext,
+  type ParamType,
+  PostEffectBase,
+  Type,
+  Values,
+} from '@delirvfx/core'
 
-/** Provides a color for expressions, without changing the picture */
-export default class ColorSlider extends GPUEffectBase {
+interface Params {
+  value: ParamType.ColorRGBA
+}
+
+export default class TheWorldPostEffect extends PostEffectBase {
+  /**
+   * Provide usable parameters
+   */
   public static provideParameters() {
     return Type.colorRgba('value', {
       label: 'Value',
@@ -9,4 +22,18 @@ export default class ColorSlider extends GPUEffectBase {
       animatable: true,
     })
   }
+
+  /**
+   * Called when before rendering start.
+   *
+   * If you want initializing before rendering (likes load audio, image, etc...)
+   * Do it in this method.
+   */
+  public async initialize(context: EffectPreRenderContext<Params>) {}
+
+  /**
+   * Render frame into destination canvas.
+   * @param context
+   */
+  public async render(context: EffectRenderContext<Params>) {}
 }

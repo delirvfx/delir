@@ -59,7 +59,7 @@ const ASSET_CLIP_FRAMES = 100
 const notifyUnsupportedFile = (fileType: string) => {
   notify({
     message: `plugin not available for \`${fileType}\``,
-    title: '😢 Supported plugin not available',
+    title: 'Supported plugin not available',
     level: 'info',
     timeout: NotificationTimeouts.error,
   })

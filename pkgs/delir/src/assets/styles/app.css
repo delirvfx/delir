@@ -207,40 +207,6 @@ body {
   user-select: none;
 }
 
-.spinner {
-  display: inline-block;
-  position: relative;
-  width: var(--spinner-size);
-  height: var(--spinner-size);
-  flex: none;
-}
-
-.spinner-bar {
-  position: absolute;
-  top: 5%;
-  left: 45%;
-  width: 10%;
-  height: 30%;
-  border-radius: 9999px;
-  background: var(--foreground);
-  transform: rotate(calc(var(--spinner-index) * 45deg));
-  transform-origin: 50% 150%;
-  animation: spinner-fade 1.2s linear infinite;
-  animation-delay: calc(var(--spinner-index) * 0.15s - 1.2s);
-}
-
-@keyframes spinner-fade {
-  0% {
-    opacity: 1;
-  }
-  12.5% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.15;
-  }
-}
-
 /* viselect accepts only a single class name for its rectangle */
 .selection-area {
   @apply z-4000 border border-foreground/60 bg-foreground/30;

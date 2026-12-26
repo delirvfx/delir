@@ -1,13 +1,13 @@
-import { type CSSProperties, memo } from 'react'
+import { LoaderCircle } from 'lucide-react'
 import { tv } from 'tailwind-variants'
 
 const variants = tv({
-  base: 'spinner',
+  base: 'flex-none animate-spin',
   variants: {
     $size: {
-      sm: '[--spinner-size:16px]',
-      md: '[--spinner-size:24px]',
-      lg: '[--spinner-size:32px]',
+      sm: 'size-4',
+      md: 'size-6',
+      lg: 'size-8',
     },
   },
   defaultVariants: {
@@ -15,16 +15,6 @@ const variants = tv({
   },
 })
 
-type Props = {
-  $size: keyof typeof variants.variants.$size
-}
-
-export const Spinner = memo(function Spinner({ $size }: Props) {
-  return (
-    <span className={variants({ $size })}>
-      {Array.from({ length: 8 }, (_, index) => (
-        <span key={index} className="spinner-bar" style={{ '--spinner-index': index } as CSSProperties} />
-      ))}
-    </span>
-  )
-})
+export const Spinner = ({ $size }: { $size: keyof typeof variants.variants.$size }) => (
+  <LoaderCircle className={variants({ $size })} aria-hidden />
+)

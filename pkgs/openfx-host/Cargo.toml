@@ -1,0 +1,19 @@
+# Runs OpenFX plugins in a process of its own, so that a plugin that crashes doesn't take the app with it.
+[workspace]
+members = [".", "surface-addon", "test-plugin"]
+
+[package]
+name = "openfx-host"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+libloading = "0.8"
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[profile.release]
+opt-level = 3

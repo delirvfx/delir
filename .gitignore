@@ -5,6 +5,7 @@ node_modules/
 out/
 .next/
 dist-electron/
+target/
 next-env.d.ts
 pkgs/delir/public/plugins/
 /release

@@ -1,0 +1,10 @@
+[package]
+name = "ec-test-ofx"
+description = "Test OpenFX plug-in for EffectCraft's OFX host: Invert, Echo, Border, Mix and an all-parameter-types effect"
+version = "1.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]

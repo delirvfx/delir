@@ -1,23 +1,22 @@
 import _ from 'lodash'
-import { join } from 'pathe'
 import { delir } from '@/domain/delir'
 import { NotificationTimeouts } from '@/domain/Editor/models'
 import { notify } from '@/domain/Editor/operations'
 import { watchDevelopmentPlugins } from '@/domain/Renderer/operations'
+import { appPaths } from '@/infra/appPaths'
+import { fileSystem } from '@/infra/fileSystem'
 import { createDefaultPreference, type Language, preferenceState } from './preferenceState'
 import { validateSchema } from './validation'
 
-const preferencePath = join(native.app.paths.userData, 'preferences.json')
-
 export const restoreApplicationPreference = async () => {
-  if (!(await native.fs.exists(preferencePath))) {
+  if (!(await fileSystem.exists(appPaths.preference))) {
     savePreferences()
     return
   }
 
   try {
     const preference = _.defaultsDeep(
-      JSON.parse(await native.fs.readTextFile(preferencePath)),
+      JSON.parse(await fileSystem.readTextFile(appPaths.preference)),
       createDefaultPreference(),
     )
     const error = validateSchema(preference)
@@ -37,7 +36,7 @@ export const restoreApplicationPreference = async () => {
 }
 
 const savePreferences = _.debounce(() => {
-  native.fs.writeFile(preferencePath, JSON.stringify(preferenceState, null, 2)).catch(console.error)
+  fileSystem.writeFile(appPaths.preference, JSON.stringify(preferenceState, null, 2)).catch(console.error)
 }, 1000)
 
 export const setDevPluginDirectories = async (dirs: string[]) => {

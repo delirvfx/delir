@@ -1,7 +1,8 @@
 # Delir
+
 Web Technology driven VFX Application.
 
-Runs on Windows, macOS, Linux.
+Runs on Windows, macOS, Linux, and in browsers.
 
 The code before the move to the current technology stack is kept in [hanakla/delir-archived](https://github.com/hanakla/delir-archived).
 
@@ -28,24 +29,40 @@ The code before the move to the current technology stack is kept in [hanakla/del
 ## For developer
 
 ### How to develop Post processing plugin
+
 See [the bundled plugins](./pkgs/post-effect-plugins)
 
 ### Run Delir for development
+
 1. Install [Node.js](https://nodejs.org/) 26 and [pnpm](https://pnpm.io/) 12.
    The exact versions are pinned in `package.json`.
 
 2. Clone this repository
-  ```
-  git clone git@github.com:hanakla/delir.git
-  ```
+
+```
+git clone git@github.com:hanakla/delir.git
+```
 
 3. Install dependencies and start development
-  ```
-  pnpm install
-  pnpm dev
-  ```
 
-  Ctrl+C to interrupt
+```
+pnpm install
+pnpm dev
+```
+
+Ctrl+C to interrupt
+
+#### Run in a browser
+
+```
+pnpm dev:web
+```
+
+Open http://localhost:5180/ with Chrome or Edge. WebGPU and the File System Access API are required.
+`pnpm build` puts static files for web servers into `pkgs/delir/out/`. Serve them over HTTPS from the root of an origin.
+
+Imported media are copied into the storage of the browser, and a saved project refers to them.
+Export the project as a package to open it in another browser or in the desktop app.
 
 #### Checks
 
@@ -56,6 +73,7 @@ pnpm lint
 ```
 
 #### Production building
+
 Builds for the platform of the machine you are using. The result is in `release/`.
 
 ```
@@ -63,22 +81,23 @@ pnpm run package
 ```
 
 ### Path to code
+
 - pkgs
-  - **delir**  -- Electron frontend of Delir
-    - **electron**  -- Main process, preload script, and the native API exposed to the renderer
-    - **src/domain**  -- Operation / Action / Store / Utils set by domain
-      - **Editor**  -- Editor state and actions
-      - **Preference**  -- Editor preference state and actions
-      - **Project**  -- Project(Document) state and actions
-      - **Renderer**  -- Delir engine state and actions
-    - **src/components**  -- UI components based on Base UI and Tailwind CSS
-    - **src/modals**  -- Modal windows
-    - **src/utils**  -- View utilities non relate some domain
-    - **src/views**  -- View components
-  - **core**  -- Core module codes called `@delirvfx/core` (Project structure, engine, calculation, renderer)
+  - **delir** -- Frontend of Delir built with Next.js, for Electron and browsers
+    - **electron** -- Main process, preload script, and the native API exposed to the page
+    - **src/infra** -- Everything that depends on the platform, split into `.electron.ts` and `.web.ts`. The rest of the app must not use `window.native` or branch on the platform by itself
+    - **src/domain** -- Operation / Action / Store / Utils set by domain
+      - **Editor** -- Editor state and actions
+      - **Preference** -- Editor preference state and actions
+      - **Project** -- Project(Document) state and actions
+      - **Renderer** -- Delir engine state and actions
+    - **src/components** -- UI components based on Base UI and Tailwind CSS
+    - **src/modals** -- Modal windows
+    - **src/utils** -- View utilities non relate some domain
+    - **src/views** -- View components
+  - **core** -- Core module codes called `@delirvfx/core` (Project structure, engine, calculation, renderer)
   - **deream** -- Movie exporter using WebCodecs
   - **post-effect-plugins** -- Built-in Delir plugins
-
 
 ## Contributors
 

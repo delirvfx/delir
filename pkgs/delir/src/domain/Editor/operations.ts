@@ -5,14 +5,13 @@ import { v4 as uuid } from 'uuid'
 import { ref } from 'valtio'
 import { delir, delirUI } from '@/domain/delir'
 import { renderingState } from '@/domain/Renderer/renderingState'
+import { appPaths } from '@/infra/appPaths'
+import { assetFile } from '@/infra/assetFile'
+import { canAccessSiblingFiles, fileSystem } from '@/infra/fileSystem'
 import { translate } from '@/locales'
 import { editorState } from './editorState'
 import { NotificationTimeouts } from './models'
 import type { DragEntity, NotificationEntry, ParameterTarget } from './types'
-
-export const openPluginDirectory = () => {
-  void native.shell.openPath(path.join(native.app.paths.appData, 'delir/plugins'))
-}
 
 export const setDragEntity = (entity: DragEntity | null) => {
   editorState.dragEntity = entity
@@ -88,12 +87,12 @@ export const newProject = (data?: ProjectData) => {
 }
 
 export const openProject = async (projectPath: string) => {
-  await delir.open(await native.fs.readFile(projectPath))
+  await delir.open(await fileSystem.readFile(projectPath))
   resetEditor(projectPath)
 }
 
 export const saveProject = async (projectPath: string) => {
-  await native.fs.writeFile(projectPath, await delir.encode())
+  await fileSystem.writeFile(projectPath, await delir.encode())
   editorState.projectPath = projectPath
   notify({ message: translate('editor.saved'), level: 'info', timeout: 1000 })
 }
@@ -102,14 +101,14 @@ export const autoSaveProject = async () => {
   if (renderingState.isInRendering) return
 
   const { projectPath } = editorState
-  if (!projectPath) {
+  if (!projectPath || !canAccessSiblingFiles) {
     notify({ message: translate('editor.letsSave'), level: 'info', timeout: NotificationTimeouts.verbose })
     return
   }
 
   const { name, ext, dir } = path.parse(projectPath)
   const fileName = `${name}.auto-saved${ext}`
-  await native.fs.writeFile(path.join(dir, fileName), await delir.encode())
+  await fileSystem.writeFile(path.join(dir, fileName), await delir.encode())
   notify({ message: translate('editor.autoSaved', { fileName }), level: 'info', timeout: NotificationTimeouts.verbose })
 }
 
@@ -137,25 +136,26 @@ export const exportProjectPack = async (destPath: string) => {
   // Encode before copying files, so that edits during the copy aren't included
   const project = await delir.encode({ assetPaths, packedAssets })
 
-  const tmpDir = path.join(native.app.paths.temp, `delirpp-export-${uuid()}`)
-  await native.fs.mkdir(tmpDir)
-  await Promise.all(sources.map(({ from, tmpName }) => native.fs.copyFile(from, path.join(tmpDir, tmpName))))
-  await native.fs.writeFile(path.join(tmpDir, 'project.msgpack'), project)
-  await native.archive.zipDirectory(tmpDir, destPath)
-  await native.fs.remove(tmpDir)
+  const tmpDir = path.join(appPaths.temp, `delirpp-export-${uuid()}`)
+  await fileSystem.createDirectory(tmpDir)
+  await Promise.all(sources.map(({ from, tmpName }) => fileSystem.copyFile(from, path.join(tmpDir, tmpName))))
+  await fileSystem.writeFile(path.join(tmpDir, 'project.msgpack'), project)
+  await fileSystem.zipDirectory(tmpDir, destPath)
+  await fileSystem.remove(tmpDir)
   notify({ level: 'info', timeout: NotificationTimeouts.verbose, message: translate('editor.packageExportCompleted') })
 }
 
-export const importProjectPack = async ({ src, dist: distDir }: { src: string; dist: string }) => {
-  const tmpDir = path.join(native.app.paths.temp, `delirpp-import-${uuid()}`)
-  await native.fs.mkdir(tmpDir)
-  await native.archive.unzip(src, tmpDir)
+export const importProjectPack = async ({ src, dist }: { src: string; dist: string | null }) => {
+  const distDir = dist ?? assetFile.createDirectoryPath()!
+  const tmpDir = path.join(appPaths.temp, `delirpp-import-${uuid()}`)
+  await fileSystem.createDirectory(tmpDir)
+  await fileSystem.unzip(src, tmpDir)
 
-  const bytes = await native.fs.readFile(path.join(tmpDir, 'project.msgpack'))
+  const bytes = await fileSystem.readFile(path.join(tmpDir, 'project.msgpack'))
   const packedAssets = Object.entries((await delir.readPackedAssets(bytes)) ?? {})
   await Promise.all(
     packedAssets.map(([, { fileName, tmpName }]) =>
-      native.fs.moveFile(path.join(tmpDir, tmpName), path.join(distDir, fileName)),
+      fileSystem.moveFile(path.join(tmpDir, tmpName), path.join(distDir, fileName)),
     ),
   )
   await delir.open(bytes, {
@@ -163,10 +163,13 @@ export const importProjectPack = async ({ src, dist: distDir }: { src: string; d
       packedAssets.map(([id, { fileName }]) => [id, `file://${path.join(distDir, fileName)}`]),
     ),
   })
-  await native.fs.remove(tmpDir)
+  await fileSystem.remove(tmpDir)
+
+  // Without a directory chosen by the user, the project has to be saved to a place that can be found again
+  if (dist === null) return resetEditor(null)
 
   const projectPath = path.join(distDir, `${path.parse(src).name}.delir`)
-  await native.fs.writeFile(projectPath, await delir.encode())
+  await fileSystem.writeFile(projectPath, await delir.encode())
   resetEditor(projectPath)
 }
 

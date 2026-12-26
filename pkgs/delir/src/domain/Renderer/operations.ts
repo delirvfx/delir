@@ -1,20 +1,21 @@
 import { type EncodingOption, exportMovie } from '@ragg/deream'
-import { join } from 'pathe'
 import { delir } from '@/domain/delir'
 import { NotificationTimeouts } from '@/domain/Editor/models'
 import { notify } from '@/domain/Editor/operations'
 import { preferenceState } from '@/domain/Preference/preferenceState'
+import { fileSystem } from '@/infra/fileSystem'
+import { listUserPlugins, watchPluginDirectories } from '@/infra/pluginDirectory'
+import { isElectron } from '@/infra/runtime'
 import { translate } from '@/locales'
-import { loadPlugins as loadPluginPackages, loadPluginsIn, type PluginLoadFailure } from './FSPluginLoader'
-import { openMovieFile } from './openMovieFile'
+import { loadBuiltinPlugins, loadPlugins as loadPluginPackages, type PluginLoadFailure } from './pluginLoader'
 import { renderingState } from './renderingState'
 
 const formatFailures = (failures: PluginLoadFailure[]) =>
   failures.map((failure) => [failure.package, ...failure.reason.map((reason) => `  - ${reason}`)].join('\n')).join('\n')
 
 export const loadPlugins = async () => {
-  const { builtinPlugins, appData } = native.app.paths
-  const results = [await loadPluginsIn(builtinPlugins), await loadPluginsIn(join(appData, 'delir/plugins'))]
+  const results = [await loadBuiltinPlugins()]
+  if (isElectron) results.push(await loadPluginPackages(await listUserPlugins()))
   const failed = results.flatMap((result) => result.failed)
   if (failed.length === 0) return
 
@@ -26,15 +27,12 @@ export const loadPlugins = async () => {
   })
 }
 
-let unsubscribePluginChanges = () => {}
-
 /** Load the plugins being developed, and reload them on every change. Replaces the previous watch targets. */
 export const watchDevelopmentPlugins = async () => {
-  unsubscribePluginChanges()
-  unsubscribePluginChanges = native.watcher.onDirectoriesChanged(reloadPlugins)
+  if (!isElectron) return
 
   const pluginDirs = [...preferenceState.develop.pluginDirs]
-  await native.watcher.watchDirectories(pluginDirs)
+  await watchPluginDirectories(pluginDirs, reloadPlugins)
   await reloadPlugins(pluginDirs)
 }
 
@@ -77,7 +75,7 @@ export const renderDestinate = async (destPath: string, encoding: EncodingOption
     await exportMovie({
       frames,
       encoding,
-      destination: await openMovieFile(destPath),
+      destination: await fileSystem.openWritable(destPath),
       onProgress: (progress) => {
         renderingState.progress = progress
       },

@@ -8,6 +8,7 @@ import { Tooltip } from '@/components/Tooltip'
 import { editorState } from '@/domain/Editor/editorState'
 import { renderDestinate } from '@/domain/Renderer/operations'
 import { usePreviewState } from '@/hooks/usePreviewState'
+import { toggleMaximizeWindow } from '@/infra/appWindow'
 import { useTranslation } from '@/locales'
 import { type RenderingOption, RenderingSettingModal } from '@/modals/RenderingSettingModal/RenderingSettingModal'
 import { useEventCallback } from '@/utils/hooks'
@@ -35,7 +36,7 @@ export const NavigationView = () => {
   })
 
   const handleDoubleClick = useEventCallback((e: MouseEvent<HTMLElement>) => {
-    if (e.target === e.currentTarget) native.window.toggleMaximize()
+    if (e.target === e.currentTarget) toggleMaximizeWindow()
   })
 
   return (

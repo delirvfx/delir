@@ -18,12 +18,10 @@ import { type FSWatcher, watch } from 'chokidar'
 import {
   app,
   BrowserWindow,
-  clipboard,
   dialog,
   ipcMain,
   Menu,
   type MenuItemConstructorOptions,
-  type MessageBoxOptions,
   type OpenDialogOptions,
   type SaveDialogOptions,
   shell,
@@ -59,7 +57,6 @@ const getAppInfo = (): AppInfo => ({
     userData: app.getPath('userData'),
     appData: app.getPath('appData'),
     temp: app.getPath('temp'),
-    builtinPlugins: join(import.meta.dirname, '../plugins'),
   },
 })
 
@@ -179,10 +176,6 @@ const registerShellHandlers = () => {
     const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender)!, options)
     return result.filePaths
   })
-  ipcMain.handle('dialog:showMessageBox', async (event, options: MessageBoxOptions) => {
-    const result = await dialog.showMessageBox(BrowserWindow.fromWebContents(event.sender)!, options)
-    return result.response
-  })
   ipcMain.handle('shell:openExternal', async (_, url: string) => {
     if (!/^(https?|mailto):/.test(url)) throw new Error(`Refused to open ${url}`)
     await shell.openExternal(url)
@@ -191,8 +184,6 @@ const registerShellHandlers = () => {
     const error = await shell.openPath(path)
     if (error) throw new Error(error)
   })
-  ipcMain.handle('clipboard:readText', () => clipboard.readText())
-  ipcMain.handle('clipboard:writeText', (_, text: string) => clipboard.writeText(text))
 
   ipcMain.on('menu:setApplicationMenu', (event, items: SerializedMenuItem[]) => {
     const toTemplate = ({ id, submenu, ...item }: SerializedMenuItem): MenuItemConstructorOptions => ({

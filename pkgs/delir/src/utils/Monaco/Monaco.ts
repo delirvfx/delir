@@ -1,14 +1,14 @@
 import { expressionContextTypeDefinition } from '@delirvfx/core2'
 import * as monaco from 'monaco-editor'
-import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker'
-import TypeScriptWorker from 'monaco-editor/language/typescript/ts.worker.js?worker'
-import consoleTypeDefinition from './console.d.ts.txt?raw'
+import { consoleTypeDefinition } from './consoleTypeDefinition'
 
 export type LibrarySetName = 'expressionEditor' | 'scriptEditor'
 
 window.MonacoEnvironment = {
   getWorker: (_, label) =>
-    label === 'javascript' || label === 'typescript' ? new TypeScriptWorker() : new EditorWorker(),
+    label === 'javascript' || label === 'typescript'
+      ? new Worker(new URL('monaco-editor/language/typescript/ts.worker.js', import.meta.url), { type: 'module' })
+      : new Worker(new URL('monaco-editor/editor/editor.worker.js', import.meta.url), { type: 'module' }),
 }
 
 const { javascriptDefaults } = monaco.typescript

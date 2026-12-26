@@ -139,7 +139,6 @@ export const en = {
   assetsView: {
     compositions: {
       title: 'Compositions',
-      name: 'Name',
       namePlaceHolder: 'Unnamed Composition',
       contextMenu: {
         create: 'New Composition',
@@ -150,8 +149,8 @@ export const en = {
     },
     assets: {
       title: 'Assets',
-      name: 'Name',
-      fileType: 'Type',
+      namePlaceHolder: 'Unnamed file',
+      empty: 'Drop files here to add them',
       contextMenu: {
         rename: 'Rename',
         replace: 'Change file',

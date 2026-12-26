@@ -3,6 +3,10 @@ Thumbs.db
 *.log
 node_modules/
 out/
+.next/
+dist-electron/
+next-env.d.ts
+pkgs/delir/public/plugins/
 /release
 /.vscode/extensions.json
 .serena/

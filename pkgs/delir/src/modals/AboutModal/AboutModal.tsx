@@ -3,8 +3,10 @@ import { version as coreVersion } from '@delirvfx/core2/package.json'
 import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
 import { ExternalLink } from '@/components/ExternalLink'
+import { getRuntimeDescription } from '@/infra/appWindow'
 import { useTranslation } from '@/locales'
 import { useEventCallback } from '@/utils/hooks'
+import { version as appVersion } from '../../../package.json'
 import dependencies from './licenses.json'
 
 const TAB_CLASS_NAME =
@@ -16,8 +18,6 @@ export const AboutModal = ({ onClose }: { onClose: () => void }) => {
   const handleOpenChange = useEventCallback((open: boolean) => {
     if (!open) onClose()
   })
-
-  const { app, electron, chrome, node } = native.app.versions
 
   return (
     <Dialog.Root open onOpenChange={handleOpenChange}>
@@ -33,7 +33,7 @@ export const AboutModal = ({ onClose }: { onClose: () => void }) => {
           </Tabs.List>
           <Tabs.Panel value="about">
             <h1 className="mb-4 border-b border-foreground pb-2 text-3xl">
-              Delir<small className="ml-4 text-base">{app}</small>
+              Delir<small className="ml-4 text-base">{appVersion}</small>
             </h1>
             <dl className="grid grid-cols-[6rem_1fr] gap-y-2">
               <dt>Contact</dt>
@@ -59,7 +59,7 @@ export const AboutModal = ({ onClose }: { onClose: () => void }) => {
 
               <dt>Runtime</dt>
               <dd>
-                Electron: {electron} / Chromium: {chrome} / Node.js: {node}
+                {getRuntimeDescription()}
                 <br />
                 @delirvfx/core2: {coreVersion}
               </dd>

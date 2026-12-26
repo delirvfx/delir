@@ -5,9 +5,8 @@ directories:
   output: ../../release
   buildResources: ../../build-assets
 files:
+  - dist-electron/**
   - out/**
-asarUnpack:
-  - out/plugins/**
 mac:
   target: dir
   category: public.app-category.video

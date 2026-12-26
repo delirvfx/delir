@@ -16,11 +16,19 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["node", "vite/client", "vitest/globals"],
+    "types": ["node", "vitest/globals"],
     "paths": {
       "@/*": ["./pkgs/delir/src/*"]
     }
   },
   "include": ["pkgs/*/src", "pkgs/*/*.ts", "pkgs/*/*/index.ts", "pkgs/delir", "scripts", "*.ts"],
-  "exclude": ["**/node_modules", "**/out", "**/release", "pkgs/web", "pkgs/unworked-plugins"]
+  "exclude": [
+    "**/node_modules",
+    "**/out",
+    "**/release",
+    "**/dist-electron",
+    "**/.next",
+    "pkgs/web",
+    "pkgs/unworked-plugins"
+  ]
 }

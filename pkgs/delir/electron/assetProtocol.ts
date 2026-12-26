@@ -21,19 +21,9 @@ const MIME_TYPES: Record<string, string> = {
 
 const CORS_HEADERS = { 'Access-Control-Allow-Origin': '*' }
 
-/** Must be called before the app gets ready */
-export const registerAssetScheme = () => {
-  protocol.registerSchemesAsPrivileged([
-    {
-      scheme: 'delir-asset',
-      privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
-    },
-  ])
-}
-
 /**
  * Serve media files referred by projects as `delir-asset://local/<path>`.
- * `file://` is unusable from the dev server origin, and taints canvases that have to be encoded.
+ * `file://` can't be fetched from the origin of the app.
  */
 export const handleAssetProtocol = () => {
   protocol.handle('delir-asset', async (request) => {

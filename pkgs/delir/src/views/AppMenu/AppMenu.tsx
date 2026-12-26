@@ -30,8 +30,14 @@ import { editorState } from '@/domain/Editor/editorState'
 import * as EditorOps from '@/domain/Editor/operations'
 import * as RendererOps from '@/domain/Renderer/operations'
 import { usePreviewState } from '@/hooks/usePreviewState'
+import { type AppMenuItem, appMenu } from '@/infra/appMenu'
+import { quitApp, subscribeDevToolsFocused, toggleDevTools } from '@/infra/appWindow'
+import { fileDialog } from '@/infra/fileDialog'
+import { openUserPluginsDirectory } from '@/infra/pluginDirectory'
+import { isElectron } from '@/infra/runtime'
 import { useTranslation } from '@/locales'
 import { AboutModal } from '@/modals/AboutModal/AboutModal'
+import { ConfirmModal } from '@/modals/ConfirmModal/ConfirmModal'
 import { ImportPackModal, type ImportPackResponse } from '@/modals/ImportPackModal/ImportPackModal'
 import { type RenderingOption, RenderingSettingModal } from '@/modals/RenderingSettingModal/RenderingSettingModal'
 import { useEventCallback } from '@/utils/hooks'
@@ -44,9 +50,8 @@ import {
   uiActionTogglePreview,
   uiActionUndo,
 } from '@/utils/UIActions'
-import type { AppMenuItem } from '../../../electron/NativeApi'
 
-const PROJECT_FILE_FILTER = { name: 'Delir Project File', extensions: ['delir'] }
+const PROJECT_FILE_TYPE = { name: 'Delir Project File', extensions: ['delir'] }
 
 interface MenuItem {
   label: string
@@ -56,6 +61,8 @@ interface MenuItem {
   /** Makes the native menu item perform a standard action instead of `click` */
   role?: AppMenuItem['role']
   enabled?: boolean
+  /** Controls something that browsers provide by themselves, or don't have */
+  electronOnly?: boolean
 }
 
 interface Menu {
@@ -78,7 +85,7 @@ export const AppMenu = () => {
   useEffect(() => {
     const handleFocus = () => setDevToolsFocused(false)
     window.addEventListener('focus', handleFocus)
-    const unsubscribe = native.window.onDevToolsFocused(() => setDevToolsFocused(true))
+    const unsubscribe = subscribeDevToolsFocused(() => setDevToolsFocused(true))
 
     return () => {
       window.removeEventListener('focus', handleFocus)
@@ -86,16 +93,15 @@ export const AppMenu = () => {
     }
   }, [])
 
-  const confirmDiscardProject = async (operation: 'openProject' | 'newProject') => {
-    const pressedButton = await native.dialog.showMessageBox({
-      type: 'question',
-      message: t(`menu.modals.${operation}.confirm`),
-      buttons: [t(`menu.modals.${operation}.continue`), t(`menu.modals.${operation}.cancel`)],
-      defaultId: 0,
-      cancelId: 1,
-    })
-    return pressedButton === 0
-  }
+  const confirmDiscardProject = (operation: 'openProject' | 'newProject') =>
+    mountModal<boolean>((resolve) => (
+      <ConfirmModal
+        message={t(`menu.modals.${operation}.confirm`)}
+        confirmLabel={t(`menu.modals.${operation}.continue`)}
+        cancelLabel={t(`menu.modals.${operation}.cancel`)}
+        onClose={resolve}
+      />
+    ))
 
   const handleOpenAbout = useEventCallback(() => {
     void mountModal<void>((resolve) => <AboutModal onClose={resolve} />)
@@ -113,19 +119,18 @@ export const AppMenu = () => {
   const handleOpenProject = useEventCallback(async () => {
     if (!(await confirmDiscardProject('openProject'))) return
 
-    const [path] = await native.dialog.showOpenDialog({
+    const path = await fileDialog.pickFile({
       title: t('menu.modals.openProject.title'),
-      filters: [PROJECT_FILE_FILTER],
-      properties: ['openFile'],
+      type: PROJECT_FILE_TYPE,
     })
     if (path) await EditorOps.openProject(path)
   })
 
   const handleSaveAs = useEventCallback(async () => {
-    const path = await native.dialog.showSaveDialog({
+    const path = await fileDialog.pickDestination({
       title: t('menu.modals.saveAs.title'),
       buttonLabel: t('menu.modals.saveAs.save'),
-      filters: [PROJECT_FILE_FILTER],
+      type: PROJECT_FILE_TYPE,
     })
     if (path) await EditorOps.saveProject(path)
   })
@@ -145,10 +150,10 @@ export const AppMenu = () => {
   })
 
   const handleExportProjectPack = useEventCallback(async () => {
-    const dist = await native.dialog.showSaveDialog({
+    const dist = await fileDialog.pickDestination({
       title: t('menu.modals.exportProject.title'),
       buttonLabel: t('menu.modals.exportProject.save'),
-      filters: [{ name: 'Delir project package', extensions: ['delirpp'] }],
+      type: { name: 'Delir project package', extensions: ['delirpp'] },
     })
     if (dist) await EditorOps.exportProjectPack(dist)
   })
@@ -167,7 +172,7 @@ export const AppMenu = () => {
     // DevTools has no access to the handlers of the app, only roles work on it
     const roleOnDevTools = (role: AppMenuItem['role']) => (devToolsFocused ? role : undefined)
 
-    return [
+    const menus: Menu[] = [
       {
         label: 'Delir',
         groups: [
@@ -179,7 +184,12 @@ export const AppMenu = () => {
               accelerator: 'CmdOrCtrl+,',
               click: handleOpenPreference,
             },
-            { label: t('menu.appMenu.openPluginDir'), icon: FolderCog, click: EditorOps.openPluginDirectory },
+            {
+              label: t('menu.appMenu.openPluginDir'),
+              icon: FolderCog,
+              click: openUserPluginsDirectory,
+              electronOnly: true,
+            },
           ],
           [
             {
@@ -187,7 +197,8 @@ export const AppMenu = () => {
               icon: LogOut,
               accelerator: 'CmdOrCtrl+Q',
               role: 'quit',
-              click: native.window.quitApp,
+              click: quitApp,
+              electronOnly: true,
             },
           ],
         ],
@@ -196,7 +207,12 @@ export const AppMenu = () => {
         label: t('menu.file.label'),
         groups: [
           [
-            { label: t('menu.file.newProject'), icon: FilePlus, accelerator: 'CmdOrCtrl+N', click: handleNewProject },
+            {
+              label: t('menu.file.newProject'),
+              icon: FilePlus, // Browsers open a window with this key
+              accelerator: isElectron ? 'CmdOrCtrl+N' : undefined,
+              click: handleNewProject,
+            },
             {
               label: t('menu.file.openProject'),
               icon: FolderOpen,
@@ -297,25 +313,27 @@ export const AppMenu = () => {
               accelerator: 'CmdOrCtrl+R',
               role: 'reload',
               click: () => location.reload(),
+              electronOnly: true,
             },
             {
               label: t('menu.develop.toggleDevTool'),
               icon: Bug,
               accelerator: 'CmdOrCtrl+Alt+I',
               role: 'toggleDevTools',
-              click: native.window.toggleDevTools,
+              click: toggleDevTools,
+              electronOnly: true,
             },
           ],
         ],
       },
     ]
+    return isElectron ? menus : removeElectronOnlyItems(menus)
   }, [t, isPlaying, hasActiveComposition, devToolsFocused])
 
-  useEffect(() => {
-    native.menu.setApplicationMenu(
-      menus.map(({ label, groups }) => ({ label, submenu: groups.flatMap(toNativeMenuItems) })),
-    )
-  }, [menus])
+  useEffect(
+    () => appMenu.register(menus.map(({ label, groups }) => ({ label, submenu: groups.flatMap(toNativeMenuItems) }))),
+    [menus],
+  )
 
   return (
     <Menubar.Root className="app-no-drag">
@@ -347,10 +365,18 @@ export const AppMenu = () => {
   )
 }
 
+const removeElectronOnlyItems = (menus: Menu[]): Menu[] =>
+  menus
+    .map(({ label, groups }) => ({
+      label,
+      groups: groups.map((items) => items.filter((item) => !item.electronOnly)).filter((items) => items.length > 0),
+    }))
+    .filter(({ groups }) => groups.length > 0)
+
 const toNativeMenuItems = (items: MenuItem[], groupIndex: number): AppMenuItem[] => [
   ...(groupIndex > 0 ? [{ type: 'separator' as const }] : []),
   // Icons can't be sent to the main process
-  ...items.map(({ icon, ...item }) => item),
+  ...items.map(({ icon, electronOnly, ...item }) => item),
 ]
 
 const MAC_KEY_SYMBOLS: Record<string, string> = { CmdOrCtrl: '⌘', Shift: '⇧', Alt: '⌥' }

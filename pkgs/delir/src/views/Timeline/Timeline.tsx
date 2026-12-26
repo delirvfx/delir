@@ -287,7 +287,8 @@ export const Timeline = () => {
         </div>
       </div>
 
-      <div ref={curvePanelRef} className="flex-none">
+      {/* Leaves room for the ruler and a few layers in low windows */}
+      <div ref={curvePanelRef} className="flex max-h-[calc(100%-6rem)] flex-none flex-col">
         {activeClip && (curveOpened || activeEditor) && (
           <CurvePanel
             clipId={activeClip.id}

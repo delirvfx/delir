@@ -20,11 +20,11 @@
     "url": "https://msgpack.org/"
   },
   {
-    "name": "@storybook/react-vite",
-    "url": "https://github.com/storybookjs/storybook/tree/next/code/frameworks/react-vite"
+    "name": "@storybook/nextjs-vite",
+    "url": "https://github.com/storybookjs/storybook/tree/next/code/frameworks/nextjs-vite"
   },
   {
-    "name": "@tailwindcss/vite",
+    "name": "@tailwindcss/postcss",
     "url": "https://tailwindcss.com"
   },
   {
@@ -64,8 +64,8 @@
     "url": "https://github.com/simonwep/viselect#readme"
   },
   {
-    "name": "@vitejs/plugin-react",
-    "url": "https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#readme"
+    "name": "@zip.js/zip.js",
+    "url": "https://gildas-lormeau.github.io/zip.js"
   },
   {
     "name": "archiver",
@@ -88,8 +88,8 @@
     "url": "https://github.com/electron-userland/electron-builder"
   },
   {
-    "name": "electron-vite",
-    "url": "https://electron-vite.org"
+    "name": "esbuild",
+    "url": "https://www.npmjs.com/package/esbuild"
   },
   {
     "name": "husky",
@@ -130,6 +130,10 @@
   {
     "name": "nanoid",
     "url": "https://www.npmjs.com/package/nanoid"
+  },
+  {
+    "name": "next",
+    "url": "https://nextjs.org"
   },
   {
     "name": "p5",
@@ -194,10 +198,6 @@
   {
     "name": "valtio",
     "url": "https://github.com/pmndrs/valtio"
-  },
-  {
-    "name": "vite",
-    "url": "https://vite.dev"
   },
   {
     "name": "vitest",

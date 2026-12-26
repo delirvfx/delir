@@ -1,8 +1,9 @@
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { app, BrowserWindow, shell } from 'electron'
-import { handleAssetProtocol, registerAssetScheme } from './assetProtocol'
+import { app, BrowserWindow, protocol, shell } from 'electron'
+import { APP_URL, handleAppProtocol } from './appProtocol'
+import { handleAssetProtocol } from './assetProtocol'
 import { registerIpcHandlers } from './ipcHandlers'
 
 const { values: args } = parseArgs({
@@ -28,7 +29,14 @@ if (args.version) {
   process.exit(0)
 }
 
-registerAssetScheme()
+// Must be called before the app gets ready, and only once
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+  {
+    scheme: 'delir-asset',
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
+  },
+])
 
 app.on('window-all-closed', () => app.quit())
 
@@ -36,6 +44,7 @@ app.on('window-all-closed', () => app.quit())
 app.whenReady().then(async () => {
   await mkdir(join(app.getPath('appData'), 'delir/plugins'), { recursive: true })
 
+  handleAppProtocol(join(import.meta.dirname, '../out'))
   handleAssetProtocol()
   registerIpcHandlers()
 
@@ -50,7 +59,7 @@ app.whenReady().then(async () => {
     autoHideMenuBar: true,
     backgroundColor: '#353535',
     webPreferences: {
-      preload: join(import.meta.dirname, '../preload/preload.cjs'),
+      preload: join(import.meta.dirname, 'preload.cjs'),
       // Rendering and exporting must keep running while the window is in the background
       backgroundThrottling: false,
     },
@@ -69,9 +78,5 @@ app.whenReady().then(async () => {
 
   if (args.dev) window.webContents.openDevTools()
 
-  if (process.env.ELECTRON_RENDERER_URL) {
-    await window.loadURL(process.env.ELECTRON_RENDERER_URL)
-  } else {
-    await window.loadFile(join(import.meta.dirname, '../renderer/index.html'))
-  }
+  await window.loadURL(process.env.ELECTRON_RENDERER_URL ?? APP_URL)
 })

@@ -140,7 +140,7 @@ export const CurvePanel = ({
       dir="top"
       defaultSize={openedEditor ? 320 : 184}
       minSize={120}
-      className="flex border-t border-border"
+      className="flex min-h-0 shrink border-t border-border"
     >
       {/* The width is the same as the layer labels, to align the graph with the timeline */}
       <div className="flex w-70 flex-none flex-col gap-1.5 overflow-auto border-r border-border p-2 [scrollbar-width:thin]">

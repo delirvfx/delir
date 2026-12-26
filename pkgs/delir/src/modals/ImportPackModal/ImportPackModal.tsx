@@ -3,6 +3,8 @@ import { Button } from '@/components/Button'
 import { Dialog } from '@/components/Dialog'
 import { FormSection } from '@/components/FormSection'
 import { PathInput } from '@/components/PathInput'
+import { fileDialog, pickExportDirectory } from '@/infra/fileDialog'
+import { canAccessSiblingFiles } from '@/infra/fileSystem'
 import { useTranslation } from '@/locales'
 import { useEventCallback, useValidation } from '@/utils/hooks'
 
@@ -11,7 +13,8 @@ export type ImportPackResponse =
   | {
       cancelled: false
       src: string
-      dist: string
+      /** Null when the app decides where to extract */
+      dist: string | null
     }
 
 export const ImportPackModal = ({ onClose }: { onClose: (result: ImportPackResponse) => void }) => {
@@ -21,19 +24,16 @@ export const ImportPackModal = ({ onClose }: { onClose: (result: ImportPackRespo
 
   const { errors, isValid } = useValidation((errors) => {
     errors.src = src == null ? t('importPackModal.errors.requireImportFile') : null
-    errors.dist = dist == null ? t('importPackModal.errors.requireExportDir') : null
+    errors.dist = canAccessSiblingFiles && dist == null ? t('importPackModal.errors.requireExportDir') : null
   })
 
   const handleClickSrc = useEventCallback(async () => {
-    const [path] = await native.dialog.showOpenDialog({
-      filters: [{ name: 'Delir project package', extensions: ['delirpp'] }],
-      properties: ['openFile'],
-    })
+    const path = await fileDialog.pickFile({ type: { name: 'Delir project package', extensions: ['delirpp'] } })
     if (path) setSrc(path)
   })
 
   const handleClickDist = useEventCallback(async () => {
-    const [path] = await native.dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] })
+    const path = await pickExportDirectory()
     if (path) setDist(path)
   })
 
@@ -43,7 +43,7 @@ export const ImportPackModal = ({ onClose }: { onClose: (result: ImportPackRespo
 
   const handleClickSubmit = useEventCallback(() => {
     if (!isValid()) return
-    onClose({ cancelled: false, src: src!, dist: dist! })
+    onClose({ cancelled: false, src: src!, dist })
   })
 
   return (
@@ -56,9 +56,11 @@ export const ImportPackModal = ({ onClose }: { onClose: (result: ImportPackRespo
             <PathInput value={src} onClick={handleClickSrc} />
           </FormSection>
 
-          <FormSection as="div" label={`${t('importPackModal.extracting')} *`} error={errors.dist}>
-            <PathInput value={dist} onClick={handleClickDist} />
-          </FormSection>
+          {canAccessSiblingFiles && (
+            <FormSection as="div" label={`${t('importPackModal.extracting')} *`} error={errors.dist}>
+              <PathInput value={dist} onClick={handleClickDist} />
+            </FormSection>
+          )}
         </div>
 
         <div className="mt-6 flex justify-end gap-2">

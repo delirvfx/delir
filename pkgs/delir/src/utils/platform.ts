@@ -3,7 +3,7 @@ export const Platform = {
     return this.isMacOS ? 'Cmd' : 'Ctrl'
   },
 
-  isWindows: native.app.platform === 'win32',
-  isMacOS: native.app.platform === 'darwin',
-  isLinux: native.app.platform === 'linux',
+  isWindows: navigator.platform.startsWith('Win'),
+  isMacOS: navigator.platform.startsWith('Mac'),
+  isLinux: navigator.platform.startsWith('Linux'),
 }

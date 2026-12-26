@@ -13,6 +13,8 @@ import { Dialog } from '@/components/Dialog'
 import { FormSection } from '@/components/FormSection'
 import { PathInput } from '@/components/PathInput'
 import { SimpleSelect } from '@/components/SimpleSelect'
+import { fileDialog } from '@/infra/fileDialog'
+import { canAccessSiblingFiles } from '@/infra/fileSystem'
 import { useTranslation } from '@/locales'
 import { useEventCallback, useObjectState, useValidation } from '@/utils/hooks'
 
@@ -91,15 +93,15 @@ export const RenderingSettingModal = ({ onClose }: Props) => {
     if (!canUseAlpha(next)) next.useAlpha = false
     setEncoding(next)
 
-    if (destPath === '') return
+    if (destPath === '' || next.format === format) return
+    // Browsers give access only to the picked file, so another name has to be picked again
+    if (!canAccessSiblingFiles) return setState({ destPath: '' })
     const { dir, name } = parse(destPath)
     setState({ destPath: formatPath({ dir, name, ext: `.${next.format}` }) })
   })
 
   const handleClickDestination = useEventCallback(async () => {
-    const path = await native.dialog.showSaveDialog({
-      filters: [{ name: FORMAT_LABELS[format], extensions: [format] }],
-    })
+    const path = await fileDialog.pickDestination({ type: { name: FORMAT_LABELS[format], extensions: [format] } })
     if (path) setState({ destPath: path })
   })
 

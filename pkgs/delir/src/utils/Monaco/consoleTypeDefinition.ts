@@ -1,4 +1,5 @@
-interface Console {
+/** Type definition of `console` in expressions and scripts */
+export const consoleTypeDefinition = `interface Console {
     assert(test?: boolean, message?: string, ...optionalParams: any[]): void;
     clear(): void;
     count(countTitle?: string): void;
@@ -24,3 +25,4 @@ interface Console {
 }
 
 declare const console: Console;
+`

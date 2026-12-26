@@ -80,7 +80,7 @@ export const ParamRow = ({
             <ContextMenu.Item disabled={target.type === 'clip' && !animatable} onClick={() => openEditor('expression')}>
               {t('keyframeEditor.contextMenu.expression')}
             </ContextMenu.Item>
-            <ContextMenu.Item onClick={() => native.clipboard.writeText(paramName)}>
+            <ContextMenu.Item onClick={() => navigator.clipboard.writeText(paramName)}>
               {t('keyframeEditor.contextMenu.copyParamName')}
             </ContextMenu.Item>
             <ContextMenu.Separator />

@@ -111,7 +111,7 @@ const EffectListItem = ({
             <ContextMenu.Popup>
               <ContextMenu.Item onClick={removeEffect}>{t('keyframeEditor.contextMenu.removeEffect')}</ContextMenu.Item>
               {plugin && referenceName != null && (
-                <ContextMenu.Item onClick={() => native.clipboard.writeText(referenceName)}>
+                <ContextMenu.Item onClick={() => navigator.clipboard.writeText(referenceName)}>
                   {t('keyframeEditor.contextMenu.copyReferenceName')}
                 </ContextMenu.Item>
               )}

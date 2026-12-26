@@ -45,15 +45,10 @@ const api: NativeApi = {
   dialog: {
     showSaveDialog: invoke('dialog:showSaveDialog'),
     showOpenDialog: invoke('dialog:showOpenDialog'),
-    showMessageBox: invoke('dialog:showMessageBox'),
   },
   shell: {
     openExternal: invoke('shell:openExternal'),
     openPath: invoke('shell:openPath'),
-  },
-  clipboard: {
-    readText: invoke('clipboard:readText'),
-    writeText: invoke('clipboard:writeText'),
   },
   menu: {
     setApplicationMenu: (menu) => {

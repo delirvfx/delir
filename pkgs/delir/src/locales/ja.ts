@@ -139,7 +139,6 @@ export const ja = {
   assetsView: {
     compositions: {
       title: 'コンポジション',
-      name: '名前',
       namePlaceHolder: '名称未設定コンポジション',
       contextMenu: {
         create: '新規コンポジション',
@@ -150,8 +149,8 @@ export const ja = {
     },
     assets: {
       title: 'ファイル',
-      name: '名前',
-      fileType: '種類',
+      namePlaceHolder: '名称未設定ファイル',
+      empty: 'ファイルをここにドロップして追加',
       contextMenu: {
         rename: '名前を変更',
         replace: 'ファイルを変更',

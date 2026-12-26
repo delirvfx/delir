@@ -1,7 +1,11 @@
 import type { CompositionId, Delir } from '@delirvfx/core2'
-import audioUrl from './Dawn.mp3'
-import videoUrl from './big_buck_bunny.mp4'
-import imageUrl from './image.png'
+
+const videoUrl = new URL('./big_buck_bunny.mp4', import.meta.url)
+const audioUrl = new URL('./Dawn.mp3', import.meta.url)
+const imageUrl = new URL('./image.png', import.meta.url)
+
+// The bundler replaces them with URLs relative to the page, which workers can't resolve
+const toAbsolute = (url: URL) => new URL(url.href, location.href).href
 
 const FRAMERATE = 30
 const DURATION_FRAMES = FRAMERATE * 10
@@ -11,9 +15,9 @@ export const loadExampleProject = (delir: Delir): CompositionId => {
   const { assets, compositions, layers, clips, effects, keyframes, expressions } = delir.commands
   delir.load()
 
-  const videoId = assets.add({ name: 'BigBuckBunny', fileType: 'mp4', path: new URL(videoUrl, location.href).href })
-  const audioId = assets.add({ name: 'Audio', fileType: 'mp3', path: new URL(audioUrl, location.href).href })
-  const imageId = assets.add({ name: 'Image', fileType: 'png', path: new URL(imageUrl, location.href).href })
+  const videoId = assets.add({ name: 'BigBuckBunny', fileType: 'mp4', path: toAbsolute(videoUrl) })
+  const audioId = assets.add({ name: 'Audio', fileType: 'mp3', path: toAbsolute(audioUrl) })
+  const imageId = assets.add({ name: 'Image', fileType: 'png', path: toAbsolute(imageUrl) })
 
   const compositionId = compositions.add({
     name: 'Master Composition',

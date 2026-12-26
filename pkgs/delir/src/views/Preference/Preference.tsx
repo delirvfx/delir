@@ -7,6 +7,7 @@ import { FormSection } from '@/components/FormSection'
 import { SimpleSelect } from '@/components/SimpleSelect'
 import { setLanguage, setRendererIgnoreMissingEffectPreference } from '@/domain/Preference/operations'
 import { type Language, preferenceState } from '@/domain/Preference/preferenceState'
+import { isElectron } from '@/infra/runtime'
 import { useTranslation } from '@/locales'
 import { twm } from '@/utils/tailwind'
 import { DevelopmentPluginPane } from './Panes/Development/Plugin'
@@ -30,10 +31,17 @@ export const Preference = ({ onClose }: { onClose: () => void }) => {
           {t('preference.sidebar.rendererGeneral')}
         </SidebarItem>
 
-        <SidebarHeader>{t('preference.sidebar.devel')}</SidebarHeader>
-        <SidebarItem active={activePanel === 'development-plugin'} onClick={() => setActivePanel('development-plugin')}>
-          {t('preference.sidebar.develPlugin')}
-        </SidebarItem>
+        {isElectron && (
+          <>
+            <SidebarHeader>{t('preference.sidebar.devel')}</SidebarHeader>
+            <SidebarItem
+              active={activePanel === 'development-plugin'}
+              onClick={() => setActivePanel('development-plugin')}
+            >
+              {t('preference.sidebar.develPlugin')}
+            </SidebarItem>
+          </>
+        )}
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto p-6">

@@ -1,10 +1,4 @@
-import type {
-  FileFilter,
-  MenuItemConstructorOptions,
-  MessageBoxOptions,
-  OpenDialogOptions,
-  SaveDialogOptions,
-} from 'electron'
+import type { FileFilter, MenuItemConstructorOptions, OpenDialogOptions, SaveDialogOptions } from 'electron'
 
 export type { FileFilter }
 
@@ -12,7 +6,7 @@ export interface AppInfo {
   platform: NodeJS.Platform
   isDev: boolean
   versions: { app: string; electron: string; chrome: string; node: string }
-  paths: { userData: string; appData: string; temp: string; builtinPlugins: string }
+  paths: { userData: string; appData: string; temp: string }
 }
 
 export interface DirEntry {
@@ -73,16 +67,10 @@ export interface NativeApi {
     showSaveDialog(options: SaveDialogOptions): Promise<string | null>
     /** Resolves to an empty array when cancelled */
     showOpenDialog(options: OpenDialogOptions): Promise<string[]>
-    /** Resolves to the index of the pressed button */
-    showMessageBox(options: MessageBoxOptions): Promise<number>
   }
   shell: {
     openExternal(url: string): Promise<void>
     openPath(path: string): Promise<void>
-  }
-  clipboard: {
-    readText(): Promise<string>
-    writeText(text: string): Promise<void>
   }
   menu: {
     setApplicationMenu(menu: AppMenuItem[]): void

@@ -1,6 +1,6 @@
 {
   "name": "delir",
-  "version": "0.7.0",
+  "version": "0.8.0-yawn.1",
   "author": "Ragg <ragg.devpr@gmail.com>",
   "main": "dist-electron/main.js",
   "license": "MIT",

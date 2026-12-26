@@ -3,7 +3,7 @@
   "name": "delir_root",
   "productName": "delir",
   "description": "Video production with JavaScript",
-  "version": "0.7.0",
+  "version": "0.8.0-yawn.1",
   "author": "Ragg <ragg.devpr@gmail.com>",
   "license": "MIT",
   "scripts": {

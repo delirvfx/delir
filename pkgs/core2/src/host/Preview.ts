@@ -1,7 +1,7 @@
 import type { ClipPlacement, ParamChange } from '../document/commands/clips'
 import { type KeyframePatch, patchKeyframe, resolveValueChange } from '../document/commands/keyframes'
 import type { DelirDocument } from '../document/DelirDocument'
-import type { ClipId, CompositionId, KeyframeId } from '../document/schema'
+import type { ClipId, CompositionId, EffectId, KeyframeId } from '../document/schema'
 import type { FrameScene } from '../evaluator/FrameScene'
 import { type EntityOverride, type EntityOverrides, getOverrideKey } from '../evaluator/overlayDocument'
 import { OVERRIDE_STAGE_ID } from '../evaluator/stages/overrideStage'
@@ -19,6 +19,8 @@ export interface PreviewState {
   /** Whether the shown picture is older than the state */
   isWaiting: boolean
   error: Error | null
+  /** Reasons why effects are missing in the shown picture. The same object is kept while they are the same. */
+  effectErrors: ReadonlyMap<EffectId, string>
 }
 
 export interface PreviewOverrides {
@@ -30,6 +32,7 @@ export interface PreviewOverrides {
 /** Receives a picture to show. The receiver has to close it, `null` means nothing to show. */
 type ImageListener = (image: VideoFrame | null, composition: Size | null) => void
 
+const NO_EFFECT_ERRORS: ReadonlyMap<EffectId, string> = new Map()
 const NO_OVERRIDES: EntityOverrides = new Map()
 
 /** Shows a frame of the document, following edits */
@@ -40,6 +43,7 @@ export class Preview {
     isPlaying: false,
     isWaiting: false,
     error: null,
+    effectErrors: NO_EFFECT_ERRORS,
   }
   private readonly stateListeners = new Set<() => void>()
   private readonly frameListeners = new Set<() => void>()
@@ -100,7 +104,7 @@ export class Preview {
 
   public setComposition(compositionId: CompositionId | null) {
     this.pause()
-    this.updateState({ compositionId, seekFrame: 0 })
+    this.updateState({ compositionId, seekFrame: 0, effectErrors: NO_EFFECT_ERRORS })
     this.contentSizes = new Map()
     this.notifyFrame()
     this.refresh()
@@ -128,8 +132,9 @@ export class Preview {
       this.state.seekFrame % composition.durationFrames,
       this.getRenderOptions(),
       {
-        onFrame: ({ image, contentSizes }, frame) => {
+        onFrame: ({ image, contentSizes, effectErrors }, frame) => {
           this.contentSizes = contentSizes
+          this.updateEffectErrors(effectErrors)
           this.playingFrame = frame
           this.showImage(image, composition)
           this.notifyFrame()
@@ -254,6 +259,7 @@ export class Preview {
         this.showImage(drawn.image, composition)
         this.invalidateScene()
         this.updateState({ error: null })
+        this.updateEffectErrors(drawn.effectErrors)
       } catch (error) {
         // An edit made while drawing can already have fixed it
         if (!this.isDirty) this.updateState({ error })
@@ -302,7 +308,18 @@ export class Preview {
   }
 
   private getRenderOptions() {
-    return { ignoreMissingEffect: this.ignoreMissingEffect, isTransparent: false }
+    return {
+      ignoreMissingEffect: this.ignoreMissingEffect,
+      skipFailedExternalEffect: true,
+      isTransparent: false,
+    }
+  }
+
+  private updateEffectErrors(effectErrors: ReadonlyMap<EffectId, string>) {
+    const { effectErrors: previous } = this.state
+    const isSame =
+      effectErrors.size === previous.size && [...effectErrors].every(([id, error]) => previous.get(id) === error)
+    if (!isSame) this.updateState({ effectErrors })
   }
 
   private invalidateScene() {

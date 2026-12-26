@@ -1,3 +1,4 @@
+import type { EffectId } from '../../document/schema'
 import type { EvaluatedClip, EvaluatedEffect } from '../../evaluator/FrameScene'
 import { EffectPluginMissingException } from '../../exceptions'
 import { toParamValue } from '../../params/values'
@@ -16,6 +17,8 @@ import { PixelReader } from './PixelReader'
 export interface EffectOptions {
   /** Skip effects whose plugin is missing, instead of failing */
   ignoreMissingEffect: boolean
+  /** Skip external effects that failed, and record them in `failures`, instead of failing */
+  skipFailedExternalEffect: boolean
 }
 
 /** Pictures at other frames that the effects of a clip require, by the index of the effect */
@@ -23,6 +26,8 @@ export type RequiredPictures = ReadonlyMap<number, ReadonlyMap<number, GPUTextur
 
 /** Applies the effects of clips */
 export class EffectRunner {
+  /** Reasons why effects were skipped */
+  public readonly failures = new Map<EffectId, string>()
   private readonly instances = new Map<string, GPUEffectBase>()
   private readonly effectHost: GPUEffectHost
   private readonly bridge: CanvasBridge
@@ -66,7 +71,7 @@ export class EffectRunner {
     effects: readonly EvaluatedEffect[],
     recorder: FrameRecorder,
     requiredPictures: RequiredPictures,
-    { ignoreMissingEffect }: EffectOptions,
+    { ignoreMissingEffect, skipFailedExternalEffect }: EffectOptions,
   ): Promise<GPUTexture> {
     let current = source
     for (const [index, effect] of effects.entries()) {
@@ -82,8 +87,13 @@ export class EffectRunner {
       } else {
         recorder.submit()
         if (plugin.runtime === 'worker') next = await this.applyOnCanvas(current, clip, effect)
-        else if (plugin.runtime === 'external') next = await this.applyExternally(current, clip, effect)
-        else next = await this.applyOnHost(current, clip, effect)
+        else if (plugin.runtime === 'external') {
+          next = await this.applyExternally(current, clip, effect).catch((e) => {
+            if (!skipFailedExternalEffect) throw e
+            this.failures.set(effect.effectId, e.message)
+            return null
+          })
+        } else next = await this.applyOnHost(current, clip, effect)
       }
       if (!next) continue
       if (current !== source) this.gpu.textures.release(current)

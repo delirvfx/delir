@@ -1,4 +1,4 @@
-import type { ClipId } from '../document/schema'
+import type { ClipId, EffectId } from '../document/schema'
 import { RenderingFailedException } from '../exceptions'
 import type { ExternalEffectPorts } from '../plugin/externalEffect'
 import type { Size } from '../geometry/matrix'
@@ -10,6 +10,8 @@ export interface DrawnFrame {
   /** The receiver has to close it */
   image: VideoFrame
   contentSizes: Map<ClipId, Size>
+  /** Reasons why effects were skipped */
+  effectErrors: Map<EffectId, string>
 }
 
 /** Null when it was cancelled before it was started */
@@ -74,8 +76,9 @@ export class RenderWorker {
     const job = this.jobs.get(message.jobId)
     this.jobs.delete(message.jobId)
     if (message.type === 'frame') {
-      if (job) job.resolve({ image: message.image, contentSizes: message.contentSizes })
-      else message.image.close()
+      const { image, contentSizes, effectErrors } = message
+      if (job) job.resolve({ image, contentSizes, effectErrors })
+      else image.close()
     } else if (message.type === 'cancelled') job?.resolve(null)
     else job?.reject(deserializeError(message.error))
   }

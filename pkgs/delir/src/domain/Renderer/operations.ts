@@ -74,6 +74,8 @@ export const renderDestinate = async (destPath: string, encoding: EncodingOption
   renderingState.isInRendering = true
   const frames = delir.createMovieFrames(compositionId, {
     ignoreMissingEffect: preferenceState.renderer.ignoreMissingEffect,
+    // Movies must not lack effects without being noticed
+    skipFailedExternalEffect: false,
     isTransparent: encoding.useAlpha,
   })
   try {

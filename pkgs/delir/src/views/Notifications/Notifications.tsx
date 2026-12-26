@@ -2,6 +2,7 @@ import { UserCodeException } from '@delirvfx/core2/exceptions'
 import { useEffect, useRef } from 'react'
 import { useSnapshot } from 'valtio'
 import { Toast } from '@/components/Toast'
+import { delir } from '@/domain/delir'
 import { editorState } from '@/domain/Editor/editorState'
 import { notify, removeNotification } from '@/domain/Editor/operations'
 import { usePreviewState } from '@/hooks/usePreviewState'
@@ -18,6 +19,7 @@ export const Notifications = () => (
     </Toast.Portal>
     <NotificationSync />
     <PreviewErrorReporter />
+    <EffectErrorReporter />
   </Toast.Provider>
 )
 
@@ -107,6 +109,37 @@ const PreviewErrorReporter = () => {
   useEffect(() => {
     if (error && !userCodeError) console.error(error)
   }, [error, userCodeError])
+
+  return null
+}
+
+/** Notifies effects that are skipped in the preview because they failed */
+const EffectErrorReporter = () => {
+  const t = useTranslation()
+  const { effectErrors } = usePreviewState()
+  const notifiedIds = useRef(new Set<string>())
+
+  useEffect(() => {
+    for (const [effectId, error] of effectErrors) {
+      if (notifiedIds.current.has(effectId)) continue
+      notifiedIds.current.add(effectId)
+      const processor = delir.entities.get('effects', effectId)?.processor
+      const plugin = delir.getPlugins().find(({ id }) => id === processor)
+      notify({
+        id: `effect-error:${effectId}`,
+        title: t('notifications.effectSkipped'),
+        message: plugin?.name ?? processor,
+        detail: error,
+        level: 'error',
+      })
+    }
+
+    for (const effectId of notifiedIds.current) {
+      if (effectErrors.has(effectId)) continue
+      notifiedIds.current.delete(effectId)
+      removeNotification(`effect-error:${effectId}`)
+    }
+  }, [effectErrors])
 
   return null
 }

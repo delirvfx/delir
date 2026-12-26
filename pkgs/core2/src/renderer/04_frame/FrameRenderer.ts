@@ -1,4 +1,4 @@
-import type { ClipId } from '../../document/schema'
+import type { ClipId, EffectId } from '../../document/schema'
 import type { EvaluatedClip, FrameScene } from '../../evaluator/FrameScene'
 import { IDENTITY, type Size } from '../../geometry/matrix'
 import type { PluginRegistry } from '../../plugin/PluginRegistry'
@@ -19,6 +19,8 @@ export interface RenderedFrame {
   image: VideoFrame
   /** Sizes of what the clips show, which are known only by loading them */
   contentSizes: Map<ClipId, Size>
+  /** Reasons why effects were skipped */
+  effectErrors: Map<EffectId, string>
 }
 
 /** Evaluates another frame of the same composition */
@@ -57,6 +59,7 @@ export class FrameRenderer {
     this.gpu.buffers.rewind()
     this.gpu.textures.beginFrame()
     this.contents.beginFrame()
+    this.effects.failures.clear()
 
     const { composition } = scene
     const steps = planFrame(scene)
@@ -83,6 +86,8 @@ export class FrameRenderer {
         this.gpu.textures.release(target)
       }
       recorder.finish()
+      // The effects can succeed on the next frame
+      if (this.effects.failures.size > 0) this.clearRequiredPictures()
 
       return {
         image: new VideoFrame(this.canvas, {
@@ -90,6 +95,7 @@ export class FrameRenderer {
           alpha: options.isTransparent ? 'keep' : 'discard',
         }),
         contentSizes: new Map([...pictures].map(([{ clip }, { contentSize }]) => [clip.clipId, contentSize])),
+        effectErrors: new Map(this.effects.failures),
       }
     } catch (e) {
       // Effects of users can fail at any point, and must not break the following frames

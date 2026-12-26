@@ -36,7 +36,13 @@ export type HostRequest =
   | { type: 'decodeImage'; url: string }
 
 export type FromRenderWorker =
-  | { type: 'frame'; jobId: number; image: VideoFrame; contentSizes: Map<string, Size> }
+  | {
+      type: 'frame'
+      jobId: number
+      image: VideoFrame
+      contentSizes: Map<string, Size>
+      effectErrors: Map<EffectId, string>
+    }
   | { type: 'error'; jobId: number; error: SerializedError }
   | { type: 'cancelled'; jobId: number }
   | { type: 'hostRequest'; requestId: number; request: HostRequest }

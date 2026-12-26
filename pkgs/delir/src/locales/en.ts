@@ -223,6 +223,7 @@ export const en = {
   },
   notifications: {
     userCodeError: 'Cause error in your script',
+    effectSkipped: 'An effect failed, and is not shown',
   },
   preference: {
     sidebar: {

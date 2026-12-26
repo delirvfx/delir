@@ -223,6 +223,7 @@ export const ja = {
   },
   notifications: {
     userCodeError: 'スクリプト内でエラーが発生しました',
+    effectSkipped: 'エフェクトが失敗したので、外して表示しています',
   },
   preference: {
     sidebar: {

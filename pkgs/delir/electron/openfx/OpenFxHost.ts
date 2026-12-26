@@ -42,8 +42,10 @@ interface RunningHost {
 const REPLY_PREFIX = '@openfx-host '
 /** Plugins that take longer than this are regarded as frozen */
 const TIMEOUT_MS = 60_000
-/** Effects that made the process exit this many times are not applied anymore */
+/** Effects that made the process exit this many times in a row are not applied until the app is started again */
 const MAX_CRASHES = 3
+
+class CrashException extends Error {}
 
 /** The process that runs OpenFX plugins. It is started again after a plugin crashed it. */
 export class OpenFxHost {
@@ -64,21 +66,32 @@ export class OpenFxHost {
 
   /** Apply an effect to the pixels, and resolve to where the result is */
   public render(request: OpenFxRenderRequest, pixels: Uint8Array): Promise<OpenFxPicture> {
-    const rendering = this.lastRequest.then(async () => {
-      const crashes = this.crashes.get(request.effect) ?? 0
-      if (crashes >= MAX_CRASHES) throw new Error('The OpenFX plugin was stopped, because it crashed repeatedly')
-
-      const host = await this.start()
-      await host.frames.write(pixels, 0, pixels.byteLength, 0)
-      const reply = await this.request(host.process, { type: 'render', ...request }).catch((e) => {
-        this.crashes.set(request.effect, crashes + 1)
+    const rendering = this.lastRequest.then(() =>
+      this.tryRender(request, pixels).catch((e) => {
+        // The crash can have been caused by another effect in the same process, or by chance
+        if (e instanceof CrashException) return this.tryRender(request, pixels)
         throw e
-      })
-      if (reply.type !== 'rendered') throw new Error(reply.type === 'error' ? reply.message : 'Unexpected reply')
-      return { surface: reply.surface, pid: host.process.pid! }
-    })
+      }),
+    )
     this.lastRequest = rendering.catch(() => {})
     return rendering
+  }
+
+  private async tryRender(request: OpenFxRenderRequest, pixels: Uint8Array): Promise<OpenFxPicture> {
+    const crashes = this.crashes.get(request.effect) ?? 0
+    if (crashes >= MAX_CRASHES) {
+      throw new Error('The OpenFX plugin was stopped because it crashed repeatedly. Restart Delir to use it again.')
+    }
+
+    const host = await this.start()
+    await host.frames.write(pixels, 0, pixels.byteLength, 0)
+    const reply = await this.request(host.process, { type: 'render', ...request }).catch((e) => {
+      this.crashes.set(request.effect, crashes + 1)
+      throw e
+    })
+    this.crashes.delete(request.effect)
+    if (reply.type !== 'rendered') throw new Error(reply.type === 'error' ? reply.message : 'Unexpected reply')
+    return { surface: reply.surface, pid: host.process.pid! }
   }
 
   private start(): Promise<RunningHost> {
@@ -101,7 +114,7 @@ export class OpenFxHost {
       this.running = null
       // Windows can't remove the file while it is open
       void frames.close().then(() => rm(framesDir, { recursive: true, force: true }))
-      this.waiting?.reject(new Error(`The OpenFX plugin crashed (${signal ?? code})`))
+      this.waiting?.reject(new CrashException(`The OpenFX plugin crashed (${signal ?? code})`))
     })
     // Writing fails when the process exited, which is reported by the event above
     child.stdin.on('error', () => {})

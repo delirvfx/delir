@@ -80,8 +80,8 @@ const renderJobs = async () => {
   for (let job = jobs.shift(); job; job = jobs.shift()) {
     const { jobId } = job
     try {
-      const { image, contentSizes } = await render(job)
-      post({ type: 'frame', jobId, image, contentSizes }, [image])
+      const { image, contentSizes, effectErrors } = await render(job)
+      post({ type: 'frame', jobId, image, contentSizes, effectErrors }, [image])
     } catch (e) {
       post({ type: 'error', jobId, error: serializeError(e) })
     }

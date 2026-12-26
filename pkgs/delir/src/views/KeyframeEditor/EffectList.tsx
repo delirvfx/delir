@@ -9,6 +9,7 @@ import { delir } from '@/domain/delir'
 import { getPositionAt } from '@/domain/Project/operations'
 import { useChildIds } from '@/hooks/useChildIds'
 import { useEntity } from '@/hooks/useEntity'
+import { usePreviewState } from '@/hooks/usePreviewState'
 import { useTranslation } from '@/locales'
 import { useEventCallback } from '@/utils/hooks'
 import { EffectMenuItems } from './EffectMenuItems'
@@ -63,6 +64,7 @@ const EffectListItem = ({
   const t = useTranslation()
   const { ref, handleRef } = useSortable({ id: effectId, index })
   const effect = useEntity('effects', effectId)
+  const error = usePreviewState().effectErrors.get(effectId)
 
   const handleChangeReferenceName = useEventCallback((referenceName: string | undefined) => {
     delir.commands.effects.update(effectId, { referenceName: referenceName ?? null })
@@ -79,7 +81,7 @@ const EffectListItem = ({
   }
 
   return (
-    <div ref={ref} title={plugin ? undefined : t('keyframeEditor.pluginMissing', { processorId: processor })}>
+    <div ref={ref} title={plugin ? error : t('keyframeEditor.pluginMissing', { processorId: processor })}>
       <ContextMenu.Root>
         <ContextMenu.Trigger className="flex h-6 items-center gap-1 bg-muted pr-1 pl-1">
           <span ref={handleRef} className="flex-none cursor-grab">
@@ -87,7 +89,11 @@ const EffectListItem = ({
           </span>
           {plugin ? (
             <>
-              <WandSparkles size={12} className="flex-none" />
+              {error === undefined ? (
+                <WandSparkles size={12} className="flex-none" />
+              ) : (
+                <TriangleAlert size={12} className="flex-none text-danger" />
+              )}
               <FakeInput
                 $size="sm"
                 className="min-w-0"

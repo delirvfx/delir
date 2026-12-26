@@ -1,16 +1,16 @@
-export { Delir, type DelirOptions } from './delir'
-export type { ClipPlacement, ClipSnapshot, ParamChange } from './document/commands/clips'
+export { Delir } from './delir'
+
+// Document
+export type { ClipSnapshot, ParamChange } from './document/commands/clips'
 export type { Position } from './document/commands/helpers'
 export type { KeyframePatch } from './document/commands/keyframes'
-export type { EntityChange } from './document/DelirDocument'
-export type { HistoryGroup, HistoryState } from './document/history'
+export type { HistoryState } from './document/history'
 export type {
   AssetId,
   AssetReference,
   ClipId,
   CompositionId,
   EffectId,
-  EntityByTable,
   Keyframe,
   KeyframeCurve,
   KeyframeId,
@@ -25,25 +25,28 @@ export type {
   TableName,
 } from './document/schema'
 export { LINEAR_CURVE } from './document/schema'
+
+// Parameters and their values
 export { calcCurveRate, calcValueAt } from './evaluator/keyframe/calcValueAt'
-export * from './exceptions'
+export { CLIP_TYPES, findClipTypeForFile } from './params/clipTypes'
+export type { AnyParameterTypeDescriptor } from './params/TypeDescriptor'
+
+// Editing on the preview
 export type { Point, Size } from './geometry/matrix'
 export type { SnapLine } from './geometry/snap'
-export type { ClipEdge, RulerTick, TimelineView } from './geometry/timeline'
 export type { HandleId } from './geometry/transform'
-export {
-  centerViewport,
-  fitViewport,
-  panViewport,
-  toCanvasPoint,
-  type Viewport,
-  zoomViewport,
-} from './geometry/viewport'
-export type { ClipRange, ClipThumbnail } from './host/MediaPreview'
+export { centerViewport, fitViewport, panViewport, type Viewport, zoomViewport } from './geometry/viewport'
+export type { PreviewState } from './host/Preview'
+
+// Editing on the timeline
+export type { ClipEdge, TimelineView } from './geometry/timeline'
+export type { ClipRange } from './host/MediaPreview'
+export type { TimelineDrag } from './host/Timeline'
+
+// Rendering movies
 export type { MovieFrames } from './host/MovieFrames'
-export type { PreviewOverrides, PreviewState } from './host/Preview'
-export type { ClipOutline } from './host/Spatial'
-export type { DraggedClips, TimelineDrag } from './host/Timeline'
-export { CLIP_TYPES, type ClipType, findClipTypeForFile } from './params/clipTypes'
-export type { AnyParameterTypeDescriptor } from './params/TypeDescriptor'
-export type { PluginPackageJson, PluginSource, PluginSummary } from './plugin/PluginRegistry'
+
+// Plugins
+export type { PluginPackageJson } from './plugin/PluginRegistry'
+
+export { PluginLoadFailException, RenderingFailedException, UserCodeException } from './exceptions'

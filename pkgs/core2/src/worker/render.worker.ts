@@ -1,9 +1,10 @@
 import './provideDocument'
-import { deserializeError, RenderingFailedException, serializeError } from '../exceptions'
+import { RenderingFailedException } from '../exceptions'
 import { FrameRenderer } from '../renderer/04_frame/FrameRenderer'
 import type { HostBridge } from '../renderer/HostBridge'
 import type { FromRenderWorker, HostRequest, ToRenderWorker } from './messages'
 import { Replica } from './Replica'
+import { deserializeError, serializeError } from './serializeError'
 
 type RenderJob = Extract<ToRenderWorker, { type: 'render' }>
 

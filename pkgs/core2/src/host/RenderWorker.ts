@@ -1,8 +1,9 @@
 import type { ClipId } from '../document/schema'
-import { deserializeError, RenderingFailedException, serializeError } from '../exceptions'
+import { RenderingFailedException } from '../exceptions'
 import type { Size } from '../geometry/matrix'
 import type { RenderOptions } from '../renderer/04_frame/FrameRenderer'
 import type { FromRenderWorker, HostRequest, RenderTarget, ToRenderWorker } from '../worker/messages'
+import { deserializeError, serializeError } from '../worker/serializeError'
 
 export interface DrawnFrame {
   /** The receiver has to close it */

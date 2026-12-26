@@ -1,8 +1,8 @@
 import './provideDocument'
 import { AudioMixer } from '../audio/AudioMixer'
-import { serializeError } from '../exceptions'
 import type { FromAudioWorker, ToAudioWorker } from './messages'
 import { Replica } from './Replica'
+import { serializeError } from './serializeError'
 
 const replica = new Replica()
 const mixer = new AudioMixer(replica.evaluators)

@@ -1,9 +1,9 @@
 import type { CompositionId, EffectId } from '../document/schema'
-import type { SerializedError } from '../exceptions'
 import type { Size } from '../geometry/matrix'
 import type { EncodeOptions, ProjectFile } from '../io/projectFile'
 import type { PluginSource } from '../plugin/PluginRegistry'
 import type { RenderOptions } from '../renderer/04_frame/FrameRenderer'
+import type { SerializedError } from './serializeError'
 
 /** Keeps the replica of the document in a worker the same as the original */
 export type ReplicaMessage =

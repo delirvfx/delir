@@ -7,9 +7,10 @@ import {
   UrlSource,
   VideoSampleSink,
 } from 'mediabunny'
-import { RenderingFailedException, serializeError } from '../exceptions'
+import { RenderingFailedException } from '../exceptions'
 import { PeakCollector } from '../mediaPreview/Peaks'
 import type { FromMediaPreviewWorker, ToMediaPreviewWorker } from './messages'
+import { serializeError } from './serializeError'
 
 /** Pixels of thumbnails, enough for the timeline on screens of a double density */
 const THUMBNAIL_HEIGHT = 64

@@ -1,4 +1,5 @@
-import { deserializeError, RenderingFailedException, type SerializedError } from '../exceptions'
+import { RenderingFailedException } from '../exceptions'
+import { deserializeError, type SerializedError } from '../worker/serializeError'
 
 type Response = { requestId: number; type: string; error?: SerializedError }
 

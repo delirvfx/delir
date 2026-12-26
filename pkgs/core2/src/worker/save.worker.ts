@@ -1,7 +1,7 @@
-import { serializeError } from '../exceptions'
 import { decodeProjectFile, encodeProjectFile } from '../io/projectFile'
 import type { FromSaveWorker, ToSaveWorker } from './messages'
 import { Replica } from './Replica'
+import { serializeError } from './serializeError'
 
 const replica = new Replica()
 

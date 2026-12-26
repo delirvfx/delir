@@ -1,9 +1,9 @@
-import { useStore } from '@fleur/react'
 import { type RenderingProgress, RenderingStep } from '@ragg/deream'
 import { useEffect, useState } from 'react'
+import { useSnapshot } from 'valtio'
 import { Button } from '@/components/Button'
 import { Spinner } from '@/components/Spinner'
-import RendererStore from '@/domain/Renderer/RendererStore'
+import { renderingState } from '@/domain/Renderer/renderingState'
 import parrot from './parrot.gif'
 import t from './RenderingWaiter.i18n'
 
@@ -22,25 +22,21 @@ const getStatusText = ({ step, progression }: RenderingProgress) => {
 
 export const RenderingWaiter = () => {
   const [show, setShow] = useState(true)
-
-  const { inRendering, status } = useStore((getStore) => ({
-    inRendering: getStore(RendererStore).isInRendering(),
-    status: getStore(RendererStore).getExportingState(),
-  }))
+  const { isInRendering, progress } = useSnapshot(renderingState)
 
   useEffect(() => {
     setShow(true)
-  }, [inRendering])
+  }, [isInRendering])
 
-  if (!show || !status) return null
+  if (!show || !progress) return null
 
-  const isCompleted = status.step === RenderingStep.Completed
+  const isCompleted = progress.step === RenderingStep.Completed
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-background-dark/80 transition-opacity platform-mac:top-7 starting:opacity-0">
       <div className="flex items-center gap-4 text-2xl">
         {isCompleted ? <img className="h-[3em]" src={parrot} alt="" /> : <Spinner $size="lg" />}
-        {getStatusText(status)}
+        {getStatusText(progress)}
       </div>
       {isCompleted && (
         <Button $size="sm" onClick={() => setShow(false)}>

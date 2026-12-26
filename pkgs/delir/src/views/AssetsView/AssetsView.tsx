@@ -1,5 +1,4 @@
-import type * as Delir from '@delirvfx/core'
-import { useFleurContext, useStore } from '@fleur/react'
+import type { PublicEntity } from '@delirvfx/core2'
 import { File, FileAudio, FileImage, FileVideo, Film, Plus } from 'lucide-react'
 import { extname } from 'pathe'
 import { type ChangeEvent, type DragEvent, useState } from 'react'
@@ -8,9 +7,11 @@ import { Droppable } from '@/components/Droppable'
 import { FakeInput } from '@/components/FakeInput'
 import { IconButton } from '@/components/IconButton'
 import { useModalMounter } from '@/components/ModalOwner'
-import * as EditorOps from '@/domain/Editor/operations'
+import { delir } from '@/domain/delir'
+import { changeActiveComposition, setDragEntity } from '@/domain/Editor/operations'
 import * as ProjectOps from '@/domain/Project/operations'
-import { getProject } from '@/domain/Project/selectors'
+import { useChildIds } from '@/hooks/useChildIds'
+import { useEntities } from '@/hooks/useEntities'
 import {
   CompositionSettingModal,
   type CompositionSettingResult,
@@ -27,9 +28,8 @@ export const AssetsView = () => (
 )
 
 const CompositionList = () => {
-  const { executeOperation } = useFleurContext()
   const { mountModal } = useModalMounter()
-  const project = useStore((getStore) => getProject(getStore))
+  const compositions = useEntities('compositions', useChildIds('compositions'))
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [renamingId, setRenamingId] = useState<string | null>(null)
 
@@ -38,17 +38,15 @@ const CompositionList = () => {
       <CompositionSettingModal onClose={resolve} />
     ))
 
-    if (!result) return
-    executeOperation(ProjectOps.createComposition, result as Delir.Entity.Composition)
+    if (result) ProjectOps.createComposition(result)
   })
 
-  const openSetting = async (composition: Delir.Entity.Composition) => {
+  const openSetting = async (composition: PublicEntity<'compositions'>) => {
     const result = await mountModal<CompositionSettingResult | false>((resolve) => (
       <CompositionSettingModal composition={composition} onClose={resolve} />
     ))
 
-    if (!result) return
-    executeOperation(ProjectOps.modifyComposition, { compositionId: composition.id, patch: result })
+    if (result) delir.commands.compositions.update(composition.id, result)
   }
 
   const createMenuItem = (
@@ -78,15 +76,13 @@ const CompositionList = () => {
               </tr>
             </thead>
             <tbody>
-              {project?.compositions.map((comp) => (
+              {compositions.map((comp) => (
                 <ContextMenu.Root key={comp.id}>
                   <ContextMenu.Trigger
                     render={<tr />}
                     className={twm('transition-colors duration-100', comp.id === selectedId && 'bg-foreground/20')}
                     onClick={() => setSelectedId(comp.id)}
-                    onDoubleClick={() =>
-                      executeOperation(EditorOps.changeActiveComposition, { compositionId: comp.id })
-                    }
+                    onDoubleClick={() => changeActiveComposition(comp.id)}
                   >
                     <td className="p-0.5">
                       <Film size={14} className="mx-auto" />
@@ -100,12 +96,7 @@ const CompositionList = () => {
                           placeholder={t(t.k.compositions.namePlaceHolder)}
                           editing
                           onEditingChange={(editing) => setRenamingId(editing ? comp.id : null)}
-                          onChange={(name) =>
-                            executeOperation(ProjectOps.modifyComposition, {
-                              compositionId: comp.id,
-                              patch: { name: name ?? '' },
-                            })
-                          }
+                          onChange={(name) => delir.commands.compositions.update(comp.id, { name: name ?? '' })}
                         />
                       ) : (
                         comp.name || t(t.k.compositions.namePlaceHolder)
@@ -119,9 +110,7 @@ const CompositionList = () => {
                         <ContextMenu.Item onClick={() => setRenamingId(comp.id)}>
                           {t(t.k.compositions.contextMenu.rename)}
                         </ContextMenu.Item>
-                        <ContextMenu.Item
-                          onClick={() => executeOperation(ProjectOps.removeComposition, { compositionId: comp.id })}
-                        >
+                        <ContextMenu.Item onClick={() => delir.commands.compositions.remove(comp.id)}>
                           {t(t.k.compositions.contextMenu.remove)}
                         </ContextMenu.Item>
                         <ContextMenu.Item onClick={() => openSetting(comp)}>
@@ -148,13 +137,12 @@ const CompositionList = () => {
 }
 
 const AssetList = () => {
-  const { executeOperation } = useFleurContext()
-  const project = useStore((getStore) => getProject(getStore))
+  const assets = useEntities('assets', useChildIds('assets'))
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [renamingId, setRenamingId] = useState<string | null>(null)
 
   const addAsset = (file: globalThis.File) => {
-    executeOperation(ProjectOps.addAsset, {
+    delir.commands.assets.add({
       name: file.name,
       fileType: extname(file.name).slice(1),
       path: `file://${native.fs.getPathForFile(file)}`,
@@ -172,16 +160,16 @@ const AssetList = () => {
     target.value = ''
   })
 
-  const replaceAsset = async (asset: Delir.Entity.Asset) => {
+  const replaceAsset = async (asset: PublicEntity<'assets'>) => {
     const [filePath] = await native.dialog.showOpenDialog({
       filters: [{ name: asset.fileType, extensions: [asset.fileType] }],
       properties: ['openFile'],
     })
     if (!filePath) return
 
-    executeOperation(ProjectOps.modifyAsset, {
-      assetId: asset.id,
-      patch: { fileType: extname(filePath).slice(1), path: `file://${filePath}` },
+    delir.commands.assets.update(asset.id, {
+      fileType: extname(filePath).slice(1),
+      path: `file://${filePath}`,
     })
   }
 
@@ -207,18 +195,15 @@ const AssetList = () => {
             </tr>
           </thead>
           <tbody>
-            {project?.assets.map((asset) => (
+            {assets.map((asset) => (
               <ContextMenu.Root key={asset.id}>
                 <ContextMenu.Trigger
                   render={<tr />}
                   className={twm('transition-colors duration-100', asset.id === selectedId && 'bg-foreground/20')}
                   draggable
                   onClick={() => setSelectedId(asset.id)}
-                  onDragStart={() =>
-                    // FIXME: Use assetId instead of Asset instance
-                    executeOperation(EditorOps.setDragEntity, { entity: { type: 'asset', asset } })
-                  }
-                  onDragEnd={() => executeOperation(EditorOps.clearDragEntity)}
+                  onDragStart={() => setDragEntity({ type: 'asset', assetId: asset.id })}
+                  onDragEnd={() => setDragEntity(null)}
                 >
                   <td className="p-0.5 [&>svg]:mx-auto">
                     <AssetIcon fileType={asset.fileType} />
@@ -230,9 +215,7 @@ const AssetList = () => {
                       placeholder="Unnamed Asset"
                       editing={asset.id === renamingId}
                       onEditingChange={(editing) => setRenamingId(editing ? asset.id : null)}
-                      onChange={(name) =>
-                        executeOperation(ProjectOps.modifyAsset, { assetId: asset.id, patch: { name: name ?? '' } })
-                      }
+                      onChange={(name) => delir.commands.assets.update(asset.id, { name: name ?? '' })}
                     />
                   </td>
                   <td className="truncate p-0.5">{asset.fileType}</td>
@@ -250,7 +233,7 @@ const AssetList = () => {
                       <ContextMenu.Separator />
                       <ContextMenu.Item
                         // TODO: Check references
-                        onClick={() => executeOperation(ProjectOps.removeAsset, { assetId: asset.id })}
+                        onClick={() => delir.commands.assets.remove(asset.id)}
                       >
                         {t(t.k.assets.contextMenu.remove)}
                       </ContextMenu.Item>

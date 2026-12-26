@@ -1,60 +1,58 @@
-import * as Delir from '@delirvfx/core'
-import { useFleurContext, useStore } from '@fleur/react'
+import {
+  type AnyParameterTypeDescriptor,
+  type ClipId,
+  calcValueAt,
+  type ParamValue,
+  UserCodeException,
+} from '@delirvfx/core2'
 import { Clock, SquareFunction } from 'lucide-react'
 import { Button } from '@/components/Button'
 import { ContextMenu } from '@/components/ContextMenu'
 import { PropertyInput } from '@/components/PropertyInput/PropertyInput'
-import EditorStore from '@/domain/Editor/EditorStore'
-import * as EditorOps from '@/domain/Editor/operations'
-import { getCurrentPreviewFrame } from '@/domain/Editor/selectors'
+import { delir } from '@/domain/delir'
+import { changeActiveParam } from '@/domain/Editor/operations'
 import type { ParameterTarget } from '@/domain/Editor/types'
-import { getProject } from '@/domain/Project/selectors'
-import RendererStore from '@/domain/Renderer/RendererStore'
-import type { SpreadType } from '@/utils/Spread'
+import { setKeyframe } from '@/domain/Project/operations'
+import { useActiveParam } from '@/hooks/useActiveParam'
+import { useEntity } from '@/hooks/useEntity'
+import { usePreviewFrame } from '@/hooks/usePreviewFrame'
+import { usePreviewState } from '@/hooks/usePreviewState'
+import { useTrack } from '@/hooks/useTrack'
+import { useEventCallback } from '@/utils/hooks'
 import { twm } from '@/utils/tailwind'
 import { EffectMenuItems } from './EffectMenuItems'
 import t from './KeyframeEditor.i18n'
 
+export type CodeEditorType = 'expression' | 'scriptParam'
+
 /** Row to edit a parameter of a clip or an effect */
 export const ParamRow = ({
-  clip,
-  entity,
-  entityType,
+  clipId,
+  ownerType,
+  ownerId,
   descriptor,
-  onChange,
-  onOpenExpressionEditor,
-  onOpenScriptParamEditor,
+  onOpenEditor,
 }: {
-  clip: SpreadType<Delir.Entity.Clip>
-  /** Owner of the parameter */
-  entity: SpreadType<Delir.Entity.Clip> | SpreadType<Delir.Entity.Effect>
-  entityType: ParameterTarget['type']
-  descriptor: Delir.AnyParameterTypeDescriptor
-  onChange: (target: ParameterTarget, value: Delir.Entity.KeyframeValueTypes) => void
-  onOpenExpressionEditor: () => void
-  onOpenScriptParamEditor: () => void
+  clipId: ClipId
+  ownerType: ParameterTarget['type']
+  ownerId: string
+  descriptor: AnyParameterTypeDescriptor
+  onOpenEditor: (type: CodeEditorType) => void
 }) => {
-  const { executeOperation } = useFleurContext()
-  const { activeParam, currentPreviewFrame, project, userCodeException } = useStore((getStore) => ({
-    activeParam: getStore(EditorStore).getActiveParam(),
-    currentPreviewFrame: getCurrentPreviewFrame(getStore),
-    project: getProject(getStore),
-    userCodeException: getStore(RendererStore).getUserCodeException(),
-  }))
-
   const { paramName, animatable } = descriptor
-  const target: ParameterTarget = { type: entityType, entityId: entity.id, paramName }
-  const keyframes = entity.keyframes[paramName] ?? []
-  const errorLocation = userCodeException?.location
+  const activeParam = useActiveParam()
+  const { error } = usePreviewState()
+  const owner = useEntity<'clips' | 'effects'>(ownerType === 'clip' ? 'clips' : 'effects', ownerId)
+  const track = useTrack(ownerId, paramName)
 
-  const isTargeted = (other: ParameterTarget | typeof errorLocation | null) =>
-    other?.type === entityType && other.entityId === entity.id && other.paramName === paramName
+  const isTargeted = (target: ParameterTarget | null) =>
+    target?.type === ownerType && target.entityId === ownerId && target.paramName === paramName
 
-  const selectParam = () => executeOperation(EditorOps.changeActiveParam, { target })
+  const selectParam = () => changeActiveParam({ type: ownerType, entityId: ownerId, paramName })
 
   const openExpressionEditor = () => {
     selectParam()
-    onOpenExpressionEditor()
+    onOpenEditor('expression')
   }
 
   return (
@@ -63,44 +61,34 @@ export const ParamRow = ({
         className={twm(
           'flex h-6 items-center gap-1 px-1 transition-colors duration-100',
           isTargeted(activeParam) && 'bg-foreground/20',
-          isTargeted(errorLocation) && 'bg-danger/50',
+          error instanceof UserCodeException && isTargeted(error.location) && 'bg-danger/50',
         )}
         onClick={selectParam}
       >
         <span
-          className={twm('size-4 flex-none opacity-30', entity.expressions[paramName]?.code && 'opacity-100')}
+          className={twm('size-4 flex-none opacity-30', owner?.expressions[paramName]?.code && 'opacity-100')}
           onClick={openExpressionEditor}
         >
           {animatable && <SquareFunction size={14} />}
         </span>
-        <span className={twm('size-4 flex-none opacity-30', keyframes.length > 0 && 'opacity-100')}>
+        <span className={twm('size-4 flex-none opacity-30', track.length > 0 && 'opacity-100')}>
           {animatable && <Clock size={14} />}
         </span>
         <span className="min-w-0 flex-1 truncate">{descriptor.label}</span>
         <div className="flex w-20 flex-none items-center">
           {descriptor.type === 'CODE' ? (
-            <Button $variant="secondary" $size="sm" className="h-5" onClick={onOpenScriptParamEditor}>
+            <Button $variant="secondary" $size="sm" className="h-5" onClick={() => onOpenEditor('scriptParam')}>
               {t(t.k.editScriptParam)}
             </Button>
           ) : (
-            <PropertyInput
-              assets={project?.assets ?? null}
-              descriptor={descriptor}
-              value={Delir.KeyframeCalcurator.calcKeyframeAt(
-                currentPreviewFrame,
-                clip.placedFrame,
-                descriptor,
-                keyframes,
-              )}
-              onChange={(_, value) => onChange(target, value)}
-            />
+            <CurrentValueInput clipId={clipId} ownerType={ownerType} ownerId={ownerId} descriptor={descriptor} />
           )}
         </div>
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner>
           <ContextMenu.Popup>
-            <ContextMenu.Item disabled={entityType === 'clip' && !animatable} onClick={openExpressionEditor}>
+            <ContextMenu.Item disabled={ownerType === 'clip' && !animatable} onClick={openExpressionEditor}>
               {t(t.k.contextMenu.expression)}
             </ContextMenu.Item>
             <ContextMenu.Separator />
@@ -108,10 +96,42 @@ export const ParamRow = ({
               {t(t.k.contextMenu.copyParamName)}
             </ContextMenu.Item>
             <ContextMenu.Separator />
-            <EffectMenuItems clipId={clip.id} />
+            <EffectMenuItems clipId={clipId} />
           </ContextMenu.Popup>
         </ContextMenu.Positioner>
       </ContextMenu.Portal>
     </ContextMenu.Root>
+  )
+}
+
+/** Input for the value at the shown frame. Separated from the row because it is rendered on every frame. */
+const CurrentValueInput = ({
+  clipId,
+  ownerType,
+  ownerId,
+  descriptor,
+}: {
+  clipId: ClipId
+  ownerType: ParameterTarget['type']
+  ownerId: string
+  descriptor: AnyParameterTypeDescriptor
+}) => {
+  const { paramName } = descriptor
+  const placedFrame = useEntity('clips', clipId)?.placedFrame ?? 0
+  const track = useTrack(ownerId, paramName)
+  const frame = usePreviewFrame()
+
+  const handleChange = useEventCallback((value: ParamValue) => {
+    // Read the frame again, because it can move between rendering and the event
+    const frameOnClip = delir.preview.getFrame() - placedFrame
+    setKeyframe({ type: ownerType, ownerId, paramName, frameOnClip }, { value })
+  })
+
+  return (
+    <PropertyInput
+      descriptor={descriptor}
+      value={calcValueAt(descriptor, track, frame - placedFrame)}
+      onChange={handleChange}
+    />
   )
 }

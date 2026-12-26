@@ -14,13 +14,9 @@
   },
   "devDependencies": {
     "@base-ui/react": "^1.10.0",
-    "@delirvfx/core": "workspace:*",
-    "@delirvfx/core-test-helper": "workspace:*",
     "@delirvfx/core-ui": "workspace:*",
     "@delirvfx/core2": "workspace:*",
     "@dnd-kit/react": "^0.5.4",
-    "@fleur/fleur": "^3.1.0",
-    "@fleur/react": "^5.0.3",
     "@msgpack/msgpack": "^3.1.3",
     "@ragg/deream": "workspace:*",
     "@storybook/react-vite": "^11.1.0",

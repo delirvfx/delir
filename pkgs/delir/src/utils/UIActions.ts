@@ -1,3 +1,4 @@
+import { delir } from '@/domain/delir'
 import * as EditorOps from '../domain/Editor/operations'
 import { GlobalEvent, GlobalEvents } from '../views/AppView/GlobalEvents'
 
@@ -32,6 +33,16 @@ export const uiActionPaste = () => {
     document.execCommand('paste')
   } else {
     GlobalEvents.emit(GlobalEvent.pasteViaApplicationMenu, {})
+  }
+}
+
+export const uiActionTogglePreview = () => {
+  const { preview } = delir
+
+  if (preview.getState().isPlaying) {
+    preview.pause()
+  } else {
+    preview.play()
   }
 }
 

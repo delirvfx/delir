@@ -1,18 +1,17 @@
-import * as Delir from '@delirvfx/core'
+import type { RGB, RGBA } from '@delirvfx/core2'
 import { useState } from 'react'
 import { Button } from '@/components/Button'
 import { ColorPicker2 } from '@/components/ColorPicker2'
 import { Popover } from '@/components/Popover'
 import type { Color, RGBColor } from '@/utils/color'
 import { useEventCallback } from '@/utils/hooks'
+import { toCssColor } from '../toCssColor'
 import t from './Inputs.i18n'
 
-type DelirColor = Delir.Values.ColorRGB | Delir.Values.ColorRGBA
-
 interface Props {
-  value: DelirColor
+  value: RGB | RGBA
   alpha: boolean
-  onChange: (value: DelirColor) => void
+  onChange: (value: RGB | RGBA) => void
 }
 
 export const ColorTypeInput = ({ value, alpha, onChange }: Props) => {
@@ -33,7 +32,7 @@ export const ColorTypeInput = ({ value, alpha, onChange }: Props) => {
   })
 
   const handleClickOk = useEventCallback(() => {
-    onChange(toDelirColor(currentColor as RGBColor, alpha))
+    onChange(toParamColor(currentColor as RGBColor, alpha))
     setOpened(false)
   })
 
@@ -43,7 +42,7 @@ export const ColorTypeInput = ({ value, alpha, onChange }: Props) => {
         <button
           type="button"
           className="inline-block size-4.5 rounded-sm border border-border align-middle"
-          style={{ backgroundColor: value.toCSSColor() }}
+          style={{ backgroundColor: toCssColor(value) }}
         />
       </Popover.Trigger>
       <Popover.Content side="right">
@@ -73,15 +72,15 @@ export const ColorTypeInput = ({ value, alpha, onChange }: Props) => {
   )
 }
 
-const toPickerColor = (color: DelirColor): RGBColor => ({
+const toPickerColor = (color: RGB | RGBA): RGBColor => ({
   type: 'rgb',
   r: color.r / 255,
   g: color.g / 255,
   b: color.b / 255,
-  a: 'a' in color ? color.a : 1,
+  a: color.type === 'rgba' ? color.a : 1,
 })
 
-const toDelirColor = ({ r, g, b, a }: RGBColor, alpha: boolean): DelirColor => {
-  const [red, green, blue] = [r, g, b].map((channel) => Math.round(channel * 255))
-  return alpha ? new Delir.Values.ColorRGBA(red, green, blue, a) : new Delir.Values.ColorRGB(red, green, blue)
+const toParamColor = (color: RGBColor, alpha: boolean): RGB | RGBA => {
+  const [r, g, b] = [color.r, color.g, color.b].map((channel) => Math.round(channel * 255))
+  return alpha ? { type: 'rgba', r, g, b, a: color.a } : { type: 'rgb', r, g, b }
 }

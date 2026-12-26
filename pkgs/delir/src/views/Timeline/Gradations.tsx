@@ -1,36 +1,25 @@
-import { useStore } from '@fleur/react'
+import type { TimelineMark, TimelineView } from '@delirvfx/core2'
 import { type MouseEvent, useMemo, useState } from 'react'
 import { ContextMenu } from '@/components/ContextMenu'
-import { getActiveComp } from '@/domain/Editor/selectors'
-import RendererStore from '@/domain/Renderer/RendererStore'
+import { delir } from '@/domain/delir'
+import { usePreviewFrame } from '@/hooks/usePreviewFrame'
 import { useEventCallback } from '@/utils/hooks'
-import TimePixelConversion, { type MeasurePoint } from '@/utils/TimePixelConversion'
 import { twm } from '@/utils/tailwind'
 import t from './Gradations.i18n'
 
 export const Gradations = ({
-  currentFrame,
-  measures,
-  previewPlaying,
+  marks,
+  durationFrames,
   cursorHeight,
   scrollLeft,
-  scale,
-  pxPerSec,
-  onSeeked,
+  view,
 }: {
-  currentFrame: number
-  measures: MeasurePoint[]
-  previewPlaying: boolean
+  marks: readonly TimelineMark[]
+  durationFrames: number
   cursorHeight: number
   scrollLeft: number
-  scale: number
-  pxPerSec: number
-  onSeeked: (frame: number) => void
+  view: TimelineView
 }) => {
-  const { lastRenderState, activeComposition } = useStore((getStore) => ({
-    lastRenderState: getStore(RendererStore).getLastRenderState(),
-    activeComposition: getActiveComp(getStore),
-  }))
   const [dragSeekEnabled, setDragSeekEnabled] = useState(false)
 
   const handleSeeking = useEventCallback((e: MouseEvent<HTMLDivElement>) => {
@@ -44,45 +33,28 @@ export const Gradations = ({
       return
     }
 
-    if (!activeComposition) return
-
-    onSeeked(
-      TimePixelConversion.pixelToFrames({
-        pxPerSec,
-        framerate: activeComposition.framerate,
-        scale,
-        pixel: e.clientX - e.currentTarget.getBoundingClientRect().left + scrollLeft,
-      }) | 0,
-    )
+    const left = e.clientX - e.currentTarget.getBoundingClientRect().left + scrollLeft
+    delir.preview.seek(delir.timeline.pixelsToFrames(view, left))
   })
 
-  // Memoized because the cursor moves on every previewed frame
-  const measureElements = useMemo(() => {
-    if (!activeComposition) return null
-
-    return measures.map((point) => (
-      <div
-        key={point.index}
-        className={twm(
-          'absolute bottom-0 h-2 border-l border-dashed border-foreground pl-0.5 text-[8px] leading-none opacity-20',
-          point.frameNumber % 10 === 0 && 'border-solid opacity-50',
-          point.frameNumber === activeComposition.durationFrames && 'border-solid border-timeline-end',
-        )}
-        style={{ left: point.left }}
-      >
-        {point.frameNumber}
-      </div>
-    ))
-  }, [measures, activeComposition])
-
-  const cursorLeft = activeComposition
-    ? TimePixelConversion.framesToPixel({
-        pxPerSec,
-        framerate: activeComposition.framerate,
-        durationFrames: previewPlaying && lastRenderState ? lastRenderState.currentFrame : currentFrame,
-        scale,
-      }) - scrollLeft
-    : 0
+  // Memoized because there are many marks, and scrolling doesn't change them
+  const markElements = useMemo(
+    () =>
+      marks.map(({ frame, left }) => (
+        <div
+          key={frame}
+          className={twm(
+            'absolute bottom-0 h-2 border-l border-dashed border-foreground pl-0.5 text-[8px] leading-none opacity-20',
+            frame % 10 === 0 && 'border-solid opacity-50',
+            frame === durationFrames && 'border-solid border-timeline-end',
+          )}
+          style={{ left }}
+        >
+          {frame}
+        </div>
+      )),
+    [marks, durationFrames],
+  )
 
   return (
     <ContextMenu.Root>
@@ -93,25 +65,34 @@ export const Gradations = ({
       >
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="size-full" style={{ transform: `translateX(-${scrollLeft}px)` }}>
-            {measureElements}
+            {markElements}
           </div>
         </div>
-        <div
-          className={twm(
-            'pointer-events-none absolute top-[5px] left-0 z-100 border-l border-foreground opacity-40',
-            'before:absolute before:-top-[5px] before:-left-[5.5px] before:border-5 before:border-transparent before:border-t-foreground',
-            cursorLeft < 0 && 'hidden',
-          )}
-          style={{ height: `calc(100% + ${cursorHeight}px - 5px)`, transform: `translateX(${cursorLeft}px)` }}
-        />
+        <Cursor view={view} scrollLeft={scrollLeft} height={cursorHeight} />
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner>
           <ContextMenu.Popup>
-            <ContextMenu.Item onClick={() => onSeeked(0)}>{t(t.k.contextMenu.seekToHead)}</ContextMenu.Item>
+            <ContextMenu.Item onClick={() => delir.preview.seek(0)}>{t(t.k.contextMenu.seekToHead)}</ContextMenu.Item>
           </ContextMenu.Popup>
         </ContextMenu.Positioner>
       </ContextMenu.Portal>
     </ContextMenu.Root>
+  )
+}
+
+/** Line on the shown frame. Separated because it moves on every frame while playing. */
+const Cursor = ({ view, scrollLeft, height }: { view: TimelineView; scrollLeft: number; height: number }) => {
+  const left = delir.timeline.framesToPixels(view, usePreviewFrame()) - scrollLeft
+
+  return (
+    <div
+      className={twm(
+        'pointer-events-none absolute top-[5px] left-0 z-100 border-l border-foreground opacity-40',
+        'before:absolute before:-top-[5px] before:-left-[5.5px] before:border-5 before:border-transparent before:border-t-foreground',
+        left < 0 && 'hidden',
+      )}
+      style={{ height: `calc(100% + ${height}px - 5px)`, transform: `translateX(${left}px)` }}
+    />
   )
 }

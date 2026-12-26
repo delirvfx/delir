@@ -49,24 +49,31 @@ export const ParamRow = ({
     <ContextMenu.Root>
       <ContextMenu.Trigger
         className={twm(
-          'flex h-6 items-center gap-1 border-b border-foreground/5 pr-1 pl-6 transition-colors duration-100',
-          param.target.type === 'effect' && 'pl-10',
+          'flex h-6 items-center gap-1 border-b border-foreground/5 pr-1 pl-5 transition-colors duration-100',
+          // Aligned with the name of the effect
+          param.target.type === 'effect' && 'pl-9',
           isSameParam(activeParam, target) && 'bg-foreground/20',
           isSameParam(errorLocation, target) && 'bg-danger/50',
         )}
         onClick={selectParam}
       >
-        <span
-          className={twm('size-4 flex-none opacity-30', owner?.expressions[paramName]?.code && 'opacity-100')}
-          onClick={() => openEditor('expression')}
-        >
-          {animatable && <SquareFunction size={14} />}
+        <span className="min-w-0 flex-1 truncate" title={descriptor.label}>
+          {descriptor.label}
         </span>
-        <span className="flex w-9 flex-none items-center">
-          {animatable && <KeyframeNavigation clipId={clipId} param={param} />}
-        </span>
-        <span className="min-w-0 flex-1 truncate">{descriptor.label}</span>
-        <div className="flex w-20 flex-none items-center">
+        {animatable && (
+          <>
+            <span
+              className={twm('size-4 flex-none opacity-30', owner?.expressions[paramName]?.code && 'opacity-100')}
+              onClick={() => openEditor('expression')}
+            >
+              <SquareFunction size={14} />
+            </span>
+            <span className="flex w-9 flex-none items-center">
+              <KeyframeNavigation clipId={clipId} param={param} />
+            </span>
+          </>
+        )}
+        <div className="flex w-20 flex-none items-center *:min-w-0">
           {descriptor.type === 'CODE' ? (
             <Button $variant="secondary" $size="sm" className="h-5" onClick={() => openEditor('scriptParam')}>
               {t('keyframeEditor.editScriptParam')}

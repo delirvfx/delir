@@ -81,7 +81,7 @@ const EffectListItem = ({
   return (
     <div ref={ref} title={plugin ? undefined : t('keyframeEditor.pluginMissing', { processorId: processor })}>
       <ContextMenu.Root>
-        <ContextMenu.Trigger className="flex h-6 items-center gap-2 bg-muted pr-1 pl-6">
+        <ContextMenu.Trigger className="flex h-6 items-center gap-1 bg-muted pr-1 pl-1">
           <span ref={handleRef} className="flex-none cursor-grab">
             <GripVertical size={12} />
           </span>

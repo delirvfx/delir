@@ -11,7 +11,7 @@ export const AddEffectButton = ({ clipId }: { clipId: ClipId }) => {
 
   return (
     <Menu.Root>
-      <Menu.Trigger className="flex h-6 w-full items-center gap-1 rounded-none py-0 pr-1 pl-6 text-xs">
+      <Menu.Trigger className="flex h-6 w-full items-center gap-1 rounded-none py-0 pr-1 pl-5 text-xs">
         <Plus size={12} />
         {t('keyframeEditor.contextMenu.effect')}
       </Menu.Trigger>

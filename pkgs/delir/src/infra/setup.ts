@@ -1,5 +1,6 @@
 import { Platform } from '@/utils/platform'
 import { startFileServer } from './assetFile.web'
+import { clearDownloads } from './fileSystem.web'
 import { isElectron } from './runtime'
 
 /** Prepare what the platform needs before the app starts */
@@ -12,6 +13,9 @@ export const setupPlatform = async () => {
     return
   }
 
-  if (!('showSaveFilePicker' in window)) throw new Error('This browser is not supported. Use Chrome or Edge.')
-  await startFileServer()
+  // Every project and asset is kept in the private storage
+  if (!('createWritable' in FileSystemFileHandle.prototype)) {
+    throw new Error('This browser is too old to run Delir. Update it, or use another one.')
+  }
+  await Promise.all([startFileServer(), clearDownloads()])
 }

@@ -58,7 +58,7 @@ Ctrl+C to interrupt
 pnpm dev:web
 ```
 
-Open http://localhost:5180/ with Chrome or Edge. WebGPU and the File System Access API are required.
+Open http://localhost:5180/ with Chrome, Edge or Firefox. WebGPU is required.
 `pnpm build` puts static files for web servers into `pkgs/delir/out/`. Serve them over HTTPS from the root of an origin.
 
 Imported media are copied into the storage of the browser, and a saved project refers to them.

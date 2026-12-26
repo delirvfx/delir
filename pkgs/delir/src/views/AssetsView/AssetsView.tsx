@@ -19,6 +19,7 @@ import {
 import { useTranslation } from '@/locales'
 import { getDroppedMedia } from '@/utils/droppedFiles'
 import { useEventCallback } from '@/utils/hooks'
+import { pickFile } from '@/utils/pickFile'
 import { twm } from '@/utils/tailwind'
 import { AssetIcon } from './AssetIcon'
 
@@ -234,12 +235,3 @@ const AssetList = () => {
     </>
   )
 }
-
-/** Null when cancelled */
-const pickFile = (accept: string) =>
-  new Promise<globalThis.File | null>((resolve) => {
-    const input = Object.assign(document.createElement('input'), { type: 'file', accept })
-    input.onchange = () => resolve(input.files![0])
-    input.oncancel = () => resolve(null)
-    input.click()
-  })

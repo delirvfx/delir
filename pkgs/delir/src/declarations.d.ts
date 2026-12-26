@@ -13,8 +13,8 @@ declare global {
   }
 
   interface DataTransferItem {
-    /** Missing in the DOM library of TypeScript */
-    getAsFileSystemHandle(): Promise<FileSystemHandle | null>
+    /** Missing in the DOM library of TypeScript, and available only on Chromium */
+    getAsFileSystemHandle?(): Promise<FileSystemHandle | null>
   }
 
   interface Window {

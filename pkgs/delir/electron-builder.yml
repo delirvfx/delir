@@ -1,6 +1,6 @@
 appId: studio.delir
 productName: Delir
-copyright: © 2017 Ragg
+copyright: © 2017 Hanakla
 directories:
   output: ../../release
   buildResources: ../../build-assets

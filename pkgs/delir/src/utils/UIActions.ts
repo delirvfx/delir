@@ -1,6 +1,4 @@
-import type { useFleurContext } from '@fleur/react'
-
-import * as HistoryOps from '../domain/History/operations'
+import * as EditorOps from '../domain/Editor/operations'
 import { GlobalEvent, GlobalEvents } from '../views/AppView/GlobalEvents'
 
 const isSelectionInputElement = (el: Element) => {
@@ -37,24 +35,22 @@ export const uiActionPaste = () => {
   }
 }
 
-type ExecuteOperation = ReturnType<typeof useFleurContext>['executeOperation']
-
-export const uiActionUndo = (executeOperation: ExecuteOperation) => {
+export const uiActionUndo = () => {
   const { activeElement } = document
 
   if (isSelectionInputElement(activeElement!)) {
     document.execCommand('undo')
   } else {
-    executeOperation(HistoryOps.doUndo)
+    EditorOps.undo()
   }
 }
 
-export const uiActionRedo = (executeOperation: ExecuteOperation) => {
+export const uiActionRedo = () => {
   const { activeElement } = document
 
   if (isSelectionInputElement(activeElement!)) {
     document.execCommand('redo')
   } else {
-    executeOperation(HistoryOps.doRedo)
+    EditorOps.redo()
   }
 }

@@ -433,9 +433,9 @@ importers:
 
   pkgs/deream:
     dependencies:
-      '@delirvfx/core':
+      '@delirvfx/core2':
         specifier: workspace:*
-        version: link:../core
+        version: link:../core2
       '@mediabunny/aac-encoder':
         specifier: ^1.66.8
         version: 1.66.8(mediabunny@1.66.8)

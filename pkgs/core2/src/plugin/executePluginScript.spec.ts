@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import * as Delir from '@delirvfx/core'
-import { executePluginScript } from './PluginScriptLoader'
+import * as api from './api'
+import { executePluginScript } from './executePluginScript'
 
 describe('executePluginScript', () => {
   const load = (name: string) => {
@@ -13,8 +13,8 @@ describe('executePluginScript', () => {
     expect(load('PostEffectPlugin.js')).toMatchObject({ default: expect.any(Function) })
   })
 
-  it.each(['@delirvfx/core', '@ragg/delir-core'])('Should provide `%s`', (name) => {
-    expect(executePluginScript(`module.exports = require('${name}')`, 'test.js')).toBe(Delir)
+  it.each(['@delirvfx/core2/plugin', '@delirvfx/core', '@ragg/delir-core'])('Should provide `%s`', (name) => {
+    expect(executePluginScript(`module.exports = require('${name}')`, 'test.js')).toBe(api)
   })
 
   it('Should throw on requiring a module that is not provided', () => {

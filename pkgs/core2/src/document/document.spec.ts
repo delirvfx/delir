@@ -218,4 +218,13 @@ describe('History', () => {
     history.undo()
     expect(document.get('layers', layerIds[0])!.name).toBe('c')
   })
+
+  it('Should not leave an undo step when nothing was changed', () => {
+    const document = new DelirDocument()
+    const commands = createCommands(document)
+    const id = commands.assets.add({ name: 'a', fileType: 'png', path: '' })
+    const history = new History(document)
+    commands.assets.update(id, { name: 'a' })
+    expect(history.getState().canUndo).toBe(false)
+  })
 })

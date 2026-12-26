@@ -1,4 +1,4 @@
-import type * as Delir from '@delirvfx/core'
+import type { AssetId, ClipId } from '@delirvfx/core2'
 
 export interface ParameterTarget {
   type: 'clip' | 'effect'
@@ -6,12 +6,14 @@ export interface ParameterTarget {
   paramName: string
 }
 
-export interface ClipboardEntryClip {
-  type: 'clip'
-  entities: {
-    offset: number
-    clips: Delir.Entity.Clip[]
-  }[]
-}
+/** What is dragged between views */
+export type DragEntity = { type: 'asset'; assetId: AssetId } | { type: 'clip'; baseClipId: ClipId }
 
-export type ClipboardEntry = ClipboardEntryClip
+export interface NotificationEntry {
+  id: string
+  title?: string
+  message?: string
+  level: 'info' | 'error'
+  detail?: string
+  timeout?: number
+}

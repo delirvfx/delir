@@ -1,7 +1,6 @@
-import { PluginRegistry } from '@delirvfx/core'
-import type { DelirPluginPackageJson, PluginEntry } from '@delirvfx/core/src/PluginSupport/types'
+import { PluginLoadFailException, type PluginPackageJson } from '@delirvfx/core2'
 import { join } from 'pathe'
-import { executePluginScript } from './PluginScriptLoader'
+import { delir } from '@/domain/delir'
 
 export interface PluginLoadFailure {
   package: string
@@ -9,7 +8,8 @@ export interface PluginLoadFailure {
 }
 
 export interface PluginLoadResult {
-  loaded: PluginEntry[]
+  /** IDs of plugins */
+  loaded: string[]
   failed: PluginLoadFailure[]
 }
 
@@ -19,44 +19,27 @@ export const loadPluginsIn = async (pluginsDir: string): Promise<PluginLoadResul
   return loadPlugins(entries.filter((entry) => entry.isDirectory).map((entry) => entry.path))
 }
 
+/** Load plugins, or replace the ones that are already loaded */
 export const loadPlugins = async (packageDirs: string[]): Promise<PluginLoadResult> => {
-  const loaded = new Map<string, PluginEntry>()
+  const loaded = new Set<string>()
   const failed: PluginLoadFailure[] = []
 
   await Promise.all(
     packageDirs.map(async (dir) => {
       try {
-        const entry = await loadPlugin(dir)
-        const validity = PluginRegistry.validateEffectPluginPackageJSON(entry.packageJson)
+        const packageJson: PluginPackageJson = JSON.parse(await native.fs.readTextFile(join(dir, 'package.json')))
+        const filename = join(dir, packageJson.main ?? 'index.js')
+        const script = await native.fs.readTextFile(filename)
+        if (loaded.has(packageJson.name)) throw new Error(`Duplicate plugin ${packageJson.name}`)
 
-        if (validity.hasError) {
-          failed.push({ package: entry.id, reason: validity.reason.map(String) })
-          return
-        }
-
-        if (loaded.has(entry.id)) throw new Error(`Duplicate plugin ${entry.id}`)
-
-        loaded.set(entry.id, entry)
+        delir.registerPlugin({ packageJson, script, filename })
+        loaded.add(packageJson.name)
       } catch (e) {
-        failed.push({ package: dir, reason: [`Error: ${e.message}`] })
+        const detail = e instanceof PluginLoadFailException ? e.detail.reason : []
+        failed.push({ package: dir, reason: [`Error: ${e.message}`, ...detail] })
       }
     }),
   )
 
-  return { loaded: [...loaded.values()], failed }
-}
-
-const loadPlugin = async (packageRoot: string): Promise<PluginEntry> => {
-  const packageJson: DelirPluginPackageJson = JSON.parse(
-    await native.fs.readTextFile(join(packageRoot, 'package.json')),
-  )
-  const entryPath = join(packageRoot, packageJson.main ?? 'index.js')
-  const exports = executePluginScript(await native.fs.readTextFile(entryPath), entryPath)
-
-  return {
-    id: packageJson.name,
-    type: packageJson.delir.type,
-    packageJson,
-    class: exports.default ?? exports,
-  }
+  return { loaded: [...loaded], failed }
 }

@@ -30,5 +30,7 @@ export default defineConfig(({ command }) => ({
       rolldownOptions: { input: resolve(import.meta.dirname, 'src/index.html') },
     },
     plugins: [react(), tailwindcss()],
+    // Workers of core2 are modules that import each other
+    worker: { format: 'es' },
   },
 }))

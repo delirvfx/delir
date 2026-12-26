@@ -122,7 +122,10 @@ export class DelirDocument implements DocumentReader {
     }
 
     this.ydoc.transact(() => {
-      for (const { table, id, entity } of pending.values()) this.write(table, id, entity)
+      for (const { table, id, entity } of pending.values()) {
+        // Writing the same entity would leave an undo step that does nothing
+        if (JSON.stringify(entity) !== JSON.stringify(this.get(table, id))) this.write(table, id, entity)
+      }
     }, EDIT_ORIGIN)
     return result
   }

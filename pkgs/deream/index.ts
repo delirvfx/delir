@@ -1,4 +1,4 @@
-import { Engine, type Entity, type PluginRegistry } from '@delirvfx/core'
+import type { MovieFrames } from '@delirvfx/core2'
 import { registerAacEncoder } from '@mediabunny/aac-encoder'
 import {
   AudioSample,
@@ -47,12 +47,8 @@ export interface EncodingOption {
 }
 
 interface ExportOptions {
-  project: Entity.Project
-  rootCompId: string
-  pluginRegistry: PluginRegistry
+  frames: MovieFrames
   encoding: EncodingOption
-  ignoreMissingEffect?: boolean
-  assetUrlResolver?: (path: string) => string
   /** Chunks have to be written at their `position`. It is closed when the export is completed or failed. */
   destination: WritableStream<StreamTargetChunk>
   onProgress?: (progress: RenderingProgress) => void
@@ -71,12 +67,8 @@ export const canUseAlpha = ({ format, vCodec }: Pick<EncodingOption, 'format' | 
 
 /** Render a composition and write it as a movie file into the destination */
 export const exportMovie = async ({
-  project,
-  rootCompId,
-  pluginRegistry,
+  frames,
   encoding,
-  ignoreMissingEffect,
-  assetUrlResolver,
   destination,
   onProgress = () => {},
 }: ExportOptions): Promise<void> => {
@@ -88,62 +80,23 @@ export const exportMovie = async ({
   try {
     onProgress({ step: RenderingStep.Started, progression: 0 })
 
-    const comp = project.findComposition(rootCompId)
-    if (!comp) throw new Error('Project not contains specified composition')
-
-    const { videoSource, audioSource } = await createSources(comp, encoding)
-    output.addVideoTrack(videoSource, { frameRate: comp.framerate })
+    const { composition } = frames
+    const { framerate, samplingRate, durationFrames } = composition
+    const { videoSource, audioSource } = await createSources(composition, encoding)
+    output.addVideoTrack(videoSource, { frameRate: framerate })
     output.addAudioTrack(audioSource)
     await output.start()
 
-    const engine = new Engine.Engine()
-    engine.pluginRegistry = pluginRegistry
-    if (assetUrlResolver) engine.assetUrlResolver = assetUrlResolver
-    engine.setProject(project)
-
-    const totalSamples = Math.round((comp.durationFrames / comp.framerate) * comp.samplingRate)
-
-    engine.setStreamObserver({
-      onStateChanged: ({ frame, durationFrame }) => {
-        onProgress({ step: RenderingStep.Rendering, progression: Math.min(frame / durationFrame, 1) })
-      },
-      onFrame: async (canvas, { frame }) => {
-        // The engine renders frames up to `durationFrames` inclusive, but the last one is out of the movie
-        if (frame >= comp.durationFrames) return
-
-        using sample = new VideoSample(canvas, {
-          timestamp: frame / comp.framerate,
-          duration: 1 / comp.framerate,
-        })
-        await videoSource.add(sample)
-      },
-      onAudioBuffered: async (buffers, { time }) => {
-        // The buffer always has a full length even if the movie ends in the middle of it
-        const beginSample = Math.round(time * comp.samplingRate)
-        const length = Math.min(buffers[0].length, totalSamples - beginSample)
-        if (length <= 0) return
-
-        const data = new Float32Array(length * buffers.length)
-        buffers.forEach((buffer, ch) => data.set(buffer.subarray(0, length), length * ch))
-
-        using sample = new AudioSample({
-          data,
-          format: 'f32-planar',
-          numberOfChannels: buffers.length,
-          sampleRate: comp.samplingRate,
-          timestamp: beginSample / comp.samplingRate,
-        })
-        await audioSource.add(sample)
-      },
-    })
-
-    await engine.renderSequencial(rootCompId, {
-      loop: false,
-      ignoreMissingEffect,
-      enableAlpha: encoding.useAlpha,
-      realtime: false,
-      audioBufferSizeSecond: 1,
-    })
+    const totalSamples = Math.round((durationFrames / framerate) * samplingRate)
+    for await (const { frame, image } of frames.render()) {
+      using sample = new VideoSample(image, { timestamp: frame / framerate, duration: 1 / framerate })
+      // Written alternately with pictures, so that the output doesn't have to keep a whole track in memory
+      if (frame % framerate === 0) {
+        await addAudio(frames, audioSource, Math.round((frame / framerate) * samplingRate), totalSamples)
+      }
+      await videoSource.add(sample)
+      onProgress({ step: RenderingStep.Rendering, progression: (frame + 1) / durationFrames })
+    }
 
     onProgress({ step: RenderingStep.Encoding, progression: 0 })
     await output.finalize()
@@ -154,6 +107,25 @@ export const exportMovie = async ({
     if (!destination.locked) await destination.abort(e)
     throw e
   }
+}
+
+/** Mix and write the second that begins at the sample */
+const addAudio = async (frames: MovieFrames, source: AudioSampleSource, begin: number, totalSamples: number) => {
+  const { samplingRate } = frames.composition
+  const length = Math.min(samplingRate, totalSamples - begin)
+  if (length <= 0) return
+
+  const channels = await frames.mix(begin, length)
+  const data = new Float32Array(length * channels.length)
+  channels.forEach((channel, ch) => data.set(channel, length * ch))
+  using sample = new AudioSample({
+    data,
+    format: 'f32-planar',
+    numberOfChannels: channels.length,
+    sampleRate: samplingRate,
+    timestamp: begin / samplingRate,
+  })
+  await source.add(sample)
 }
 
 const createOutputFormat = (format: ContainerFormat) => {
@@ -167,7 +139,7 @@ const createOutputFormat = (format: ContainerFormat) => {
   }
 }
 
-const createSources = async (comp: Entity.Composition, encoding: EncodingOption) => {
+const createSources = async (composition: MovieFrames['composition'], encoding: EncodingOption) => {
   const { format, vCodec, vBitrate, aCodec, aBitrate, useAlpha } = encoding
   const codecs = CODECS_BY_FORMAT[format]
 
@@ -187,12 +159,14 @@ const createSources = async (comp: Entity.Composition, encoding: EncodingOption)
   if (
     !(await canEncodeVideo(vCodec, {
       ...videoConfig,
-      width: comp.width,
-      height: comp.height,
-      frameRate: comp.framerate,
+      width: composition.width,
+      height: composition.height,
+      frameRate: composition.framerate,
     }))
   ) {
-    throw new Error(`${vCodec} video of ${comp.width}x${comp.height} can't be encoded in this environment`)
+    throw new Error(
+      `${vCodec} video of ${composition.width}x${composition.height} can't be encoded in this environment`,
+    )
   }
 
   return {
@@ -200,18 +174,18 @@ const createSources = async (comp: Entity.Composition, encoding: EncodingOption)
     audioSource: new AudioSampleSource({
       codec: aCodec,
       quality: createQuality(aBitrate),
-      transform: { sampleRate: await selectSampleRate(comp, encoding) },
+      transform: { sampleRate: await selectSampleRate(composition, encoding) },
     }),
   }
 }
 
 /** Pick the sampling rate of the composition, or the one that every codec supports if it isn't encodable */
-const selectSampleRate = async (comp: Entity.Composition, { aCodec, aBitrate }: EncodingOption) => {
+const selectSampleRate = async (composition: MovieFrames['composition'], { aCodec, aBitrate }: EncodingOption) => {
   if (aCodec === 'aac' && !(await canEncodeAudio('aac'))) registerAacEncoder()
 
-  for (const sampleRate of [comp.samplingRate, FALLBACK_SAMPLE_RATE]) {
+  for (const sampleRate of [composition.samplingRate, FALLBACK_SAMPLE_RATE]) {
     const encodable = await canEncodeAudio(aCodec, {
-      numberOfChannels: comp.audioChannels,
+      numberOfChannels: composition.audioChannels,
       sampleRate,
       quality: createQuality(aBitrate),
     })

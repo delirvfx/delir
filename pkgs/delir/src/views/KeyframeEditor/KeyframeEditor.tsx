@@ -260,7 +260,7 @@ export const KeyframeEditor = ({
                 <div
                   key={point.index}
                   className={twm(
-                    'absolute h-full border-l border-dashed border-[#aaa] pt-0.5 pl-0.5 text-[8px] opacity-20',
+                    'absolute h-full border-l border-dashed border-foreground pt-0.5 pl-0.5 text-[8px] opacity-20',
                     point.frameNumber % 10 === 0 && 'border-solid opacity-50',
                   )}
                   style={{ left: point.left }}

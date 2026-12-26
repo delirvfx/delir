@@ -171,12 +171,13 @@ export const KeyframeGraph = ({
       >
         <rect
           className={twm(
-            'origin-[4px_4px] rotate-45 fill-white transition-[fill] duration-200',
-            keyframe.id === activeKeyframeId && 'fill-[#1ac5ff]',
+            'origin-[4px_4px] rotate-45 fill-foreground transition-[fill] duration-200',
+            keyframe.id === activeKeyframeId && 'fill-keyframe-active',
+            fill && 'stroke-foreground',
           )}
           width={KEYFRAME_SIZE}
           height={KEYFRAME_SIZE}
-          {...(fill && { style: { fill }, stroke: '#fff', strokeWidth: 1 })}
+          style={{ fill }}
         />
       </g>
     )
@@ -196,29 +197,33 @@ export const KeyframeGraph = ({
         return (
           <g key={keyframe.id}>
             <path
-              stroke="#fff"
+              className="stroke-foreground"
               fill="none"
               strokeWidth="1"
               d={`M ${begin.x} ${begin.y} C ${easeOut.x} ${easeOut.y} ${easeIn.x} ${easeIn.y} ${end.x} ${end.y}`}
             />
             <path
-              className="stroke-white/20"
+              className="stroke-foreground/20"
               strokeWidth="1"
               d={`M ${begin.x} ${begin.y} L ${easeOut.x} ${easeOut.y}`}
             />
-            <path className="stroke-white/20" strokeWidth="1" d={`M ${end.x} ${end.y} L ${easeIn.x} ${easeIn.y}`} />
+            <path
+              className="stroke-foreground/20"
+              strokeWidth="1"
+              d={`M ${end.x} ${end.y} L ${easeIn.x} ${easeIn.y}`}
+            />
             {renderKeyframe(keyframe, keyframePosition)}
             <circle
               cx={easeIn.x}
               cy={easeIn.y}
-              fill="#7100bf"
+              className="fill-keyframe-handle"
               r={EASING_HANDLE_RADIUS}
               onMouseDown={(e) => beginEasingDrag('ease-in', keyframe.id, e)}
             />
             <circle
               cx={easeOut.x}
               cy={easeOut.y}
-              fill="#7100bf"
+              className="fill-keyframe-handle"
               r={EASING_HANDLE_RADIUS}
               onMouseDown={(e) => beginEasingDrag('ease-out', keyframe.id, e)}
             />
@@ -238,7 +243,7 @@ export const KeyframeGraph = ({
         <g key={keyframe.id}>
           {nextKeyframe && (
             <path
-              stroke="#fff"
+              className="stroke-foreground"
               fill="none"
               strokeWidth="1"
               d={`M ${x + 4} ${lineY} L ${frameToX(nextKeyframe.frameOnClip) - 4} ${lineY}`}

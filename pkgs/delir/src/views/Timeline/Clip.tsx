@@ -14,13 +14,13 @@ import { useClipDragContext } from './ClipDragContext'
 import { LayerMenuItems } from './LayerMenuItems'
 
 const RENDERER_CLASSES: Record<string, { normal: string; active: string }> = {
-  video: { normal: 'bg-[#6034bd]', active: 'bg-[#7e50e1]' },
-  audio: { normal: 'bg-[#905313]', active: 'bg-[#da8124]' },
-  text: { normal: 'bg-[#214c8c]', active: 'bg-[#2f69bf]' },
-  image: { normal: 'bg-[#7a1d55]', active: 'bg-[#d03760]' },
-  adjustment: { normal: 'bg-[#2f7a42]', active: 'bg-[#1aa53d]' },
-  p5js: { normal: 'bg-[#902e73]', active: 'bg-[#e212a5]' },
-  solid: { normal: 'bg-[#595959]', active: 'bg-[#8c8c8c]' },
+  video: { normal: 'bg-media-video', active: 'bg-media-video-active' },
+  audio: { normal: 'bg-media-audio', active: 'bg-media-audio-active' },
+  text: { normal: 'bg-media-text', active: 'bg-media-text-active' },
+  image: { normal: 'bg-media-image', active: 'bg-media-image-active' },
+  adjustment: { normal: 'bg-media-adjustment', active: 'bg-media-adjustment-active' },
+  p5js: { normal: 'bg-media-p5js', active: 'bg-media-p5js-active' },
+  solid: { normal: 'bg-media-solid', active: 'bg-media-solid-active' },
 }
 
 export const Clip = memo(
@@ -125,7 +125,7 @@ export const Clip = memo(
         >
           <ContextMenu.Trigger
             className={twm(
-              'relative h-5 origin-left truncate rounded-xs p-1 leading-3 text-white',
+              'relative h-5 origin-left truncate rounded-xs p-1 leading-3 text-media-foreground',
               'transition-[background-color,scale] duration-[100ms,300ms] starting:scale-x-0',
               RENDERER_CLASSES[clip.renderer][active ? 'active' : 'normal'],
             )}
@@ -134,7 +134,7 @@ export const Clip = memo(
               <span className="absolute top-0 left-0 size-2 bg-danger [clip-path:polygon(0_0,100%_0,0_100%)]" />
             )}
             <span>{t(['renderers', clip.renderer])}</span>
-            <span className="ml-0.75 text-black/50">#{clip.id.substring(0, 4)}</span>
+            <span className="ml-0.75 text-media-muted-foreground">#{clip.id.substring(0, 4)}</span>
           </ContextMenu.Trigger>
         </Rnd>
         <ContextMenu.Portal>

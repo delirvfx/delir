@@ -44,8 +44,8 @@ export const LayerLabel = ({
       <ContextMenu.Trigger
         render={<li ref={ref} />}
         className={twm(
-          'flex h-[25px] w-full items-center gap-1 border-b border-white/10 px-1',
-          layer.id === activeLayerId && 'bg-white/10',
+          'flex h-[25px] w-full items-center gap-1 border-b border-foreground/10 px-1',
+          layer.id === activeLayerId && 'bg-foreground/10',
         )}
         onClick={() => onSelect(layer.id)}
       >

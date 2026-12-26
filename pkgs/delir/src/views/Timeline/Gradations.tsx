@@ -64,9 +64,9 @@ export const Gradations = ({
       <div
         key={point.index}
         className={twm(
-          'absolute bottom-0 h-2 border-l border-dashed border-[#aaa] pl-0.5 text-[8px] leading-none opacity-20',
+          'absolute bottom-0 h-2 border-l border-dashed border-foreground pl-0.5 text-[8px] leading-none opacity-20',
           point.frameNumber % 10 === 0 && 'border-solid opacity-50',
-          point.frameNumber === activeComposition.durationFrames && 'border-solid border-[#fff89c]',
+          point.frameNumber === activeComposition.durationFrames && 'border-solid border-timeline-end',
         )}
         style={{ left: point.left }}
       >
@@ -87,7 +87,7 @@ export const Gradations = ({
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger
-        className="relative h-[30px] w-full flex-none cursor-pointer border-b border-white/40"
+        className="relative h-[30px] w-full flex-none cursor-pointer border-b border-foreground/40"
         onMouseDown={handleSeeking}
         onMouseMove={handleSeeking}
       >
@@ -98,8 +98,8 @@ export const Gradations = ({
         </div>
         <div
           className={twm(
-            'pointer-events-none absolute top-[5px] left-0 z-100 border-l border-white opacity-40',
-            'before:absolute before:-top-[5px] before:-left-[5.5px] before:border-5 before:border-transparent before:border-t-white',
+            'pointer-events-none absolute top-[5px] left-0 z-100 border-l border-foreground opacity-40',
+            'before:absolute before:-top-[5px] before:-left-[5.5px] before:border-5 before:border-transparent before:border-t-foreground',
             cursorLeft < 0 && 'hidden',
           )}
           style={{ height: `calc(100% + ${cursorHeight}px - 5px)`, transform: `translateX(${cursorLeft}px)` }}

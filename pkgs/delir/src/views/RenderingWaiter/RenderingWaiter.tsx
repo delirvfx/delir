@@ -37,7 +37,7 @@ export const RenderingWaiter = () => {
   const isCompleted = status.step === RenderingStep.Completed
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-background/80 transition-opacity platform-mac:top-7 starting:opacity-0">
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-background-dark/80 transition-opacity platform-mac:top-7 starting:opacity-0">
       <div className="flex items-center gap-4 text-2xl">
         {isCompleted ? <img className="h-[3em]" src={parrot} alt="" /> : <Spinner $size="lg" />}
         {getStatusText(status)}

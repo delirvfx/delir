@@ -129,9 +129,9 @@ export const Layer = ({
     <ContextMenu.Root>
       <ContextMenu.Trigger
         className={twm(
-          'min-w-full border-b border-white/10',
-          activeLayerId === layer.id && 'bg-white/10',
-          dragovered && (activeLayerId === layer.id ? 'bg-white/16' : 'bg-white/8'),
+          'min-w-full border-b border-foreground/10',
+          activeLayerId === layer.id && 'bg-foreground/10',
+          dragovered && (activeLayerId === layer.id ? 'bg-foreground/16' : 'bg-foreground/8'),
         )}
         style={{ width: scrollWidth }}
         onDragOver={handleDragOver}

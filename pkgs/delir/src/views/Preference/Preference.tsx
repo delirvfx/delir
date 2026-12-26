@@ -16,7 +16,7 @@ export const Preference = ({ onClose }: { onClose: () => void }) => {
 
   return (
     <div className="flex h-full">
-      <div className="flex flex-[1_0_200px] justify-end bg-black/30 app-drag">
+      <div className="flex flex-[1_0_200px] justify-end bg-background-dark app-drag">
         <nav className="w-50 px-4 pt-16 app-no-drag">
           <SidebarHeader>{t(t.k.sidebar.renderer)}</SidebarHeader>
           <SidebarItem active={activePanel === 'renderer-general'} onClick={() => setActivePanel('renderer-general')}>

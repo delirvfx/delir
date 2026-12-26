@@ -72,7 +72,7 @@ export const NavigationView = () => {
   return (
     <header
       // The paddings keep the window buttons drawn by the OS uncovered
-      className="flex min-h-10.5 flex-none items-center border-b border-border-dim bg-zinc-950 pr-3 pl-1.25 app-drag platform-mac:pl-22 platform-win:pr-36 platform-linux:pr-36"
+      className="flex min-h-10.5 flex-none items-center border-b border-border-dim bg-background-dark pr-3 pl-1.25 app-drag platform-mac:pl-22 platform-win:pr-36 platform-linux:pr-36"
       onDoubleClick={handleDoubleClick}
     >
       <AppMenu />

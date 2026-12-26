@@ -14,6 +14,6 @@ export const FormSection = ({ label, as: Container = 'label', error, className, 
   <Container className={twm('block', className)}>
     <span className="mb-1 block text-xs text-muted-foreground">{label}</span>
     {children}
-    {error && <span className="mt-1 block text-xs text-red-400">{error}</span>}
+    {error && <span className="mt-1 block text-xs text-error">{error}</span>}
   </Container>
 )

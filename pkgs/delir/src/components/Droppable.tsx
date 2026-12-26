@@ -24,7 +24,7 @@ export const Droppable = ({ className, onDragOver, onDragLeave, onDrop, ...props
 
   return (
     <div
-      className={twm('transition-colors duration-200', className, dragover && 'bg-white/8')}
+      className={twm('transition-colors duration-200', className, dragover && 'bg-foreground/8')}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}

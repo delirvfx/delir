@@ -9,7 +9,7 @@ import dependencies from './licenses.json'
 
 const TAB_CLASS_NAME =
   'border-b border-transparent py-1 text-sm outline-none transition-colors data-active:border-accent'
-const LINK_CLASS_NAME = 'text-sky-400 hover:underline'
+const LINK_CLASS_NAME = 'text-link hover:underline'
 
 export const AboutModal = ({ onClose }: { onClose: () => void }) => {
   const handleOpenChange = useEventCallback((open: boolean) => {

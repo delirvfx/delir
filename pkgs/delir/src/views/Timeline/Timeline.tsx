@@ -187,7 +187,7 @@ export const Timeline = () => {
     <div className="flex h-full min-h-0 w-full flex-col text-xs" tabIndex={-1}>
       <div className="flex min-h-0 flex-1" onDrop={handleDropAsset}>
         <div className="flex w-70 flex-none flex-col border-r border-border">
-          <div className="flex h-[30px] w-full flex-none items-center gap-1 border-b border-white/40 px-1">
+          <div className="flex h-[30px] w-full flex-none items-center gap-1 border-b border-foreground/40 px-1">
             <span>{t(t.k.layers)}</span>
             <IconButton $variant="ghost" $size="xs" className="mr-auto" aria-label="Add layer" onClick={handleAddLayer}>
               <Plus size={12} />

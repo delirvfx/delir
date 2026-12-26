@@ -71,7 +71,7 @@ export const PreviewView = () => {
       >
         <canvas
           ref={canvasRef}
-          className="block flex-none bg-black shadow-md"
+          className="block flex-none bg-canvas shadow-md"
           width={activeComp?.width ?? 640}
           height={activeComp?.height ?? 360}
           style={{ transform: `scale(${scale}) translateX(${positionX}px) translateY(${positionY}px)` }}

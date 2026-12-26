@@ -32,7 +32,7 @@ const ToastList = () => {
         {toast.data?.detail && (
           <pre
             data-selectable
-            className="mt-1 max-h-48 overflow-auto rounded bg-black/30 p-2 text-xs leading-snug text-foreground"
+            className="mt-1 max-h-48 overflow-auto rounded bg-background-dark p-2 text-xs leading-snug text-foreground"
           >
             {toast.data.detail}
           </pre>

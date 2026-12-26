@@ -46,9 +46,9 @@ app.whenReady().then(async () => {
     titleBarStyle: 'hidden',
     trafficLightPosition: { x: 14, y: 14 },
     // The same color as the header in the page
-    titleBarOverlay: { color: '#09090b', symbolColor: '#f4f4f5', height: 42 },
+    titleBarOverlay: { color: '#2c2c2c', symbolColor: '#f4f4f5', height: 42 },
     autoHideMenuBar: true,
-    backgroundColor: '#18181b',
+    backgroundColor: '#353535',
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/preload.cjs'),
       // Rendering and exporting must keep running while the window is in the background

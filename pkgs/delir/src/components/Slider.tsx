@@ -36,12 +36,12 @@ const sliderVariants = tv({
       sm: {
         root: 'h-4',
         track: 'h-1',
-        thumb: 'size-3 drop-shadow-sm drop-shadow-black/50',
+        thumb: 'size-3 drop-shadow-sm drop-shadow-shadow/50',
       },
       lg: {
         root: 'h-8',
         track: 'h-2',
-        thumb: 'size-4 drop-shadow-sm drop-shadow-black/50',
+        thumb: 'size-4 drop-shadow-sm drop-shadow-shadow/50',
       },
     },
     animateThumb: {

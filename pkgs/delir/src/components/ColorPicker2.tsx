@@ -13,7 +13,7 @@ const sliderStyles = tv({
   slots: {
     root: 'relative flex items-center',
     track: 'w-full rounded-full',
-    thumb: 'block size-4 cursor-pointer rounded-full border-2 border-white shadow-md',
+    thumb: 'block size-4 cursor-pointer rounded-full border-2 border-foreground shadow-md',
   },
   variants: {
     size: {
@@ -47,7 +47,7 @@ const saturationPointerStyles = tv({
   base: [
     'pointer-events-none absolute size-4',
     '-translate-x-1/2 -translate-y-1/2',
-    'rounded-full border-2 border-white shadow-md',
+    'rounded-full border-2 border-foreground shadow-md',
   ],
 })
 

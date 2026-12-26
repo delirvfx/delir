@@ -5,7 +5,11 @@
 @custom-variant platform-linux (&:where(.platform-linux *));
 
 @theme inline {
+  /* Drops the default palette, so that only the tokens below are available as colors */
+  --color-*: initial;
+
   --color-background: var(--background);
+  --color-background-dark: var(--background-dark);
   --color-foreground: var(--foreground);
   --color-border: var(--border);
   --color-border-dim: var(--border-dim);
@@ -34,6 +38,30 @@
 
   --color-success: var(--success);
 
+  --color-error: var(--error);
+  --color-link: var(--link);
+  --color-shadow: var(--shadow);
+  --color-canvas: var(--canvas);
+  --color-timeline-end: var(--timeline-end);
+  --color-keyframe-active: var(--keyframe-active);
+  --color-keyframe-handle: var(--keyframe-handle);
+  --color-media-foreground: var(--media-foreground);
+  --color-media-muted-foreground: var(--media-muted-foreground);
+  --color-media-video: var(--media-video);
+  --color-media-video-active: var(--media-video-active);
+  --color-media-audio: var(--media-audio);
+  --color-media-audio-active: var(--media-audio-active);
+  --color-media-text: var(--media-text);
+  --color-media-text-active: var(--media-text-active);
+  --color-media-image: var(--media-image);
+  --color-media-image-active: var(--media-image-active);
+  --color-media-adjustment: var(--media-adjustment);
+  --color-media-adjustment-active: var(--media-adjustment-active);
+  --color-media-p5js: var(--media-p5js);
+  --color-media-p5js-active: var(--media-p5js-active);
+  --color-media-solid: var(--media-solid);
+  --color-media-solid-active: var(--media-solid-active);
+
   --animate-overlay-in: overlay-in 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -52,36 +80,66 @@
   :root {
     color-scheme: dark;
 
-    --background: var(--color-zinc-900);
-    --foreground: var(--color-zinc-100);
-    --border: var(--color-zinc-600);
-    --border-dim: color-mix(in srgb, var(--color-zinc-600) 80%, transparent);
-    --border-active: var(--color-zinc-500);
+    /* Keep in sync with the window options in electron/main.ts */
+    --background: #353535;
+    --background-dark: #2c2c2c;
+    --foreground: oklch(96.7% 0.001 286.375);
+    --border: oklch(44.2% 0.017 285.786);
+    --border-dim: #222;
+    --border-active: oklch(55.2% 0.016 285.938);
 
-    --accent: var(--color-zinc-300);
-    --accent-hover: var(--color-zinc-200);
-    --accent-active: var(--color-zinc-100);
-    --accent-foreground: var(--color-black);
-    --accent-strong: var(--color-zinc-300);
+    --accent: oklch(87.1% 0.006 286.286);
+    --accent-hover: oklch(92% 0.004 286.32);
+    --accent-active: oklch(96.7% 0.001 286.375);
+    --accent-foreground: #000;
+    --accent-strong: oklch(87.1% 0.006 286.286);
 
-    --muted: var(--color-zinc-700);
-    --muted-hover: color-mix(in srgb, var(--color-zinc-200) 15%, transparent);
-    --muted-active: color-mix(in srgb, var(--color-zinc-200) 15%, transparent);
-    --muted-foreground: var(--color-zinc-200);
+    --muted: oklch(43.9% 0 none);
+    --muted-hover: color-mix(in srgb, oklch(92% 0.004 286.32) 15%, transparent);
+    --muted-active: color-mix(in srgb, oklch(92% 0.004 286.32) 15%, transparent);
+    --muted-foreground: oklch(92% 0.004 286.32);
 
-    --danger: var(--color-red-700);
-    --danger-hover: var(--color-red-800);
-    --danger-active: var(--color-red-900);
-    --danger-foreground: var(--color-white);
+    --danger: oklch(50.5% 0.213 27.518);
+    --danger-hover: oklch(44.4% 0.177 26.899);
+    --danger-active: oklch(39.6% 0.141 25.723);
+    --danger-foreground: #fff;
 
-    --warn: var(--color-yellow-400);
-    --warn-hover: var(--color-yellow-500);
-    --warn-active: var(--color-yellow-600);
-    --warn-foreground: var(--color-black);
+    --warn: oklch(85.2% 0.199 91.936);
+    --warn-hover: oklch(79.5% 0.184 86.047);
+    --warn-active: oklch(68.1% 0.162 75.834);
+    --warn-foreground: #000;
 
-    --success: var(--color-green-600);
+    --error: #f83737;
+    --link: #6acfff;
+    --shadow: #000;
+
+    --success: oklch(62.7% 0.194 149.214);
 
     --backdrop-brightness: 0.4;
+
+    /* Area behind the rendered frame */
+    --canvas: #000;
+
+    --timeline-end: #fff89c;
+    --keyframe-active: #1ac5ff;
+    --keyframe-handle: #7100bf;
+
+    --media-foreground: #fff;
+    --media-muted-foreground: rgb(0 0 0 / 0.5);
+    --media-video: #6034bd;
+    --media-video-active: #7e50e1;
+    --media-audio: #905313;
+    --media-audio-active: #da8124;
+    --media-text: #214c8c;
+    --media-text-active: #2f69bf;
+    --media-image: #7a1d55;
+    --media-image-active: #d03760;
+    --media-adjustment: #2f7a42;
+    --media-adjustment-active: #1aa53d;
+    --media-p5js: #902e73;
+    --media-p5js-active: #e212a5;
+    --media-solid: #595959;
+    --media-solid-active: #8c8c8c;
   }
 }
 
@@ -183,5 +241,5 @@ body {
 
 /* viselect accepts only a single class name for its rectangle */
 .selection-area {
-  @apply z-4000 border border-white/60 bg-white/30;
+  @apply z-4000 border border-foreground/60 bg-foreground/30;
 }

@@ -46,8 +46,7 @@ export const NavigationView = () => {
       onDoubleClick={handleDoubleClick}
     >
       <AppMenu />
-      <div className="ml-auto flex min-w-0 items-center gap-1 app-no-drag">
-        <span className="max-w-48 truncate px-2 text-xs text-muted-foreground">{projectName}</span>
+      <div className="ml-auto flex flex-none items-center gap-1 app-no-drag">
         <Tooltip side="bottom" content={t('navigationView.preview')}>
           <IconButton
             $variant="ghost"

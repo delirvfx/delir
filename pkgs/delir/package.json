@@ -22,7 +22,7 @@
     "@delirvfx/core2": "workspace:*",
     "@dnd-kit/react": "^0.5.4",
     "@ragg/deream": "workspace:*",
-    "@storybook/nextjs-vite": "^11.1.0",
+    "@storybook/nextjs-vite": "^11.1.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/archiver": "^8.0.0",
     "@types/mousetrap": "^1.6.15",
